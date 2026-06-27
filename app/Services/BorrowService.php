@@ -1,0 +1,113 @@
+<?php
+
+namespace App\Services;
+
+use App\Events\BookReturned;
+use App\Exceptions\BusinessRuleException;
+use App\Models\Book;
+use App\Models\Borrow;
+use App\Models\Member;
+use Illuminate\Support\Facades\DB;
+
+class BorrowService
+{
+    public const MAX_ACTIVE_BORROWS = 3;
+    public const FINE_BLOCK_THRESHOLD = 5.00;
+
+    /**
+     * Issue a book to a member. Wrapped in a transaction (AC-46, AC-87).
+     *
+     * @throws BusinessRuleException
+     */
+    public function issue(Member $member, Book $book): Borrow
+    {
+        $this->assertCanBorrow($member, $book);
+
+        return DB::transaction(function () use ($member, $book) {
+            // Lock the book row to avoid overselling copies.
+            $book = Book::whereKey($book->id)->lockForUpdate()->first();
+
+            if ($book->available_copies <= 0) {
+                throw new BusinessRuleException('This book has no available copies.');
+            }
+
+            $borrow = Borrow::create([
+                'book_id' => $book->id,
+                'member_id' => $member->id,
+                'borrowed_at' => now(),
+                'due_date' => now()->addDays(Borrow::LOAN_DAYS),
+                'status' => Borrow::STATUS_ACTIVE,
+                'fine_amount' => 0,
+            ]);
+
+            $book->decrement('available_copies');
+            $book->refresh()->refreshStockStatus();
+
+            return $borrow;
+        });
+    }
+
+    /**
+     * Return a borrowed book, compute the fine, and free the copy (AC-42, AC-43).
+     *
+     * @throws BusinessRuleException
+     */
+    public function return(Borrow $borrow): Borrow
+    {
+        if ($borrow->status === Borrow::STATUS_RETURNED) {
+            throw new BusinessRuleException('This book has already been returned.');
+        }
+
+        return DB::transaction(function () use ($borrow) {
+            $returnedAt = now();
+            $fine = Borrow::calculateFine($borrow->due_date, $returnedAt);
+
+            $borrow->update([
+                'returned_at' => $returnedAt,
+                'status' => Borrow::STATUS_RETURNED,
+                'fine_amount' => $fine,
+            ]);
+
+            $book = Book::whereKey($borrow->book_id)->lockForUpdate()->first();
+            $book->increment('available_copies');
+            $book->refresh()->refreshStockStatus();
+
+            $borrow->member->recalculateFineTotal();
+
+            // Notify the first pending reservation (AC-49).
+            event(new BookReturned($borrow->fresh('book')));
+
+            return $borrow->fresh(['book', 'member']);
+        });
+    }
+
+    /**
+     * Live fine preview for the return form (AC-44, AC-79).
+     */
+    public function previewFine(Borrow $borrow, ?string $returnDate = null): float
+    {
+        return Borrow::calculateFine($borrow->due_date, $returnDate ?? now());
+    }
+
+    /**
+     * @throws BusinessRuleException
+     */
+    protected function assertCanBorrow(Member $member, Book $book): void
+    {
+        if ($member->hasExpiredMembership()) {
+            throw new BusinessRuleException('Membership has expired. Please renew to borrow books.');
+        }
+
+        if ($member->activeBorrows()->count() >= self::MAX_ACTIVE_BORROWS) {
+            throw new BusinessRuleException('Member already has the maximum of ' . self::MAX_ACTIVE_BORROWS . ' active borrows.');
+        }
+
+        if ((float) $member->fine_total > self::FINE_BLOCK_THRESHOLD) {
+            throw new BusinessRuleException('Member has an outstanding fine over $' . number_format(self::FINE_BLOCK_THRESHOLD, 2) . '. Please settle before borrowing.');
+        }
+
+        if ($book->available_copies <= 0) {
+            throw new BusinessRuleException('This book has no available copies.');
+        }
+    }
+}

@@ -1,0 +1,120 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Events\BookCreated;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Book\StoreBookRequest;
+use App\Http\Requests\Book\UpdateBookRequest;
+use App\Http\Resources\BookResource;
+use App\Models\Book;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\Storage;
+
+class BookController extends Controller
+{
+    // AC-11, AC-15, AC-16, AC-28
+    public function index(Request $request): AnonymousResourceCollection
+    {
+        $this->authorize('viewAny', Book::class);
+
+        $books = Book::query()
+            ->with('categories')
+            ->search($request->query('search'))
+            ->inCategory($request->query('category'))
+            ->availableOnly($request->query('available'))
+            ->stockStatus($request->query('stock_status'))
+            ->latest()
+            ->paginate(15)
+            ->withQueryString();
+
+        return BookResource::collection($books);
+    }
+
+    // AC-08, AC-09, AC-10, AC-57
+    public function store(StoreBookRequest $request): JsonResponse
+    {
+        $data = $request->safe()->except(['cover_image', 'categories']);
+
+        // If only title + author given, mark for AI cataloging (AC-57).
+        $aiNeeded = empty($data['genre']) && empty($data['description']) && empty($data['published_year']);
+        $data['ai_status'] = $aiNeeded ? 'pending' : 'completed';
+
+        $total = (int) ($data['total_copies'] ?? 0);
+        $data['total_copies'] = $total;
+        $data['available_copies'] = $total;
+
+        if ($request->hasFile('cover_image')) {
+            $data['cover_image'] = $request->file('cover_image')->store('covers', 'public');
+        }
+
+        $book = Book::create($data);
+
+        if ($request->filled('categories')) {
+            $book->categories()->sync($request->input('categories'));
+        }
+
+        $book->refreshStockStatus();
+
+        // AC-58: dispatch AI cataloger via event, never synchronously.
+        if ($aiNeeded) {
+            event(new BookCreated($book));
+        }
+
+        return (new BookResource($book->load('categories')))
+            ->response()
+            ->setStatusCode(201);
+    }
+
+    // AC-12
+    public function show(Book $book): BookResource
+    {
+        $this->authorize('view', $book);
+
+        return new BookResource($book->load(['categories', 'reviews.member.user']));
+    }
+
+    // AC-13
+    public function update(UpdateBookRequest $request, Book $book): BookResource
+    {
+        $data = $request->safe()->except(['cover_image', 'categories']);
+
+        if (array_key_exists('total_copies', $data)) {
+            $delta = (int) $data['total_copies'] - $book->total_copies;
+            $data['available_copies'] = max(0, $book->available_copies + $delta);
+        }
+
+        if ($request->hasFile('cover_image')) {
+            if ($book->cover_image) {
+                Storage::disk('public')->delete($book->cover_image);
+            }
+            $data['cover_image'] = $request->file('cover_image')->store('covers', 'public');
+        }
+
+        $book->update($data);
+
+        if ($request->has('categories')) {
+            $book->categories()->sync($request->input('categories', []));
+        }
+
+        $book->refresh()->refreshStockStatus();
+
+        return new BookResource($book->load('categories'));
+    }
+
+    // AC-14
+    public function destroy(Book $book): JsonResponse
+    {
+        $this->authorize('delete', $book);
+
+        if ($book->cover_image) {
+            Storage::disk('public')->delete($book->cover_image);
+        }
+
+        $book->delete(); // borrows/reservations cascade via FK
+
+        return response()->json(null, 204);
+    }
+}

@@ -1,0 +1,65 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Stock\ReceiveStockRequest;
+use App\Http\Requests\Stock\StoreBookStockRequest;
+use App\Http\Resources\BookStockResource;
+use App\Models\Book;
+use App\Models\BookStock;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
+
+class BookStockController extends Controller
+{
+    // AC-29: stock history per book
+    public function index(Book $book): AnonymousResourceCollection
+    {
+        $this->authorize('manageStock', Book::class);
+
+        return BookStockResource::collection(
+            $book->stocks()->latest()->get()
+        );
+    }
+
+    // AC-21: log an upcoming stock entry
+    public function store(StoreBookStockRequest $request, Book $book): JsonResponse
+    {
+        $stock = $book->stocks()->create([
+            'quantity' => $request->quantity,
+            'expected_date' => $request->expected_date,
+            'notes' => $request->notes,
+            'status' => BookStock::STATUS_PENDING,
+        ]);
+
+        $book->refresh()->refreshStockStatus();
+
+        return (new BookStockResource($stock))->response()->setStatusCode(201);
+    }
+
+    // AC-26: mark a pending stock entry as received
+    public function receive(ReceiveStockRequest $request, BookStock $stock): BookStockResource
+    {
+        $stock = DB::transaction(function () use ($stock) {
+            if ($stock->status === BookStock::STATUS_RECEIVED) {
+                return $stock;
+            }
+
+            $stock->update([
+                'status' => BookStock::STATUS_RECEIVED,
+                'received_date' => now(),
+            ]);
+
+            $book = Book::whereKey($stock->book_id)->lockForUpdate()->first();
+            $book->increment('total_copies', $stock->quantity);
+            $book->increment('available_copies', $stock->quantity);
+            $book->refresh()->refreshStockStatus();
+
+            return $stock;
+        });
+
+        return new BookStockResource($stock);
+    }
+}

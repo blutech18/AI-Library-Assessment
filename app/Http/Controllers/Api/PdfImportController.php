@@ -1,0 +1,80 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Ai\ConfirmImportRequest;
+use App\Http\Requests\Ai\UploadCatalogRequest;
+use App\Jobs\ProcessPdfCatalog;
+use App\Models\Book;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
+
+class PdfImportController extends Controller
+{
+    // AC-61, AC-62, AC-63: upload PDF and queue parsing/extraction
+    public function upload(UploadCatalogRequest $request): JsonResponse
+    {
+        $importId = (string) Str::uuid();
+        $path = $request->file('catalog')->store('catalogs');
+
+        Cache::put("pdf_import:{$importId}", ['status' => 'processing', 'books' => [], 'error' => null], now()->addHour());
+
+        // AC-85: parsing + AI extraction happens in a queued job.
+        ProcessPdfCatalog::dispatch($importId, $path);
+
+        return response()->json([
+            'import_id' => $importId,
+            'status' => 'processing',
+        ], 202);
+    }
+
+    // Poll for the extracted preview (AC-64)
+    public function status(string $importId): JsonResponse
+    {
+        $data = Cache::get("pdf_import:{$importId}");
+
+        if (! $data) {
+            return response()->json(['message' => 'Import not found.'], 404);
+        }
+
+        return response()->json($data);
+    }
+
+    // AC-64, AC-65: bulk insert selected rows, skip duplicate ISBNs
+    public function confirm(ConfirmImportRequest $request): JsonResponse
+    {
+        $imported = 0;
+        $skipped = 0;
+
+        foreach ($request->input('books') as $row) {
+            $isbn = $row['isbn'] ?? null;
+
+            if ($isbn && Book::where('isbn', $isbn)->exists()) {
+                $skipped++;
+
+                continue;
+            }
+
+            Book::create([
+                'title' => $row['title'],
+                'author' => $row['author'],
+                'isbn' => $isbn,
+                'description' => $row['description'] ?? null,
+                'published_year' => $row['published_year'] ?? null,
+                'total_copies' => 1,
+                'available_copies' => 1,
+                'stock_status' => Book::STATUS_AVAILABLE,
+                'ai_status' => 'completed',
+            ]);
+            $imported++;
+        }
+
+        return response()->json([
+            'message' => 'Import complete.',
+            'imported' => $imported,
+            'skipped' => $skipped,
+        ]);
+    }
+}

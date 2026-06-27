@@ -1,0 +1,89 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Member\StoreMemberRequest;
+use App\Http\Requests\Member\UpdateMemberRequest;
+use App\Http\Resources\BorrowResource;
+use App\Http\Resources\MemberResource;
+use App\Models\Member;
+use App\Models\User;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
+
+class MemberController extends Controller
+{
+    public function index(): AnonymousResourceCollection
+    {
+        $this->authorize('viewAny', Member::class);
+
+        $members = Member::with('user')
+            ->withCount('activeBorrows')
+            ->latest()
+            ->paginate(15);
+
+        return MemberResource::collection($members);
+    }
+
+    // AC-32: register a member linked to a new user account
+    public function store(StoreMemberRequest $request): JsonResponse
+    {
+        $member = DB::transaction(function () use ($request) {
+            $user = User::create([
+                'name' => $request->name,
+                'email' => $request->email,
+                'password' => $request->password,
+                'role' => User::ROLE_MEMBER,
+            ]);
+
+            return Member::create([
+                'user_id' => $user->id,
+                'membership_expires_at' => $request->membership_expires_at,
+            ]);
+        });
+
+        return (new MemberResource($member->load('user')))
+            ->response()
+            ->setStatusCode(201);
+    }
+
+    // AC-38: profile with fine total
+    public function show(Member $member): MemberResource
+    {
+        $this->authorize('view', $member);
+
+        return new MemberResource(
+            $member->load(['user', 'borrows.book'])->loadCount('activeBorrows')
+        );
+    }
+
+    // AC-34: update membership expiry
+    public function update(UpdateMemberRequest $request, Member $member): MemberResource
+    {
+        $member->update($request->validated());
+
+        return new MemberResource($member->load('user'));
+    }
+
+    // AC-37
+    public function destroy(Member $member): JsonResponse
+    {
+        $this->authorize('delete', $member);
+
+        $member->delete(); // borrows cascade via FK
+
+        return response()->json(null, 204);
+    }
+
+    // AC-35: borrow history + active borrows
+    public function borrows(Member $member): AnonymousResourceCollection
+    {
+        $this->authorize('view', $member);
+
+        return BorrowResource::collection(
+            $member->borrows()->with('book')->latest()->get()
+        );
+    }
+}
