@@ -3,11 +3,11 @@
 
 @section('content')
 @php $editing = $book?->exists; @endphp
-@php $field = 'mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 shadow-sm transition focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900'; @endphp
+@php $field = 'mt-1.5 block w-full rounded-lg border border-input bg-background text-foreground px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-muted-foreground shadow-sm transition focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900'; @endphp
 <div class="mx-auto max-w-2xl" x-data="bookForm({{ $editing ? $book->id : 'null' }})">
     <h1 class="mb-6 text-2xl font-bold">{{ $editing ? 'Edit Book' : 'Add Book' }}</h1>
 
-    <div class="rounded-xl bg-white p-6 shadow">
+    <div class="rounded-xl bg-card text-card-foreground p-6 shadow border border-border">
         <p x-show="message" x-text="message" x-cloak class="mb-4 rounded bg-red-50 px-3 py-2 text-sm text-red-700"></p>
 
         <div class="grid gap-4">
@@ -74,7 +74,7 @@
 
             <div class="flex gap-3">
                 <button @click="save(false)" :disabled="processing" class="rounded bg-slate-900 px-5 py-2 text-sm text-white disabled:opacity-50">Save</button>
-                <a href="{{ route('books.index') }}" class="rounded bg-slate-200 px-5 py-2 text-sm">Cancel</a>
+                <a href="{{ route('books.index') }}" class="rounded bg-border px-5 py-2 text-sm">Cancel</a>
             </div>
         </div>
     </div>

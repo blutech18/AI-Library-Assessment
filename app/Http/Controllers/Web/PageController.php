@@ -16,6 +16,50 @@ class PageController extends Controller
     // Shared staff stats (admin + librarian) — AC-71
     private function staffStats(): array
     {
+        $returnedBorrows = Borrow::where('status', 'returned')->whereNotNull('returned_at')->get();
+        $totalReturnDays = $returnedBorrows->sum(function ($b) {
+            return $b->returned_at->diffInDays($b->borrowed_at);
+        });
+        $avgReturnDays = $returnedBorrows->count() > 0 ? $totalReturnDays / $returnedBorrows->count() : 0;
+
+        // Generate dynamic timeline activity logs
+        $activity = collect();
+        
+        $borrows = Borrow::with(['book', 'member.user'])->latest()->limit(5)->get();
+        foreach ($borrows as $b) {
+            $activity->push([
+                'type' => 'borrow',
+                'title' => "Borrowed '" . ($b->book->title ?? 'Untitled') . "'",
+                'user' => $b->member->user->name ?? 'Member',
+                'time' => $b->created_at,
+                'color' => 'bg-green-500'
+            ]);
+        }
+
+        $reservations = \App\Models\Reservation::with(['book', 'member.user'])->latest()->limit(3)->get();
+        foreach ($reservations as $r) {
+            $activity->push([
+                'type' => 'reservation',
+                'title' => "Reserved '" . ($r->book->title ?? 'Untitled') . "'",
+                'user' => $r->member->user->name ?? 'Member',
+                'time' => $r->created_at,
+                'color' => 'bg-blue-500'
+            ]);
+        }
+
+        $reviews = \App\Models\Review::with(['book', 'member.user'])->latest()->limit(3)->get();
+        foreach ($reviews as $rv) {
+            $activity->push([
+                'type' => 'review',
+                'title' => "Reviewed '" . ($rv->book->title ?? 'Untitled') . "' — " . $rv->rating . " stars",
+                'user' => $rv->member->user->name ?? 'Member',
+                'time' => $rv->created_at,
+                'color' => 'bg-amber-500'
+            ]);
+        }
+
+        $recentActivity = $activity->sortByDesc('time')->take(5)->values()->toArray();
+
         return [
             'total_books' => Book::count(),
             'active_borrows' => Borrow::whereIn('status', ['active', 'overdue'])->count(),
@@ -30,6 +74,20 @@ class PageController extends Controller
                 'unavailable' => Book::where('stock_status', Book::STATUS_UNAVAILABLE)->count(),
                 'available' => Book::where('stock_status', Book::STATUS_AVAILABLE)->count(),
             ],
+            'ai_queue' => [
+                'processing' => Book::whereIn('ai_status', ['pending', 'processing'])->count(),
+                'completed' => Book::where('ai_status', 'completed')->count(),
+                'failed' => Book::where('ai_status', 'failed')->count(),
+            ],
+            'reservation_queue' => \App\Models\Reservation::with(['book', 'member.user'])->latest()->limit(4)->get(),
+            'overdue_alerts' => Borrow::with(['book', 'member.user'])->where('status', 'overdue')->latest()->limit(4)->get(),
+            'borrow_health' => [
+                'active' => Borrow::where('status', 'active')->count(),
+                'due_soon' => Borrow::where('status', 'active')->where('due_date', '<=', now()->addHours(48))->count(),
+                'overdue' => Borrow::where('status', 'overdue')->count(),
+                'avg_return_time' => number_format($avgReturnDays, 1),
+            ],
+            'recent_activity' => $recentActivity,
         ];
     }
 
@@ -49,6 +107,16 @@ class PageController extends Controller
         $stats = $this->staffStats();
 
         return view('dashboards.librarian', compact('stats'));
+    }
+
+    // System Stats / Analytics
+    public function analytics(): View
+    {
+        $stats = $this->staffStats();
+        $stats['admins'] = \App\Models\User::where('role', \App\Models\User::ROLE_ADMIN)->count();
+        $stats['librarians'] = \App\Models\User::where('role', \App\Models\User::ROLE_LIBRARIAN)->count();
+
+        return view('dashboards.analytics', compact('stats'));
     }
 
     // AC-07 — Member dashboard (personalised)
@@ -145,5 +213,50 @@ class PageController extends Controller
     public function recommendations(): View
     {
         return view('recommendations.index');
+    }
+
+    public function booksManage(Request $request): View
+    {
+        $books = Book::with('categories')
+            ->search($request->query('search'))
+            ->inCategory($request->query('category'))
+            ->stockStatus($request->query('stock_status'))
+            ->latest()
+            ->paginate(15)
+            ->withQueryString();
+
+        $categories = Category::orderBy('name')->get();
+
+        return view('books.manage', compact('books', 'categories'));
+    }
+
+    public function stockGlobal(Request $request): View
+    {
+        $books = Book::with('stocks')
+            ->search($request->query('search'))
+            ->latest()
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('stock.global', compact('books'));
+    }
+
+    public function reservations(): View
+    {
+        $reservations = \App\Models\Reservation::with(['book', 'member.user'])->latest()->paginate(15);
+        return view('reservations.index', compact('reservations'));
+    }
+
+    public function reviews(): View
+    {
+        $reviews = \App\Models\Review::with(['book', 'member.user'])->latest()->paginate(15);
+        return view('reviews.index', compact('reviews'));
+    }
+
+    public function activityLogs(): View
+    {
+        $stats = $this->staffStats();
+        $activities = $stats['recent_activity'];
+        return view('dashboards.activity', compact('activities'));
     }
 }
