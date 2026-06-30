@@ -1,13 +1,94 @@
 <!DOCTYPE html>
-<html lang="en" class="h-full bg-slate-50">
+<html lang="en" class="h-full bg-background">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'AI Library')</title>
+    
+    <!-- Google Fonts: Inter & Fraunces -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
     <script src="https://cdn.tailwindcss.com"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-    <style>[x-cloak]{display:none !important;}</style>
+    <style>
+        [x-cloak] { display: none !important; }
+        
+        :root {
+            --radius: .625rem;
+            --background: oklch(98.5% .005 250);
+            --foreground: oklch(18% .04 260);
+            --card: oklch(100% 0 0);
+            --card-foreground: oklch(18% .04 260);
+            --popover: oklch(100% 0 0);
+            --popover-foreground: oklch(18% .04 260);
+            --primary: oklch(26% .08 262);
+            --primary-foreground: oklch(98.5% .005 250);
+            --secondary: oklch(95.5% .012 255);
+            --secondary-foreground: oklch(26% .08 262);
+            --muted: oklch(96% .008 250);
+            --muted-foreground: oklch(50% .03 258);
+            --accent: oklch(94% .025 255);
+            --accent-foreground: oklch(26% .08 262);
+            --destructive: oklch(58% .22 27);
+            --destructive-foreground: oklch(98.5% .005 250);
+            --border: oklch(92% .012 255);
+            --input: oklch(92% .012 255);
+            --ring: oklch(55% .12 262);
+            --success: oklch(62% .13 155);
+            --success-foreground: oklch(98.5% .005 250);
+            --warning: oklch(78% .16 75);
+            --warning-foreground: oklch(20% .04 260);
+            --info: oklch(62% .14 240);
+            --info-foreground: oklch(98.5% .005 250);
+            
+            --sidebar: oklch(21% .05 262);
+            --sidebar-foreground: oklch(92% .01 255);
+            --sidebar-primary: oklch(62% .16 248);
+            --sidebar-primary-foreground: oklch(98.5% .005 250);
+            --sidebar-accent: oklch(28% .06 262);
+            --sidebar-accent-foreground: oklch(98.5% .005 250);
+            --sidebar-border: oklch(32% .05 262);
+            --sidebar-ring: oklch(62% .16 248);
+        }
+
+        .dark {
+            --background: oklch(12.9% .042 264.695);
+            --foreground: oklch(98.4% .003 247.858);
+            --card: oklch(20.8% .042 265.755);
+            --card-foreground: oklch(98.4% .003 247.858);
+            --popover: oklch(20.8% .042 265.755);
+            --popover-foreground: oklch(98.4% .003 247.858);
+            --primary: oklch(92.9% .013 255.508);
+            --primary-foreground: oklch(20.8% .042 265.755);
+            --secondary: oklch(27.9% .041 260.031);
+            --secondary-foreground: oklch(98.4% .003 247.858);
+            --muted: oklch(27.9% .041 260.031);
+            --muted-foreground: oklch(70.4% .04 256.788);
+            --accent: oklch(27.9% .041 260.031);
+            --accent-foreground: oklch(98.4% .003 247.858);
+            --destructive: oklch(70.4% .191 22.216);
+            --destructive-foreground: oklch(98.4% .003 247.858);
+            --border: oklch(100% 0 0 / 0.1);
+            --input: oklch(100% 0 0 / 0.15);
+            --ring: oklch(55.1% .027 264.364);
+            
+            --sidebar: oklch(20.8% .042 265.755);
+            --sidebar-foreground: oklch(98.4% .003 247.858);
+            --sidebar-primary: oklch(48.8% .243 264.376);
+            --sidebar-primary-foreground: oklch(98.4% .003 247.858);
+            --sidebar-accent: oklch(27.9% .041 260.031);
+            --sidebar-accent-foreground: oklch(98.4% .003 247.858);
+            --sidebar-border: oklch(100% 0 0 / 0.1);
+            --sidebar-ring: oklch(55.1% .027 264.364);
+        }
+
+        body { font-family: 'Inter', sans-serif; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
     <script>
         // Same-origin API helper using the session (Sanctum stateful) + CSRF.
         window.api = async function (url, options = {}) {
@@ -25,98 +106,561 @@
             const data = res.status === 204 ? null : await res.json().catch(() => null);
             return { ok: res.ok, status: res.status, data };
         };
+
+        // Dark mode tailwind config helper
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        border: "var(--border)",
+                        input: "var(--input)",
+                        ring: "var(--ring)",
+                        background: "var(--background)",
+                        foreground: "var(--foreground)",
+                        primary: {
+                            DEFAULT: "var(--primary)",
+                            foreground: "var(--primary-foreground)",
+                        },
+                        secondary: {
+                            DEFAULT: "var(--secondary)",
+                            foreground: "var(--secondary-foreground)",
+                        },
+                        destructive: {
+                            DEFAULT: "var(--destructive)",
+                            foreground: "var(--destructive-foreground)",
+                        },
+                        muted: {
+                            DEFAULT: "var(--muted)",
+                            foreground: "var(--muted-foreground)",
+                        },
+                        accent: {
+                            DEFAULT: "var(--accent)",
+                            foreground: "var(--accent-foreground)",
+                        },
+                        popover: {
+                            DEFAULT: "var(--popover)",
+                            foreground: "var(--popover-foreground)",
+                        },
+                        card: {
+                            DEFAULT: "var(--card)",
+                            foreground: "var(--card-foreground)",
+                        },
+                        sidebar: {
+                            DEFAULT: "var(--sidebar)",
+                            foreground: "var(--sidebar-foreground)",
+                            primary: "var(--sidebar-primary)",
+                            'primary-foreground': "var(--sidebar-primary-foreground)",
+                            accent: "var(--sidebar-accent)",
+                            'accent-foreground': "var(--sidebar-accent-foreground)",
+                            border: "var(--sidebar-border)",
+                            ring: "var(--sidebar-ring)",
+                        },
+                    },
+                    borderRadius: {
+                        lg: "var(--radius)",
+                        md: "calc(var(--radius) - 2px)",
+                        sm: "calc(var(--radius) - 4px)",
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Fraunces', 'serif'],
+                    }
+                }
+            }
+        };
     </script>
 </head>
-<body class="h-full text-slate-800">
-@auth
-<div x-data="{ logoutOpen: false }">
-    {{-- Top bar: brand, profile, logout --}}
-    <div class="border-b border-slate-800 bg-slate-900 text-slate-100">
-        <div class="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
-            <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5">
-                <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 ring-1 ring-white/15">
-                    <x-icon name="book" class="h-5 w-5 text-white" />
-                </span>
-                <span class="flex items-baseline gap-2 whitespace-nowrap leading-none">
-                    <span class="text-base font-semibold tracking-tight">AI Library</span>
-                    <span class="hidden text-slate-500 sm:inline" aria-hidden="true">—</span>
-                    <span class="hidden text-[11px] uppercase tracking-widest text-slate-400 sm:inline">Management System</span>
-                </span>
-            </a>
+<body class="h-full text-foreground antialiased bg-background transition-colors duration-250">
 
-            <div class="flex items-center gap-4">
-                <div class="hidden items-center gap-2.5 sm:flex">
-                    <span class="flex h-8 w-8 items-center justify-center rounded-full bg-slate-700 text-xs font-semibold uppercase text-slate-200">
-                        {{ \Illuminate\Support\Str::of(auth()->user()->name)->explode(' ')->map(fn($p) => mb_substr($p,0,1))->take(2)->implode('') }}
-                    </span>
-                    <span class="whitespace-nowrap text-sm font-medium leading-none">{{ auth()->user()->name }}</span>
-                </div>
-                <div class="h-6 w-px bg-slate-700" aria-hidden="true"></div>
-                <button @click="logoutOpen = true" title="Logout" aria-label="Logout"
-                        class="text-slate-300 transition hover:text-white">
-                    <x-icon name="logout" class="h-5 w-5" />
+@auth
+@php
+    $user = auth()->user();
+    $userIdCode = $user->isMember() && $user->member
+        ? $user->member->member_code
+        : 'ST-' . str_pad($user->id, 5, '0', STR_PAD_LEFT);
+    $userRoleName = strtoupper($user->role);
+@endphp
+
+<div x-data="{
+    sidebarCollapsed: false,
+    mobileSidebarOpen: false,
+    logoutOpen: false,
+    notificationsOpen: false,
+    notifyMenuOpen: false,
+    roleMenuOpen: false,
+    darkMode: localStorage.getItem('darkMode') === 'true',
+    unreadCount: {{ auth()->check() ? auth()->user()->unreadNotifications->count() : 0 }},
+    init() {
+        if (this.darkMode) {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+    },
+    toggleDarkMode() {
+        this.darkMode = !this.darkMode;
+        localStorage.setItem('darkMode', this.darkMode);
+        if (this.darkMode) {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+    },
+    async markAllRead() {
+        const res = await fetch('{{ route('notifications.read') }}', {
+            method: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content,
+                'Accept': 'application/json'
+            }
+        });
+        if (res.ok) {
+            this.unreadCount = 0;
+            document.getElementById('notif-badge')?.remove();
+            const list = document.getElementById('notif-list');
+            if (list) {
+                list.innerHTML = '<p class=\'text-xs text-muted-foreground py-3 text-center dark:text-muted-foreground\'>No notifications</p>';
+            }
+        }
+    }
+}" class="flex h-screen overflow-hidden bg-background text-foreground transition-colors duration-250">
+    
+    <!-- Sidebar for Mobile (Overlay) -->
+    <div x-show="mobileSidebarOpen" x-cloak class="fixed inset-0 z-40 flex md:hidden" role="dialog" aria-modal="true">
+        <div x-show="mobileSidebarOpen" x-transition:enter="transition-opacity ease-linear duration-300" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" x-transition:leave="transition-opacity ease-linear duration-300" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" class="fixed inset-0 bg-slate-900/80" @click="mobileSidebarOpen = false"></div>
+
+        <div x-show="mobileSidebarOpen" x-transition:enter="transition ease-in-out duration-300 transform" x-transition:enter-start="-translate-x-full" x-transition:enter-end="translate-x-0" x-transition:leave="transition ease-in-out duration-300 transform" x-transition:leave-start="translate-x-0" x-transition:leave-end="-translate-x-full" class="relative flex w-full max-w-xs flex-1 flex-col bg-sidebar text-sidebar-foreground pt-5 pb-4 transition-colors duration-250">
+            <!-- Close button -->
+            <div class="absolute top-0 right-0 -mr-12 pt-2">
+                <button type="button" @click="mobileSidebarOpen = false" class="ml-1 flex h-10 w-10 items-center justify-center rounded-full focus:outline-none focus:ring-2 focus:ring-inset focus:ring-white">
+                    <x-icon name="close" class="h-6 w-6 text-white" />
                 </button>
+            </div>
+
+            <!-- Logo -->
+            <div class="flex flex-shrink-0 items-center gap-3 px-6 border-b border-slate-800/40 pb-4">
+                <svg class="h-6 w-6 text-[#3b82f6] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                </svg>
+                <div class="flex flex-col">
+                    <span class="text-sm font-bold text-white tracking-tight">Adaptive Library</span>
+                    <span class="text-[9px] font-bold text-muted-foreground tracking-widest uppercase">Academic Edition</span>
+                </div>
+            </div>
+
+            <!-- Navigation Links -->
+            <div class="mt-6 h-0 flex-1 overflow-y-auto px-4">
+                <nav class="space-y-4">
+                    <!-- OVERVIEW -->
+                    <div>
+                        <p class="px-4 text-[9px] font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Overview</p>
+                        <div class="space-y-1">
+                            <a href="{{ route('dashboard') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('dashboard') || request()->routeIs('*.dashboard') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                <x-icon name="grid" class="h-4.5 w-4.5 shrink-0" />
+                                <span>Dashboard</span>
+                            </a>
+                            <a href="{{ route('books.index') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('books.index') && !request()->routeIs('books.show') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                <x-icon name="collection" class="h-4.5 w-4.5 shrink-0" />
+                                <span>Catalog</span>
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- LIBRARY -->
+                    <div>
+                        <p class="px-4 text-[9px] font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Library</p>
+                        <div class="space-y-1">
+                            @if(auth()->user()->isStaff())
+                                <a href="{{ route('books.manage') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('books.manage') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                    <x-icon name="book" class="h-4.5 w-4.5 shrink-0" />
+                                    <span>Books</span>
+                                </a>
+                                <a href="{{ route('stock.global') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('stock.global') || request()->routeIs('stock.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                    <x-icon name="box" class="h-4.5 w-4.5 shrink-0" />
+                                    <span>Stock</span>
+                                </a>
+                                <a href="{{ route('members.index') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('members.index') || request()->routeIs('members.show') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                    <x-icon name="users" class="h-4.5 w-4.5 shrink-0" />
+                                    <span>Members</span>
+                                </a>
+                            @else
+                                <a href="{{ route('books.index') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('books.show') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                    <x-icon name="book" class="h-4.5 w-4.5 shrink-0" />
+                                    <span>Books</span>
+                                </a>
+                            @endif
+                        </div>
+                    </div>
+
+                    <!-- OPERATIONS -->
+                    @if(auth()->user()->isStaff())
+                    <div>
+                        <p class="px-4 text-[9px] font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Operations</p>
+                        <div class="space-y-1">
+                            <a href="{{ route('borrows.index') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('borrows.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                <x-icon name="borrows" class="h-4.5 w-4.5 shrink-0" />
+                                <span>Borrow & Return</span>
+                            </a>
+                            <a href="{{ route('reservations.index') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('reservations.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                <x-icon name="calendar" class="h-4.5 w-4.5 shrink-0" />
+                                <span>Reservations</span>
+                            </a>
+                            <a href="{{ route('reviews.index') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('reviews.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                <x-icon name="star" class="h-4.5 w-4.5 shrink-0" />
+                                <span>Reviews</span>
+                            </a>
+                        </div>
+                    </div>
+                    @endif
+
+                    <!-- INTELLIGENCE -->
+                    <div>
+                        <p class="px-4 text-[9px] font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Intelligence</p>
+                        <div class="space-y-1">
+                            @if(auth()->user()->isStaff())
+                                <a href="{{ route('manage.analytics') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('manage.analytics') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                    <x-icon name="sparkles" class="h-4.5 w-4.5 shrink-0" />
+                                    <span>AI Cataloger</span>
+                                </a>
+                                <a href="{{ route('catalog.import') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('catalog.import') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                    <x-icon name="import" class="h-4.5 w-4.5 shrink-0" />
+                                    <span>PDF Import</span>
+                                </a>
+                            @endif
+                            <a href="{{ route('recommendations') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('recommendations') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                <x-icon name="compass" class="h-4.5 w-4.5 shrink-0" />
+                                <span>Recommendations</span>
+                            </a>
+                        </div>
+                    </div>
+                </nav>
             </div>
         </div>
     </div>
 
-    {{-- Second bar: page navigation --}}
-    <nav class="border-b border-slate-200 bg-white shadow-sm">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6">
-            <div class="flex h-12 items-center gap-1 overflow-x-auto">
-                @php
-                    $nav = [['dashboard', 'Dashboard', 'home']];
-                    $nav[] = ['books.index', 'Catalog', 'collection'];
-                    if (auth()->user()->isStaff()) {
-                        $nav[] = ['borrows.index', 'Borrows', 'borrows'];
-                        $nav[] = ['members.index', 'Members', 'users'];
-                        $nav[] = ['catalog.import', 'PDF Import', 'import'];
-                    }
-                    if (auth()->user()->isAdmin()) {
-                        $nav[] = ['admin.staff', 'Staff', 'shield'];
-                    }
-                    if (auth()->user()->isMember()) {
-                        $nav[] = ['recommendations', 'For You', 'sparkles'];
-                    }
-                @endphp
-                @foreach($nav as [$routeName, $label, $icon])
-                    @php $active = request()->routeIs($routeName) || request()->routeIs($routeName.'.*'); @endphp
-                    <a href="{{ route($routeName) }}"
-                       class="flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-3 text-sm font-medium transition
-                              {{ $active
-                                  ? 'border-slate-900 text-slate-900'
-                                  : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800' }}">
-                        <x-icon :name="$icon" class="h-4 w-4" />
-                        <span>{{ $label }}</span>
-                    </a>
-                @endforeach
+    <!-- Desktop Sidebar -->
+    <div class="hidden md:flex md:flex-shrink-0 w-64">
+        <div class="flex flex-col flex-1 border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-colors duration-250">
+            
+            <!-- Logo Section -->
+            <div class="flex h-16 flex-shrink-0 items-center gap-3 px-6 overflow-hidden">
+                <div class="flex items-center gap-3 min-w-[200px]">
+                    <svg class="h-6 w-6 text-[#3b82f6] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                    </svg>
+                    <div class="flex flex-col">
+                        <span class="text-sm font-bold text-white tracking-tight">Adaptive Library</span>
+                        <span class="text-[9px] font-bold text-muted-foreground tracking-widest uppercase">Academic Edition</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navigation Section -->
+            <div class="flex flex-1 flex-col overflow-y-auto no-scrollbar px-4 py-6">
+                <nav class="flex-1 space-y-4">
+                    <!-- OVERVIEW -->
+                    <div>
+                        <p class="px-4 text-[9px] font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Overview</p>
+                        <div class="space-y-1">
+                            <a href="{{ route('dashboard') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('dashboard') || request()->routeIs('*.dashboard') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                <x-icon name="grid" class="h-4.5 w-4.5 shrink-0" />
+                                <span>Dashboard</span>
+                            </a>
+                            <a href="{{ route('books.index') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('books.index') && !request()->routeIs('books.show') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                <x-icon name="collection" class="h-4.5 w-4.5 shrink-0" />
+                                <span>Catalog</span>
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- LIBRARY -->
+                    <div>
+                        <p class="px-4 text-[9px] font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Library</p>
+                        <div class="space-y-1">
+                            @if(auth()->user()->isStaff())
+                                <a href="{{ route('books.manage') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('books.manage') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                    <x-icon name="book" class="h-4.5 w-4.5 shrink-0" />
+                                    <span>Books</span>
+                                </a>
+                                <a href="{{ route('stock.global') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('stock.global') || request()->routeIs('stock.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                    <x-icon name="box" class="h-4.5 w-4.5 shrink-0" />
+                                    <span>Stock</span>
+                                </a>
+                                <a href="{{ route('members.index') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('members.index') || request()->routeIs('members.show') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                    <x-icon name="users" class="h-4.5 w-4.5 shrink-0" />
+                                    <span>Members</span>
+                                </a>
+                            @else
+                                <a href="{{ route('books.index') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('books.show') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                    <x-icon name="book" class="h-4.5 w-4.5 shrink-0" />
+                                    <span>Books</span>
+                                </a>
+                            @endif
+                        </div>
+                    </div>
+
+                    <!-- OPERATIONS -->
+                    @if(auth()->user()->isStaff())
+                    <div>
+                        <p class="px-4 text-[9px] font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Operations</p>
+                        <div class="space-y-1">
+                            <a href="{{ route('borrows.index') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('borrows.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                <x-icon name="borrows" class="h-4.5 w-4.5 shrink-0" />
+                                <span>Borrow & Return</span>
+                            </a>
+                            <a href="{{ route('reservations.index') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('reservations.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                <x-icon name="calendar" class="h-4.5 w-4.5 shrink-0" />
+                                <span>Reservations</span>
+                            </a>
+                            <a href="{{ route('reviews.index') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('reviews.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                <x-icon name="star" class="h-4.5 w-4.5 shrink-0" />
+                                <span>Reviews</span>
+                            </a>
+                        </div>
+                    </div>
+                    @endif
+
+                    <!-- INTELLIGENCE -->
+                    <div>
+                        <p class="px-4 text-[9px] font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Intelligence</p>
+                        <div class="space-y-1">
+                            @if(auth()->user()->isStaff())
+                                <a href="{{ route('manage.analytics') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('manage.analytics') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                    <x-icon name="sparkles" class="h-4.5 w-4.5 shrink-0" />
+                                    <span>AI Cataloger</span>
+                                </a>
+                                <a href="{{ route('catalog.import') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('catalog.import') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                    <x-icon name="import" class="h-4.5 w-4.5 shrink-0" />
+                                    <span>PDF Import</span>
+                                </a>
+                            @endif
+                            <a href="{{ route('recommendations') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('recommendations') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                <x-icon name="compass" class="h-4.5 w-4.5 shrink-0" />
+                                <span>Recommendations</span>
+                            </a>
+                        </div>
+                    </div>
+                </nav>
             </div>
         </div>
-    </nav>
+    </div>
 
-    {{-- Logout confirmation modal --}}
+    <!-- Main Content Area -->
+    <div class="flex flex-col flex-1 min-w-0 overflow-hidden">
+        
+        <!-- Top Header Bar -->
+        <header class="flex h-16 flex-shrink-0 items-center justify-between border-b border-border bg-card text-card-foreground px-6 transition-colors duration-250">
+            
+            <!-- Mobile Menu Toggle / Title -->
+            <div class="flex items-center gap-4">
+                <button type="button" @click="mobileSidebarOpen = true" class="text-muted-foreground dark:text-muted-foreground hover:text-foreground/80 dark:hover:text-slate-200 md:hidden focus:outline-none">
+                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                    </svg>
+                </button>
+                <div class="relative w-64 hidden sm:block">
+                    <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-450 dark:text-slate-550">
+                        <x-icon name="search" class="h-4 w-4" />
+                    </span>
+                    <input type="text" placeholder="Search books, members, ISBN..." disabled
+                           class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-muted text-muted-foreground py-1.5 pl-9 pr-3 text-xs text-foreground/80 placeholder:text-muted-foreground dark:placeholder:text-foreground/80 cursor-not-allowed">
+                </div>
+            </div>
+
+            <!-- Right Actions Bar -->
+            <div class="flex items-center gap-5">
+                
+                <!-- Role / Notify / Theme Actions -->
+                <div class="flex items-center gap-3.5 text-muted-foreground dark:text-muted-foreground">
+                    
+                    <!-- Role Dropdown -->
+                    <div class="relative">
+                        <button @click="roleMenuOpen = !roleMenuOpen" class="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-accent hover:text-accent-foreground transition">
+                            <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+                            <span class="capitalize">{{ $user->role }} demo</span>
+                            <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                            </svg>
+                        </button>
+                        <div x-show="roleMenuOpen" @click.away="roleMenuOpen = false" x-cloak class="absolute right-0 mt-2 w-48 rounded-xl bg-popover p-2 shadow-lg border border-border text-popover-foreground z-50">
+                            <p class="text-[10px] font-bold text-muted-foreground px-3 py-1.5 uppercase tracking-wider">Demo Session</p>
+                            <span class="block rounded-lg px-3 py-2 text-xs font-semibold text-foreground bg-muted">Active: {{ ucfirst($user->role) }}</span>
+                        </div>
+                    </div>
+
+                    <!-- Lightning Menu -->
+                    <div class="relative">
+                        <button @click="notifyMenuOpen = !notifyMenuOpen" class="inline-flex items-center gap-1 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-accent hover:text-accent-foreground transition">
+                            <svg class="h-3.5 w-3.5 text-[#3b82f6]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                            </svg>
+                            <span>Notify</span>
+                            <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                            </svg>
+                        </button>
+                        <div x-show="notifyMenuOpen" @click.away="notifyMenuOpen = false" x-cloak class="absolute right-0 mt-2 w-56 rounded-xl bg-popover p-2 shadow-lg border border-border text-popover-foreground z-50">
+                            <p class="text-[10px] font-bold text-muted-foreground px-3 py-1.5 uppercase tracking-wider">Broadcast Operations</p>
+                            <button @click="alert('Broadcasting active queue...')" class="w-full text-left rounded-lg px-3 py-2 text-xs font-semibold text-foreground hover:bg-accent hover:text-accent-foreground transition">Run Circulation Checks</button>
+                        </div>
+                    </div>
+
+                    <!-- Notification Bell with Dropdown Feature -->
+                    <div class="relative">
+                        <button @click="notificationsOpen = !notificationsOpen" class="relative rounded-xl p-1.5 hover:bg-accent hover:text-accent-foreground transition" title="Notifications">
+                            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                            </svg>
+                            <span id="notif-badge" x-show="unreadCount > 0" class="absolute top-1 right-1 flex h-2 w-2">
+                                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                                <span class="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
+                            </span>
+                        </button>
+                        
+                        <!-- Notification Panel Dropdown -->
+                        <div x-show="notificationsOpen" @click.away="notificationsOpen = false" x-cloak
+                             x-transition:enter="transition ease-out duration-100"
+                             x-transition:enter-start="transform opacity-0 scale-95"
+                             x-transition:enter-end="transform opacity-100 scale-100"
+                             x-transition:leave="transition ease-in duration-75"
+                             x-transition:leave-start="transform opacity-100 scale-100"
+                             x-transition:leave-end="transform opacity-0 scale-95"
+                             class="absolute right-0 mt-2.5 w-80 z-50 origin-top-right rounded-2xl bg-popover p-4 shadow-xl border border-border text-popover-foreground">
+                            <div class="flex items-center justify-between border-b border-border pb-2">
+                                <h3 class="text-xs font-bold text-foreground uppercase tracking-wider">Notifications</h3>
+                                <button @click="markAllRead" x-show="unreadCount > 0" class="text-[10px] font-bold text-primary hover:underline">
+                                    Mark all read
+                                </button>
+                            </div>
+                            <div id="notif-list" class="mt-2.5 max-h-60 overflow-y-auto space-y-2">
+                                @if(auth()->check())
+                                    @php
+                                        $unreadNotifications = auth()->user()->unreadNotifications->take(5);
+                                    @endphp
+                                    @forelse($unreadNotifications as $n)
+                                        <div class="rounded-xl bg-muted p-2.5 border border-border">
+                                            <p class="text-xs font-semibold text-foreground">{{ $n->data['message'] ?? 'Notification received' }}</p>
+                                            @if(!empty($n->data['book_title']))
+                                                <p class="text-[10px] text-muted-foreground mt-1 font-mono italic">"{{ $n->data['book_title'] }}"</p>
+                                            @endif
+                                            <p class="text-[9px] text-muted-foreground mt-1">{{ $n->created_at->diffForHumans() }}</p>
+                                        </div>
+                                    @empty
+                                        <p class="text-xs text-slate-450 py-3 text-center dark:text-muted-foreground">No notifications</p>
+                                    @endforelse
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Light / Dark Mode Toggle Feature -->
+                    <button @click="toggleDarkMode" class="rounded-xl p-1.5 hover:bg-accent hover:text-accent-foreground transition" title="Toggle Theme">
+                        <!-- Sun Icon (shown in dark mode) -->
+                        <svg x-show="darkMode" class="h-5 w-5 text-amber-450" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m0-12.728l.707.707m12.728 12.728l.707-.707M12 8a4 4 0 100 8 4 4 0 000-8z" />
+                        </svg>
+                        <!-- Moon Icon (shown in light mode) -->
+                        <svg x-show="!darkMode" class="h-5 w-5 text-muted-foreground hover:text-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                        </svg>
+                    </button>
+
+                </div>
+
+                <!-- Divider -->
+                <div class="h-6 w-px bg-border"></div>
+
+                <!-- User Profile Dropdown -->
+                <div class="relative" x-data="{ profileOpen: false }">
+                    <button @click="profileOpen = !profileOpen" class="flex items-center gap-3 focus:outline-none hover:opacity-90 transition">
+                        <!-- Circular Avatar -->
+                        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold uppercase text-primary ring-2 ring-background">
+                            {{ \Illuminate\Support\Str::of($user->name)->explode(' ')->map(fn($p) => mb_substr($p,0,1))->take(2)->implode('') }}
+                        </span>
+
+                        <div class="hidden text-left md:block">
+                            <div class="text-sm font-semibold text-foreground leading-none">{{ $user->name }}</div>
+                            <div class="mt-1 flex items-center gap-1.5">
+                                <span class="inline-flex items-center rounded-full bg-primary/10 px-1.5 py-0.5 text-[9px] font-bold text-primary ring-1 ring-inset ring-primary/20">{{ $userRoleName }}</span>
+                            </div>
+                        </div>
+                    </button>
+
+                    <!-- Profile Dropdown Menu -->
+                    <div x-show="profileOpen" @click.away="profileOpen = false" x-cloak
+                         x-transition:enter="transition ease-out duration-100"
+                         x-transition:enter-start="transform opacity-0 scale-95"
+                         x-transition:enter-end="transform opacity-100 scale-100"
+                         x-transition:leave="transition ease-in duration-75"
+                         x-transition:leave-start="transform opacity-100 scale-100"
+                         x-transition:leave-end="transform opacity-0 scale-95"
+                         class="absolute right-0 mt-3 w-52 z-50 origin-top-right rounded-2xl bg-popover shadow-xl border border-border text-popover-foreground overflow-hidden">
+
+                        {{-- Account Header --}}
+                        <div class="px-4 pt-3 pb-2">
+                            <p class="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Account</p>
+                        </div>
+
+                        <hr class="border-border">
+
+                        {{-- Profile & Settings --}}
+                        <div class="p-1.5">
+                            <a href="#" @click.prevent="profileOpen = false; alert('Profile & settings coming soon.')"
+                               class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-foreground hover:bg-accent hover:text-accent-foreground transition">
+                                <svg class="h-4 w-4 shrink-0 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                                </svg>
+                                Profile &amp; Settings
+                            </a>
+
+                            {{-- Sign Out --}}
+                            <form method="POST" action="{{ route('logout') }}">
+                                @csrf
+                                <button type="submit"
+                                        class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-destructive hover:bg-destructive/10 transition">
+                                    <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                                    </svg>
+                                    Sign out
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </header>
+
+        <!-- Main Layout Scrollable Panel -->
+        <main class="flex-1 overflow-y-auto p-6 md:p-8">
+            @yield('content')
+        </main>
+    </div>
+
+    <!-- Logout confirmation modal -->
     <div x-show="logoutOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4" x-transition.opacity>
         <div class="absolute inset-0 bg-slate-900/60" @click="logoutOpen = false"></div>
-        <div class="relative w-full max-w-sm rounded-xl bg-white p-6 text-slate-800 shadow-xl"
+        <div class="relative w-full max-w-sm rounded-2xl bg-popover p-6 text-popover-foreground shadow-xl border border-border"
              x-transition @keydown.escape.window="logoutOpen = false">
-            <div class="flex items-start gap-3">
-                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-600">
+            <div class="flex items-start gap-4">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-destructive/10 text-destructive">
                     <x-icon name="logout" class="h-5 w-5" />
                 </span>
                 <div>
-                    <h3 class="text-base font-semibold">Sign out</h3>
-                    <p class="mt-1 text-sm text-slate-500">Are you sure you want to end your session?</p>
+                    <h3 class="text-base font-bold text-foreground">Sign out</h3>
+                    <p class="mt-1.5 text-sm text-muted-foreground leading-relaxed">Are you sure you want to end your session?</p>
                 </div>
             </div>
-            <div class="mt-6 flex justify-end gap-2">
+            <div class="mt-6 flex justify-end gap-2.5">
                 <button @click="logoutOpen = false"
-                        class="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                        class="rounded-xl border border-border px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-accent hover:text-accent-foreground transition">
                     Cancel
                 </button>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button type="submit"
-                            class="flex items-center gap-1.5 rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700">
+                            class="flex items-center gap-1.5 rounded-xl bg-destructive px-4 py-2.5 text-sm font-semibold text-destructive-foreground hover:bg-destructive/90 transition">
                         <x-icon name="logout" class="h-4 w-4" />
                         Sign out
                     </button>
@@ -124,11 +668,25 @@
             </div>
         </div>
     </div>
+
 </div>
 @endauth
 
-<main class="mx-auto max-w-7xl px-4 py-8">
+@guest
+<div class="min-h-screen bg-background text-foreground flex items-center justify-center p-4 transition-colors duration-250">
     @yield('content')
-</main>
+</div>
+@endguest
+
+@auth
+    @if(!request()->routeIs('dashboard') && !request()->routeIs('admin.dashboard') && !request()->routeIs('librarian.dashboard') && !request()->routeIs('member.dashboard') && !request()->routeIs('logout'))
+        <script>
+            localStorage.setItem('lastPageUrl', {!! json_encode(request()->url()) !!});
+            localStorage.setItem('lastPageTitle', {!! json_encode(trim($__env->yieldContent('title', 'AI Library'))) !!});
+            localStorage.setItem('lastPageTime', new Date().toISOString());
+        </script>
+    @endif
+@endauth
+
 </body>
 </html>

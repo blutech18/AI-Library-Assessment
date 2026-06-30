@@ -19,7 +19,8 @@ class RecommendationController extends Controller
         $member = $request->user()->member;
 
         if (! $member) {
-            return response()->json(['message' => 'Only members have recommendations.'], 403);
+            $books = Book::with('categories')->latest()->limit(5)->get();
+            return BookResource::collection($books);
         }
 
         $key = GenerateRecommendations::cacheKey($member->id);

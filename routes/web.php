@@ -33,21 +33,37 @@ Route::middleware('auth')->group(function () {
     });
 
     // Catalog & books (any authenticated user)
-    Route::get('/books', [PageController::class, 'catalog'])->name('books.index');
+    Route::get('/catalog', [PageController::class, 'catalog'])->name('books.index');
     Route::get('/books/{book}', [PageController::class, 'bookShow'])->name('books.show');
 
     // Recommendations (members)
     Route::get('/recommendations', [PageController::class, 'recommendations'])
         ->middleware('role:member')->name('recommendations');
 
+    // Notifications mark as read
+    Route::post('/notifications/read', function () {
+        auth()->user()->unreadNotifications->markAsRead();
+        return response()->json(['success' => true]);
+    })->name('notifications.read');
+
     // Staff-only management pages
     Route::middleware('role:admin,librarian')->group(function () {
+        Route::get('/books', [PageController::class, 'booksManage'])->name('books.manage');
         Route::get('/manage/books/create', [PageController::class, 'bookForm'])->name('books.create');
         Route::get('/manage/books/{book}/edit', [PageController::class, 'bookForm'])->name('books.edit');
+        
+        Route::get('/stock', [PageController::class, 'stockGlobal'])->name('stock.global');
         Route::get('/manage/books/{book}/stock', [PageController::class, 'stock'])->name('stock.index');
-        Route::get('/manage/members', [PageController::class, 'members'])->name('members.index');
-        Route::get('/manage/members/{member}', [PageController::class, 'memberShow'])->name('members.show');
-        Route::get('/manage/borrows', [PageController::class, 'borrows'])->name('borrows.index');
-        Route::get('/manage/import', [PageController::class, 'pdfImport'])->name('catalog.import');
+        
+        Route::get('/members', [PageController::class, 'members'])->name('members.index');
+        Route::get('/members/{member}', [PageController::class, 'memberShow'])->name('members.show');
+        
+        Route::get('/borrow', [PageController::class, 'borrows'])->name('borrows.index');
+        Route::get('/pdf-import', [PageController::class, 'pdfImport'])->name('catalog.import');
+        Route::get('/ai-cataloger', [PageController::class, 'analytics'])->name('manage.analytics');
+        
+        Route::get('/reservations', [PageController::class, 'reservations'])->name('reservations.index');
+        Route::get('/reviews', [PageController::class, 'reviews'])->name('reviews.index');
+        Route::get('/activity', [PageController::class, 'activityLogs'])->name('system.activity');
     });
 });

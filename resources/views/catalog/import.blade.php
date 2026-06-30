@@ -6,12 +6,12 @@
 
     {{-- Header --}}
     <div class="mb-6 flex items-start gap-3">
-        <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white">
+        <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
             <x-icon name="document" class="h-6 w-6" />
         </span>
         <div>
-            <h1 class="text-2xl font-bold tracking-tight text-slate-900">PDF Catalog Import</h1>
-            <p class="text-sm text-slate-500">Upload a supplier PDF and let AI extract the books for review before importing.</p>
+            <h1 class="text-2xl font-bold tracking-tight text-foreground">PDF Catalog Import</h1>
+            <p class="text-sm text-muted-foreground">Upload a supplier PDF and let AI extract the books for review before importing.</p>
         </div>
     </div>
 
@@ -21,37 +21,37 @@
         @foreach($steps as $i => [$key, $label])
             @php $n = $i + 1; @endphp
             <li class="flex items-center gap-2">
-                <span class="flex h-7 w-7 items-center justify-center rounded-full border text-xs font-semibold transition"
-                      :class="stepIndex >= {{ $i }} ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-300 bg-white text-slate-400'">{{ $n }}</span>
-                <span class="font-medium" :class="stepIndex >= {{ $i }} ? 'text-slate-900' : 'text-slate-400'">{{ $label }}</span>
-                @unless($loop->last)<span class="mx-2 h-px w-8 bg-slate-200"></span>@endunless
+                <span class="flex h-7 w-7 items-center justify-center rounded-full border text-xs font-bold transition"
+                      :class="stepIndex >= {{ $i }} ? 'border-primary bg-primary text-primary-foreground shadow-sm' : 'border-input bg-card text-muted-foreground'">{{ $n }}</span>
+                <span class="font-bold" :class="stepIndex >= {{ $i }} ? 'text-foreground' : 'text-muted-foreground'">{{ $label }}</span>
+                @unless($loop->last)<span class="mx-2 h-px w-8 bg-border"></span>@endunless
             </li>
         @endforeach
     </ol>
 
     {{-- Alerts --}}
-    <div x-show="message" x-cloak class="mb-4 flex items-start gap-2 rounded-lg border px-4 py-3 text-sm"
-         :class="error ? 'border-red-200 bg-red-50 text-red-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700'">
+    <div x-show="message" x-cloak class="mb-4 flex items-start gap-2 rounded-xl border px-4 py-3 text-sm font-semibold"
+         :class="error ? 'border-destructive/20 bg-destructive/10 text-destructive' : 'border-success/20 bg-success/10 text-success'">
         <span x-text="message"></span>
     </div>
 
     {{-- Step 1: Upload --}}
-    <div x-show="step === 'upload'" class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div class="rounded-xl border-2 border-dashed p-8 text-center transition"
-             :class="dragging ? 'border-slate-900 bg-slate-50' : 'border-slate-300'"
+    <div x-show="step === 'upload'" class="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
+        <div class="rounded-xl border-2 border-dashed border-input p-8 text-center transition duration-200"
+             :class="dragging ? 'border-primary bg-primary/10' : 'border-input'"
              @dragover.prevent="dragging = true" @dragleave.prevent="dragging = false"
              @drop.prevent="handleDrop($event)">
 
             <template x-if="!file">
                 <div class="flex flex-col items-center">
-                    <span class="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-500">
+                    <span class="flex h-12 w-12 items-center justify-center rounded-full bg-slate-50 text-muted-foreground">
                         <x-icon name="import" class="h-6 w-6" />
                     </span>
                     <p class="mt-3 text-sm font-medium text-slate-700">
                         Drag &amp; drop your PDF here, or
-                        <button type="button" @click="$refs.file.click()" class="text-slate-900 underline underline-offset-2 hover:text-slate-700">browse</button>
+                        <button type="button" @click="$refs.file.click()" class="text-primary font-semibold underline underline-offset-2 hover:text-primary/90 transition">browse files</button>
                     </p>
-                    <p class="mt-1 text-xs text-slate-400">PDF only · up to 10 MB</p>
+                    <p class="mt-1.5 text-xs text-muted-foreground">PDF only · up to 10 MB</p>
                 </div>
             </template>
 
@@ -61,10 +61,10 @@
                         <x-icon name="document" class="h-5 w-5" />
                     </span>
                     <div class="text-left">
-                        <p class="text-sm font-medium text-slate-800" x-text="file.name"></p>
-                        <p class="text-xs text-slate-400" x-text="prettySize(file.size)"></p>
+                        <p class="text-sm font-bold text-foreground" x-text="file.name"></p>
+                        <p class="text-xs text-muted-foreground font-mono" x-text="prettySize(file.size)"></p>
                     </div>
-                    <button type="button" @click="clearFile()" class="ml-2 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700" title="Remove">
+                    <button type="button" @click="clearFile()" class="ml-2 rounded-lg p-1 text-muted-foreground hover:bg-slate-100 hover:text-slate-700" title="Remove">
                         <x-icon name="plus" class="h-4 w-4 rotate-45" />
                     </button>
                 </div>
@@ -75,7 +75,7 @@
 
         <div class="mt-5 flex justify-end">
             <button @click="upload" :disabled="!file || busy"
-                    class="flex items-center gap-2 rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50">
+                    class="flex items-center gap-2 rounded-xl bg-[#2f54eb] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-600 shadow-sm shadow-blue-500/10 disabled:cursor-not-allowed disabled:opacity-50">
                 <x-icon name="spinner" x-show="busy" x-cloak class="h-4 w-4 animate-spin" />
                 <span x-text="busy ? 'Extracting…' : 'Upload & Extract'"></span>
             </button>
@@ -83,18 +83,18 @@
     </div>
 
     {{-- Step 2: Preview --}}
-    <div x-show="step === 'preview'" x-cloak class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
+    <div x-show="step === 'preview'" x-cloak class="overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 bg-slate-50/50">
             <div>
-                <h2 class="font-semibold text-slate-900">Review extracted books</h2>
-                <p class="text-xs text-slate-500">
-                    <span x-text="selectedCount"></span> of <span x-text="rows.length"></span> selected for import
+                <h2 class="font-bold text-foreground text-sm">Review extracted books</h2>
+                <p class="text-xs text-muted-foreground mt-0.5">
+                    <span x-text="selectedCount" class="font-semibold text-[#2f54eb]"></span> of <span x-text="rows.length"></span> selected for import
                 </p>
             </div>
             <div class="flex items-center gap-2">
-                <button @click="reset" class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Start over</button>
+                <button @click="reset" class="rounded-xl border border-slate-200 px-3.5 py-2 text-sm font-semibold text-foreground/80 hover:bg-slate-50 transition">Start over</button>
                 <button @click="confirm" :disabled="busy || selectedCount === 0"
-                        class="flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50">
+                        class="flex items-center gap-2 rounded-xl bg-success px-4 py-2.5 text-sm font-semibold text-success-foreground hover:bg-success/90 transition shadow-sm disabled:opacity-50">
                     <x-icon name="spinner" x-show="busy" x-cloak class="h-4 w-4 animate-spin" />
                     <span x-text="busy ? 'Importing…' : 'Import selected'"></span>
                 </button>
@@ -103,23 +103,23 @@
 
         <div class="overflow-x-auto">
             <table class="w-full text-sm">
-                <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+                <thead class="bg-muted text-left text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border">
                     <tr>
-                        <th class="w-10 px-5 py-3"><input type="checkbox" @change="toggleAll($event)" :checked="allSelected" class="rounded border-slate-300 text-slate-900 focus:ring-slate-900"></th>
-                        <th class="px-3 py-3">Title</th>
-                        <th class="px-3 py-3">Author</th>
-                        <th class="px-3 py-3">ISBN</th>
-                        <th class="px-3 py-3">Year</th>
+                        <th class="w-10 px-5 py-3.5"><input type="checkbox" @change="toggleAll($event)" :checked="allSelected" class="rounded border-input text-primary focus:ring-ring"></th>
+                        <th class="px-3 py-3.5">Title</th>
+                        <th class="px-3 py-3.5">Author</th>
+                        <th class="px-3 py-3.5">ISBN</th>
+                        <th class="px-3 py-3.5">Year</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100">
+                <tbody class="divide-y divide-border">
                     <template x-for="(row, i) in rows" :key="i">
-                        <tr class="hover:bg-slate-50" :class="!row._selected && 'opacity-50'">
-                            <td class="px-5 py-3"><input type="checkbox" x-model="row._selected" class="rounded border-slate-300 text-slate-900 focus:ring-slate-900"></td>
-                            <td class="px-3 py-3 font-medium text-slate-800" x-text="row.title"></td>
-                            <td class="px-3 py-3 text-slate-600" x-text="row.author"></td>
-                            <td class="px-3 py-3 font-mono text-xs text-slate-500" x-text="row.isbn || '—'"></td>
-                            <td class="px-3 py-3 text-slate-500" x-text="row.published_year || '—'"></td>
+                        <tr class="hover:bg-muted/50 transition" :class="!row._selected && 'opacity-50'">
+                            <td class="px-5 py-4"><input type="checkbox" x-model="row._selected" class="rounded border-input text-primary focus:ring-ring"></td>
+                            <td class="px-3 py-4 font-semibold text-foreground" x-text="row.title"></td>
+                            <td class="px-3 py-4 text-foreground/80" x-text="row.author"></td>
+                            <td class="px-3 py-4 font-mono text-xs text-muted-foreground" x-text="row.isbn || '—'"></td>
+                            <td class="px-3 py-4 text-muted-foreground" x-text="row.published_year || '—'"></td>
                         </tr>
                     </template>
                 </tbody>
@@ -128,15 +128,15 @@
     </div>
 
     {{-- Step 3: Done --}}
-    <div x-show="step === 'done'" x-cloak class="rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-        <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+    <div x-show="step === 'done'" x-cloak class="rounded-2xl border border-border bg-card text-card-foreground p-8 text-center shadow-sm">
+        <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-success/10 text-success ring-4 ring-success/20">
             <x-icon name="shield" class="h-6 w-6" />
         </span>
-        <h2 class="mt-4 text-lg font-semibold text-slate-900">Import complete</h2>
-        <p class="mt-1 text-sm text-slate-500" x-text="summary"></p>
-        <div class="mt-6 flex justify-center gap-2">
-            <a href="{{ route('books.index') }}" class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">View catalog</a>
-            <button @click="reset" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Import another</button>
+        <h2 class="mt-4 text-lg font-bold text-foreground">Import complete</h2>
+        <p class="mt-1.5 text-sm text-muted-foreground" x-text="summary"></p>
+        <div class="mt-6 flex justify-center gap-3">
+            <a href="{{ route('books.index') }}" class="rounded-xl bg-[#2f54eb] px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-600 transition shadow-sm">View Catalog</a>
+            <button @click="reset" class="rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-semibold text-foreground/80 hover:bg-slate-50 transition">Import another</button>
         </div>
     </div>
 </div>

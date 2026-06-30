@@ -3,48 +3,75 @@
 
 @section('content')
 <div x-data="stockManager({{ $book->id }})">
-    <a href="{{ route('books.show', $book) }}" class="text-sm text-slate-500 hover:underline">&larr; Back to book</a>
-    <h1 class="mt-2 text-2xl font-bold">Stock Management</h1>
-    <p class="text-slate-500">{{ $book->title }} — {{ $book->available_copies }}/{{ $book->total_copies }} available</p>
+    <div class="mb-4">
+        <a href="{{ route('books.show', $book) }}" class="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-[#2f54eb] transition">
+            &larr; Back to book details
+        </a>
+    </div>
+    
+    <div class="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold tracking-tight text-foreground dark:text-slate-100">Stock Management</h1>
+            <p class="text-sm text-muted-foreground mt-0.5"><span class="font-bold text-slate-700 dark:text-slate-350">{{ $book->title }}</span> &bull; <span class="font-mono">{{ $book->available_copies }}/{{ $book->total_copies }} available</span></p>
+        </div>
+    </div>
 
     <div class="mt-6 grid gap-6 md:grid-cols-3">
-        <div class="rounded-xl bg-white p-6 shadow md:col-span-1">
-            <h2 class="mb-3 font-semibold">Add Upcoming Stock</h2>
-            <p x-show="message" x-text="message" x-cloak class="mb-3 rounded px-3 py-2 text-sm" :class="error ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-700'"></p>
-            @php $field = 'mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 shadow-sm transition focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900'; @endphp
-            <label class="block text-sm font-medium text-slate-700">Quantity</label>
-            <input type="number" min="1" x-model.number="qty" class="{{ $field }}">
-            <label class="mt-3 block text-sm font-medium text-slate-700">Expected date</label>
-            <input type="date" x-model="expected" class="{{ $field }}">
-            <label class="mt-3 block text-sm font-medium text-slate-700">Notes</label>
-            <textarea x-model="notes" rows="2" class="{{ $field }}"></textarea>
-            <button @click="addStock" class="mt-3 w-full rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-slate-800">Log stock entry</button>
+        {{-- Add Upcoming Stock --}}
+        <div class="rounded-2xl border border-border bg-card text-card-foreground p-6 shadow-sm transition duration-250 md:col-span-1">
+            <h2 class="mb-4 text-base font-bold text-foreground dark:text-slate-200 tracking-tight">Add Upcoming Stock</h2>
+            <div x-show="message" x-cloak class="mb-4 rounded-xl px-3 py-2.5 text-sm font-semibold" :class="error ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-700'" x-text="message"></div>
+            @php $field = 'mt-1.5 block w-full rounded-xl border border-input bg-background text-foreground placeholder:text-muted-foreground/60 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-muted-foreground dark:placeholder:text-muted-foreground shadow-sm transition focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring'; @endphp
+            <div>
+                <label class="block text-xs font-bold text-slate-550 dark:text-muted-foreground uppercase tracking-wider">Quantity</label>
+                <input type="number" min="1" x-model.number="qty" class="{{ $field }}">
+            </div>
+            <div class="mt-4">
+                <label class="block text-xs font-bold text-slate-550 dark:text-muted-foreground uppercase tracking-wider">Expected Date</label>
+                <input type="date" x-model="expected" class="{{ $field }}">
+            </div>
+            <div class="mt-4">
+                <label class="block text-xs font-bold text-slate-550 dark:text-muted-foreground uppercase tracking-wider">Notes</label>
+                <textarea x-model="notes" rows="2" class="{{ $field }}"></textarea>
+            </div>
+            <button @click="addStock" class="mt-5 w-full rounded-xl bg-[#2f54eb] px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-500/10 transition hover:bg-blue-600">Log stock entry</button>
         </div>
 
-        <div class="rounded-xl bg-white p-6 shadow md:col-span-2">
-            <h2 class="mb-3 font-semibold">Stock History</h2>
-            <table class="w-full text-sm">
-                <thead class="text-left text-slate-400">
-                    <tr><th class="py-2">Qty</th><th>Expected</th><th>Received</th><th>Status</th><th></th></tr>
-                </thead>
-                <tbody>
-                    <template x-for="s in stocks" :key="s.id">
-                        <tr class="border-t">
-                            <td class="py-2" x-text="s.quantity"></td>
-                            <td x-text="s.expected_date || '—'"></td>
-                            <td x-text="s.received_date || '—'"></td>
-                            <td><span class="rounded px-2 py-0.5 text-xs"
-                                      :class="{'bg-amber-100 text-amber-700': s.status==='pending','bg-green-100 text-green-700': s.status==='received','bg-red-100 text-red-700': s.status==='overdue'}"
-                                      x-text="s.status"></span></td>
-                            <td class="text-right">
-                                <button x-show="s.status==='pending'" @click="receive(s.id)"
-                                        class="rounded bg-green-600 px-3 py-1 text-xs text-white">Mark received</button>
-                            </td>
+        {{-- Stock History --}}
+        <div class="rounded-2xl border border-border bg-card text-card-foreground p-6 shadow-sm md:col-span-2 transition duration-250">
+            <h2 class="mb-4 text-base font-bold text-foreground dark:text-slate-200 tracking-tight">Stock History</h2>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead class="bg-muted text-muted-foreground text-left text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border">
+                        <tr>
+                            <th class="px-4 py-3.5">Quantity</th>
+                            <th class="px-4 py-3.5">Expected</th>
+                            <th class="px-4 py-3.5">Received</th>
+                            <th class="px-4 py-3.5">Status</th>
+                            <th class="px-4 py-3.5 text-right">Action</th>
                         </tr>
-                    </template>
-                    <tr x-show="stocks.length===0"><td colspan="5" class="py-3 text-slate-500">No stock entries yet.</td></tr>
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody class="divide-y divide-border dark:divide-slate-750">
+                        <template x-for="s in stocks" :key="s.id">
+                            <tr class="hover:bg-slate-55 dark:hover:bg-slate-700/20 transition">
+                                <td class="px-4 py-4 font-bold text-foreground dark:text-slate-200" x-text="s.quantity"></td>
+                                <td class="px-4 py-4 font-mono text-xs text-foreground/80 dark:text-slate-450" x-text="s.expected_date || '—'"></td>
+                                <td class="px-4 py-4 font-mono text-xs text-foreground/80 dark:text-slate-450" x-text="s.received_date || '—'"></td>
+                                <td class="px-4 py-4">
+                                    <span class="inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider"
+                                          :class="{'bg-amber-50 dark:bg-amber-950 text-amber-700 dark:text-amber-300 ring-1 ring-inset ring-amber-600/10 dark:ring-amber-400/20': s.status==='pending','bg-green-50 dark:bg-green-950 text-green-700 dark:text-green-300 ring-1 ring-inset ring-green-600/10 dark:ring-green-400/20': s.status==='received','bg-red-50 dark:bg-red-950 text-red-700 dark:text-red-300 ring-1 ring-inset ring-red-600/10 dark:ring-red-400/20': s.status==='overdue'}"
+                                          x-text="s.status"></span>
+                                </td>
+                                <td class="px-4 py-4 text-right">
+                                    <button x-show="s.status==='pending'" @click="receive(s.id)"
+                                            class="inline-flex items-center rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 transition">Mark received</button>
+                                </td>
+                            </tr>
+                        </template>
+                        <tr x-show="stocks.length===0"><td colspan="5" class="px-4 py-6 text-center text-muted-foreground dark:text-muted-foreground">No stock entries found.</td></tr>
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 </div>
