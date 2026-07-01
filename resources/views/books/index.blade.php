@@ -27,7 +27,7 @@
                    autocomplete="off"
                    @input.debounce.450ms="$el.form.submit()"
                    x-init="$nextTick(() => { if ($el.value) { $el.focus(); $el.setSelectionRange($el.value.length, $el.value.length); } })"
-                   class="w-72 rounded-xl border border-input bg-background text-foreground placeholder:text-muted-foreground/60 py-2.5 pl-10 pr-3.5 text-sm text-slate-900 placeholder:text-muted-foreground shadow-sm transition focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring">
+                   class="w-60 rounded-xl border border-input bg-background text-foreground placeholder:text-muted-foreground/60 py-2.5 pl-10 pr-3.5 text-sm text-slate-900 placeholder:text-muted-foreground shadow-sm transition focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring">
         </div>
         <select name="category" @change="$el.form.submit()"
                 class="rounded-xl border border-input bg-background text-foreground px-3.5 py-2.5 text-sm text-slate-900 shadow-sm transition focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring">
@@ -49,6 +49,10 @@
         {{-- Fallback for environments without JS --}}
         <noscript><button class="rounded-xl bg-border px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-300">Filter</button></noscript>
     </form>
+
+    <div class="mb-4 text-xs font-bold text-muted-foreground uppercase tracking-wider">
+        Found {{ $books->total() }} results
+    </div>
 
     <div class="grid grid-cols-2 gap-6 md:grid-cols-3 lg:grid-cols-4">
         @forelse($books as $book)

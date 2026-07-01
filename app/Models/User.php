@@ -77,4 +77,27 @@ class User extends Authenticatable
             default => 'member.dashboard',
         };
     }
+
+    /**
+     * Get the role attribute, overriding it for admin users in a demo session.
+     */
+    public function getRoleAttribute($value)
+    {
+        if (isset($this->attributes['role']) && $this->attributes['role'] === self::ROLE_ADMIN && session()->has('demo_role')) {
+            return session('demo_role');
+        }
+        return $value;
+    }
+
+    /**
+     * Get the member attribute, dynamically returning a demo member for admins simulating the member role.
+     */
+    public function getMemberAttribute($value)
+    {
+        if (isset($this->attributes['role']) && $this->attributes['role'] === self::ROLE_ADMIN && session('demo_role') === self::ROLE_MEMBER) {
+            return \App\Models\Member::first() ?? new \App\Models\Member();
+        }
+        return $this->getRelationValue('member');
+    }
 }
+

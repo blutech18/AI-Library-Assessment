@@ -69,4 +69,35 @@ Route::middleware('auth')->group(function () {
         Route::get('/reviews', [PageController::class, 'reviews'])->name('reviews.index');
         Route::get('/activity', [PageController::class, 'activityLogs'])->name('system.activity');
     });
+
+    // Demo actions (role simulation + manual notification triggers)
+    Route::post('/demo/switch-role', function (\Illuminate\Http\Request $request) {
+        $role = $request->input('role');
+        if (auth()->user()->getRawOriginal('role') === 'admin' && in_array($role, ['admin', 'librarian', 'member'], true)) {
+            if ($role === 'admin') {
+                session()->forget('demo_role');
+            } else {
+                session(['demo_role' => $role]);
+            }
+            $targetRoute = match ($role) {
+                'admin' => 'admin.dashboard',
+                'librarian' => 'librarian.dashboard',
+                'member' => 'member.dashboard',
+            };
+            return redirect()->route($targetRoute)->with('success', "Switched to " . ucfirst($role) . " demo session.");
+        }
+        return redirect()->back();
+    })->name('demo.switch-role');
+
+    Route::post('/demo/run-maintenance', function () {
+        if (! auth()->user()->isStaff()) {
+            abort(403);
+        }
+        try {
+            \Illuminate\Support\Facades\Artisan::call('library:daily');
+            return response()->json(['success' => true]);
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+        }
+    })->name('demo.run-maintenance');
 });

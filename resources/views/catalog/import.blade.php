@@ -36,7 +36,7 @@
     </div>
 
     {{-- Step 1: Upload --}}
-    <div x-show="step === 'upload'" class="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
+    <div x-show="step === 'upload'" class="rounded-2xl border border-border bg-card text-card-foreground p-6 shadow-sm">
         <div class="rounded-xl border-2 border-dashed border-input p-8 text-center transition duration-200"
              :class="dragging ? 'border-primary bg-primary/10' : 'border-input'"
              @dragover.prevent="dragging = true" @dragleave.prevent="dragging = false"
@@ -44,10 +44,10 @@
 
             <template x-if="!file">
                 <div class="flex flex-col items-center">
-                    <span class="flex h-12 w-12 items-center justify-center rounded-full bg-slate-50 text-muted-foreground">
+                    <span class="flex h-12 w-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
                         <x-icon name="import" class="h-6 w-6" />
                     </span>
-                    <p class="mt-3 text-sm font-medium text-slate-700">
+                    <p class="mt-3 text-sm font-medium text-foreground">
                         Drag &amp; drop your PDF here, or
                         <button type="button" @click="$refs.file.click()" class="text-primary font-semibold underline underline-offset-2 hover:text-primary/90 transition">browse files</button>
                     </p>
@@ -57,14 +57,14 @@
 
             <template x-if="file">
                 <div class="flex items-center justify-center gap-3">
-                    <span class="flex h-10 w-10 items-center justify-center rounded-lg bg-red-50 text-red-600">
+                    <span class="flex h-10 w-10 items-center justify-center rounded-lg bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400">
                         <x-icon name="document" class="h-5 w-5" />
                     </span>
                     <div class="text-left">
                         <p class="text-sm font-bold text-foreground" x-text="file.name"></p>
                         <p class="text-xs text-muted-foreground font-mono" x-text="prettySize(file.size)"></p>
                     </div>
-                    <button type="button" @click="clearFile()" class="ml-2 rounded-lg p-1 text-muted-foreground hover:bg-slate-100 hover:text-slate-700" title="Remove">
+                    <button type="button" @click="clearFile()" class="ml-2 rounded-lg p-1 text-muted-foreground hover:bg-muted hover:text-foreground" title="Remove">
                         <x-icon name="plus" class="h-4 w-4 rotate-45" />
                     </button>
                 </div>
@@ -84,7 +84,7 @@
 
     {{-- Step 2: Preview --}}
     <div x-show="step === 'preview'" x-cloak class="overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-sm">
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 bg-slate-50/50">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4 bg-muted/20">
             <div>
                 <h2 class="font-bold text-foreground text-sm">Review extracted books</h2>
                 <p class="text-xs text-muted-foreground mt-0.5">
@@ -92,7 +92,7 @@
                 </p>
             </div>
             <div class="flex items-center gap-2">
-                <button @click="reset" class="rounded-xl border border-slate-200 px-3.5 py-2 text-sm font-semibold text-foreground/80 hover:bg-slate-50 transition">Start over</button>
+                <button @click="reset" class="rounded-xl border border-border px-3.5 py-2 text-sm font-semibold text-foreground/80 hover:bg-muted transition">Start over</button>
                 <button @click="confirm" :disabled="busy || selectedCount === 0"
                         class="flex items-center gap-2 rounded-xl bg-success px-4 py-2.5 text-sm font-semibold text-success-foreground hover:bg-success/90 transition shadow-sm disabled:opacity-50">
                     <x-icon name="spinner" x-show="busy" x-cloak class="h-4 w-4 animate-spin" />
@@ -136,7 +136,7 @@
         <p class="mt-1.5 text-sm text-muted-foreground" x-text="summary"></p>
         <div class="mt-6 flex justify-center gap-3">
             <a href="{{ route('books.index') }}" class="rounded-xl bg-[#2f54eb] px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-600 transition shadow-sm">View Catalog</a>
-            <button @click="reset" class="rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-semibold text-foreground/80 hover:bg-slate-50 transition">Import another</button>
+            <button @click="reset" class="rounded-xl border border-border px-5 py-2.5 text-sm font-semibold text-foreground/80 hover:bg-muted transition">Import another</button>
         </div>
     </div>
 </div>

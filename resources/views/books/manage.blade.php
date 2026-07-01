@@ -32,7 +32,7 @@
                    autocomplete="off"
                    @input.debounce.450ms="$el.form.submit()"
                    x-init="$nextTick(() => { if ($el.value) { $el.focus(); $el.setSelectionRange($el.value.length, $el.value.length); } })"
-                   class="w-72 rounded-xl border border-input bg-background py-2.5 pl-10 pr-3.5 text-sm text-foreground placeholder:text-muted-foreground/60 shadow-sm transition focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring">
+                   class="w-60 rounded-xl border border-input bg-background py-2.5 pl-10 pr-3.5 text-sm text-foreground placeholder:text-muted-foreground/60 shadow-sm transition focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring">
         </div>
         <select name="category" @change="$el.form.submit()"
                 class="rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm text-foreground shadow-sm transition focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring">
@@ -48,10 +48,29 @@
                 <option value="{{ $st }}" @selected(request('stock_status') === $st)>{{ ucfirst($st) }}</option>
             @endforeach
         </select>
-        @if(request('search') || request('category') || request('stock_status'))
+        <select name="ai_status" @change="$el.form.submit()"
+                class="rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm text-foreground shadow-sm transition focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring">
+            <option value="">All AI Statuses</option>
+            <option value="processing" @selected(request('ai_status') === 'processing')>Processing</option>
+            <option value="completed" @selected(request('ai_status') === 'completed')>Completed</option>
+            <option value="failed" @selected(request('ai_status') === 'failed')>Failed</option>
+        </select>
+        <select name="date_filter" @change="$el.form.submit()"
+                class="rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm text-foreground shadow-sm transition focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring">
+            <option value="">All Dates</option>
+            <option value="this_year" @selected(request('date_filter') === 'this_year')>Published This Year</option>
+            <option value="last_5_years" @selected(request('date_filter') === 'last_5_years')>Published Last 5 Years</option>
+            <option value="older" @selected(request('date_filter') === 'older')>Published Older</option>
+            <option value="added_this_month" @selected(request('date_filter') === 'added_this_month')>Added This Month</option>
+        </select>
+        @if(request('search') || request('category') || request('stock_status') || request('ai_status') || request('date_filter'))
             <a href="{{ route('books.manage') }}" class="text-sm font-semibold text-muted-foreground transition hover:text-foreground">Clear</a>
         @endif
     </form>
+
+    <div class="mb-4 text-xs font-bold text-muted-foreground uppercase tracking-wider">
+        Found {{ $books->total() }} results
+    </div>
 
     <div class="overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-sm">
         <table class="w-full text-sm">
