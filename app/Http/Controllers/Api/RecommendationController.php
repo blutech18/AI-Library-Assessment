@@ -24,6 +24,11 @@ class RecommendationController extends Controller
         }
 
         $key = GenerateRecommendations::cacheKey($member->id);
+        
+        if ($request->query('refresh')) {
+            Cache::forget($key);
+        }
+
         $ids = Cache::get($key);
 
         if ($ids === null) {

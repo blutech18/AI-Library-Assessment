@@ -18,17 +18,21 @@ class DatabaseSeeder extends Seeder
         // Users & roles (AC-06, AC-89)
         // ---------------------------------------------------------------
         $admin = User::create([
-            'name' => 'Library Admin',
+            'name' => 'Dr. Eleanor Vance',
             'email' => 'admin@library.test',
             'password' => Hash::make('password'),
             'role' => User::ROLE_ADMIN,
+            'phone' => '+1 (555) 014-2099',
+            'department' => 'Reference & Cataloging',
         ]);
 
         $librarian = User::create([
-            'name' => 'Head Librarian',
+            'name' => 'Librarian Rivera',
             'email' => 'librarian@library.test',
             'password' => Hash::make('password'),
             'role' => User::ROLE_LIBRARIAN,
+            'phone' => '+1 (555) 014-2098',
+            'department' => 'Circulation Operations',
         ]);
 
         // 3 members, each linked to a user account (AC-32)
