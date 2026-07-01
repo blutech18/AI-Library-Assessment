@@ -7,7 +7,12 @@
     $fineTotal = $member ? $member->fine_total : 0;
     $activeCount = $member ? $member->active_borrows_count : 0;
     $memberCode = $member ? $member->member_code : '—';
-    $firstName = explode(' ', auth()->user()->name)[0];
+    $parts = explode(' ', auth()->user()->name);
+    if (count($parts) > 1 && in_array(strtolower($parts[0]), ['dr.', 'dr'], true)) {
+        $firstName = $parts[0] . ' ' . $parts[1];
+    } else {
+        $firstName = $parts[0];
+    }
 @endphp
 
 <!-- Welcome Title Section -->

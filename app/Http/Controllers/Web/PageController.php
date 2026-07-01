@@ -217,11 +217,30 @@ class PageController extends Controller
 
     public function booksManage(Request $request): View
     {
-        $books = Book::with('categories')
+        $query = Book::with('categories')
             ->search($request->query('search'))
             ->inCategory($request->query('category'))
-            ->stockStatus($request->query('stock_status'))
-            ->latest()
+            ->stockStatus($request->query('stock_status'));
+
+        if ($request->filled('ai_status')) {
+            $query->where('ai_status', $request->query('ai_status'));
+        }
+
+        if ($request->filled('date_filter')) {
+            $dateFilter = $request->query('date_filter');
+            if ($dateFilter === 'this_year') {
+                $query->where('published_year', now()->year);
+            } elseif ($dateFilter === 'last_5_years') {
+                $query->where('published_year', '>=', now()->subYears(5)->year);
+            } elseif ($dateFilter === 'older') {
+                $query->where('published_year', '<', now()->subYears(5)->year);
+            } elseif ($dateFilter === 'added_this_month') {
+                $query->whereMonth('created_at', now()->month)
+                      ->whereYear('created_at', now()->year);
+            }
+        }
+
+        $books = $query->latest()
             ->paginate(15)
             ->withQueryString();
 
@@ -232,13 +251,73 @@ class PageController extends Controller
 
     public function stockGlobal(Request $request): View
     {
-        $books = Book::with('stocks')
-            ->search($request->query('search'))
-            ->latest()
+        $query = Book::with('stocks');
+
+        if ($request->filled('search')) {
+            $query->search($request->query('search'));
+        }
+
+        if ($request->filled('stock_status')) {
+            $query->where('stock_status', $request->query('stock_status'));
+        }
+
+        if ($request->filled('action')) {
+            $action = $request->query('action');
+            if ($action === 'pending') {
+                $query->whereHas('stocks', function ($q) {
+                    $q->where('status', 'pending');
+                });
+            } elseif ($action === 'completed') {
+                $query->whereDoesntHave('stocks', function ($q) {
+                    $q->where('status', 'pending');
+                });
+            }
+        }
+
+        if ($request->filled('date_filter')) {
+            $dateFilter = $request->query('date_filter');
+            $query->whereHas('stocks', function ($q) use ($dateFilter) {
+                if ($dateFilter === 'today') {
+                    $q->where(function($sq) {
+                        $sq->whereDate('expected_date', now()->toDateString())
+                           ->orWhereDate('received_date', now()->toDateString());
+                    });
+                } elseif ($dateFilter === 'this_week') {
+                    $q->where(function($sq) {
+                        $sq->whereBetween('expected_date', [now()->startOfWeek()->toDateString(), now()->endOfWeek()->toDateString()])
+                           ->orWhereBetween('received_date', [now()->startOfWeek()->toDateString(), now()->endOfWeek()->toDateString()]);
+                    });
+                } elseif ($dateFilter === 'this_month') {
+                    $q->where(function($sq) {
+                        $sq->whereBetween('expected_date', [now()->startOfMonth()->toDateString(), now()->endOfMonth()->toDateString()])
+                           ->orWhereBetween('received_date', [now()->startOfMonth()->toDateString(), now()->endOfMonth()->toDateString()]);
+                    });
+                } elseif ($dateFilter === 'overdue') {
+                    $q->where('status', 'pending')
+                      ->whereDate('expected_date', '<', now()->toDateString());
+                }
+            });
+        }
+
+        $books = $query->latest()
             ->paginate(15)
             ->withQueryString();
 
-        return view('stock.global', compact('books'));
+        // Summary stats
+        $stats = [
+            'upcoming'   => \App\Models\BookStock::where('status', 'pending')->distinct('book_id')->count('book_id'),
+            'new'        => Book::where('stock_status', 'new')->count(),
+            'available'  => Book::where('stock_status', 'available')->count(),
+            'unavailable'=> Book::where('stock_status', 'unavailable')->count(),
+        ];
+
+        // Recent stock activity (last 10 stock records with book)
+        $recentActivity = \App\Models\BookStock::with('book')
+            ->latest()
+            ->take(10)
+            ->get();
+
+        return view('stock.global', compact('books', 'stats', 'recentActivity'));
     }
 
     public function reservations(): View

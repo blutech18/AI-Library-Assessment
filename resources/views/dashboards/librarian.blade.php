@@ -3,7 +3,12 @@
 
 @section('content')
 @php
-    $firstName = explode(' ', auth()->user()->name)[0];
+    $parts = explode(' ', auth()->user()->name);
+    if (count($parts) > 1 && in_array(strtolower($parts[0]), ['dr.', 'dr'], true)) {
+        $firstName = $parts[0] . ' ' . $parts[1];
+    } else {
+        $firstName = $parts[0];
+    }
 @endphp
 
 <!-- Welcome Title Section -->
@@ -28,8 +33,8 @@
     <div class="rounded-2xl border border-border bg-card text-card-foreground p-5 shadow-sm transition">
         <div class="flex items-center justify-between">
             <p class="text-xs font-bold text-muted-foreground dark:text-muted-foreground uppercase tracking-wider">Total Books</p>
-            <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-muted text-muted-foreground dark:text-muted-foreground">
-                <x-icon name="book" class="h-4.5 w-4.5" />
+            <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+                <x-icon name="book" class="h-3.5 w-3.5" />
             </span>
         </div>
         <p class="mt-4 text-3xl font-serif font-bold text-slate-855 dark:text-slate-100 tracking-tight">{{ $stats['total_books'] }}</p>
@@ -40,8 +45,8 @@
     <div class="rounded-2xl border border-border bg-card text-card-foreground p-5 shadow-sm transition">
         <div class="flex items-center justify-between">
             <p class="text-xs font-bold text-muted-foreground dark:text-muted-foreground uppercase tracking-wider">Active Borrows</p>
-            <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-50 dark:bg-blue-955/50 text-primary">
-                <x-icon name="borrows" class="h-4.5 w-4.5" />
+            <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400">
+                <x-icon name="borrows" class="h-3.5 w-3.5" />
             </span>
         </div>
         <p class="mt-4 text-3xl font-serif font-bold text-slate-855 dark:text-slate-100 tracking-tight">{{ $stats['active_borrows'] }}</p>
@@ -52,8 +57,8 @@
     <div class="rounded-2xl border border-border bg-card text-card-foreground p-5 shadow-sm transition">
         <div class="flex items-center justify-between">
             <p class="text-xs font-bold text-muted-foreground dark:text-muted-foreground uppercase tracking-wider">Overdue</p>
-            <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-red-50 dark:bg-red-955/50 text-red-600 dark:text-red-400">
-                <svg class="h-4.5 w-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400">
+                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                 </svg>
             </span>
@@ -66,8 +71,8 @@
     <div class="rounded-2xl border border-border bg-card text-card-foreground p-5 shadow-sm transition">
         <div class="flex items-center justify-between">
             <p class="text-xs font-bold text-muted-foreground dark:text-muted-foreground uppercase tracking-wider">Members</p>
-            <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400">
-                <x-icon name="users" class="h-4.5 w-4.5" />
+            <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400">
+                <x-icon name="users" class="h-3.5 w-3.5" />
             </span>
         </div>
         <p class="mt-4 text-3xl font-serif font-bold text-slate-855 dark:text-slate-100 tracking-tight">{{ $stats['members'] }}</p>
@@ -78,8 +83,8 @@
     <div class="rounded-2xl border border-border bg-card text-card-foreground p-5 shadow-sm transition">
         <div class="flex items-center justify-between">
             <p class="text-xs font-bold text-muted-foreground dark:text-muted-foreground uppercase tracking-wider">Upcoming Stock</p>
-            <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                <x-icon name="box" class="h-4.5 w-4.5" />
+            <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400">
+                <x-icon name="box" class="h-3.5 w-3.5" />
             </span>
         </div>
         <p class="mt-4 text-3xl font-serif font-bold text-slate-855 dark:text-slate-100 tracking-tight">{{ $stats['stock']['upcoming'] }}</p>
@@ -90,8 +95,8 @@
     <div class="rounded-2xl border border-border bg-card text-card-foreground p-5 shadow-sm transition">
         <div class="flex items-center justify-between">
             <p class="text-xs font-bold text-muted-foreground dark:text-muted-foreground uppercase tracking-wider">New Arrivals</p>
-            <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 dark:bg-emerald-955/50 text-emerald-600 dark:text-emerald-400">
-                <svg class="h-4.5 w-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400">
+                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
                 </svg>
             </span>
@@ -104,8 +109,8 @@
     <div class="rounded-2xl border border-border bg-card text-card-foreground p-5 shadow-sm transition">
         <div class="flex items-center justify-between">
             <p class="text-xs font-bold text-muted-foreground dark:text-muted-foreground uppercase tracking-wider">Unavailable</p>
-            <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400">
-                <svg class="h-4.5 w-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400">
+                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
             </span>
@@ -118,8 +123,8 @@
     <div class="rounded-2xl border border-border bg-card text-card-foreground p-5 shadow-sm transition">
         <div class="flex items-center justify-between">
             <p class="text-xs font-bold text-muted-foreground dark:text-muted-foreground uppercase tracking-wider">AI Queue</p>
-            <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-50 dark:bg-blue-955/50 text-primary">
-                <x-icon name="sparkles" class="h-4.5 w-4.5" />
+            <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400">
+                <x-icon name="sparkles" class="h-3.5 w-3.5" />
             </span>
         </div>
         <p class="mt-4 text-3xl font-serif font-bold text-slate-855 dark:text-slate-100 tracking-tight">
@@ -142,9 +147,9 @@
                     $pct = $stats['total_books'] > 0 ? ($count / $stats['total_books']) * 100 : 0;
                 @endphp
                 <div class="flex items-center justify-between gap-4">
-                    <span class="text-xs font-bold text-slate-700 dark:text-slate-355 w-28 shrink-0 truncate">{{ $genre }}</span>
+                    <span class="text-xs font-bold text-slate-700 dark:text-white w-28 shrink-0 truncate">{{ $genre }}</span>
                     <div class="flex-1 h-2 rounded-full bg-muted overflow-hidden">
-                        <div class="h-full rounded-full bg-[#0070f3]" style="width: {{ $pct }}%"></div>
+                        <div class="h-full rounded-full" style="width: {{ $pct }}%; background: linear-gradient(to right, #1e3a8a, #60a5fa);"></div>
                     </div>
                     <span class="text-xs font-bold text-slate-700 dark:text-slate-300 w-10 text-right shrink-0">{{ $count }}</span>
                 </div>

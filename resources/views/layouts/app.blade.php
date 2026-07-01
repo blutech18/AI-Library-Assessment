@@ -5,6 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'AI Library')</title>
+    <script>
+        if (localStorage.getItem('darkMode') === 'true') {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+    </script>
     
     <!-- Google Fonts: Inter & Fraunces -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -278,7 +285,7 @@
                                 </a>
                                 <a href="{{ route('stock.global') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('stock.global') || request()->routeIs('stock.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
                                     <x-icon name="box" class="h-4.5 w-4.5 shrink-0" />
-                                    <span>Stock</span>
+                                    <span>Stock Management</span>
                                 </a>
                                 <a href="{{ route('members.index') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('members.index') || request()->routeIs('members.show') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
                                     <x-icon name="users" class="h-4.5 w-4.5 shrink-0" />
@@ -357,12 +364,12 @@
     </div>
 
     <!-- Desktop Sidebar -->
-    <div :class="sidebarCollapsed ? 'w-16' : 'w-64'" class="hidden md:flex md:flex-shrink-0 transition-all duration-300">
+    <div :class="sidebarCollapsed ? 'w-16' : 'w-64'" class="hidden md:flex md:flex-shrink-0 transition-all duration-300 w-64">
         <div class="flex flex-col flex-1 border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-colors duration-250 overflow-hidden">
             
             <!-- Logo Section -->
-            <div :class="sidebarCollapsed ? 'px-0 justify-center' : 'px-6 gap-3'" class="flex h-16 flex-shrink-0 items-center overflow-hidden">
-                <div class="flex items-center" :class="sidebarCollapsed ? 'justify-center' : 'gap-3 min-w-[200px]'">
+            <div :class="sidebarCollapsed ? 'px-0 justify-center' : 'px-6 gap-3'" class="flex h-16 flex-shrink-0 items-center overflow-hidden px-6 gap-3">
+                <div class="flex items-center gap-3 min-w-[200px]" :class="sidebarCollapsed ? 'justify-center' : 'gap-3 min-w-[200px]'">
                     <svg class="h-6 w-6 text-[#3b82f6] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
                     </svg>
@@ -374,7 +381,7 @@
             </div>
 
             <!-- Navigation Section -->
-            <div :class="sidebarCollapsed ? 'px-1.5' : 'px-4'" class="flex flex-1 flex-col overflow-y-auto no-scrollbar py-6 transition-all duration-300">
+            <div :class="sidebarCollapsed ? 'px-1.5' : 'px-4'" class="flex flex-1 flex-col overflow-y-auto no-scrollbar py-6 transition-all duration-300 px-4">
                 <nav class="flex-1 space-y-4">
                     <!-- OVERVIEW -->
                     <div>
@@ -382,13 +389,13 @@
                         <div class="space-y-1">
                             <a href="{{ route('dashboard') }}" :title="sidebarCollapsed ? 'Dashboard' : ''"
                                :class="sidebarCollapsed ? 'justify-center px-0 py-2.5' : 'px-4 py-2 gap-3'"
-                               class="group flex items-center rounded-xl text-sm font-medium transition duration-200 {{ request()->routeIs('dashboard') || request()->routeIs('*.dashboard') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                               class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-4 py-2 gap-3 {{ request()->routeIs('dashboard') || request()->routeIs('*.dashboard') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
                                 <x-icon name="grid" class="h-4.5 w-4.5 shrink-0" />
                                 <span x-show="!sidebarCollapsed">Dashboard</span>
                             </a>
                             <a href="{{ route('books.index') }}" :title="sidebarCollapsed ? 'Catalog' : ''"
                                :class="sidebarCollapsed ? 'justify-center px-0 py-2.5' : 'px-4 py-2 gap-3'"
-                               class="group flex items-center rounded-xl text-sm font-medium transition duration-200 {{ request()->routeIs('books.index') && !request()->routeIs('books.show') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                               class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-4 py-2 gap-3 {{ request()->routeIs('books.index') && !request()->routeIs('books.show') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
                                 <x-icon name="collection" class="h-4.5 w-4.5 shrink-0" />
                                 <span x-show="!sidebarCollapsed">Catalog</span>
                             </a>
@@ -402,26 +409,26 @@
                             @if(auth()->user()->isStaff())
                                 <a href="{{ route('books.manage') }}" :title="sidebarCollapsed ? 'Books' : ''"
                                    :class="sidebarCollapsed ? 'justify-center px-0 py-2.5' : 'px-4 py-2 gap-3'"
-                                   class="group flex items-center rounded-xl text-sm font-medium transition duration-200 {{ request()->routeIs('books.manage') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                   class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-4 py-2 gap-3 {{ request()->routeIs('books.manage') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
                                     <x-icon name="book" class="h-4.5 w-4.5 shrink-0" />
                                     <span x-show="!sidebarCollapsed">Books</span>
                                 </a>
-                                <a href="{{ route('stock.global') }}" :title="sidebarCollapsed ? 'Stock' : ''"
+                                <a href="{{ route('stock.global') }}" :title="sidebarCollapsed ? 'Stock Management' : ''"
                                    :class="sidebarCollapsed ? 'justify-center px-0 py-2.5' : 'px-4 py-2 gap-3'"
-                                   class="group flex items-center rounded-xl text-sm font-medium transition duration-200 {{ request()->routeIs('stock.global') || request()->routeIs('stock.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                   class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-4 py-2 gap-3 {{ request()->routeIs('stock.global') || request()->routeIs('stock.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
                                     <x-icon name="box" class="h-4.5 w-4.5 shrink-0" />
-                                    <span x-show="!sidebarCollapsed">Stock</span>
+                                    <span x-show="!sidebarCollapsed">Stock Management</span>
                                 </a>
                                 <a href="{{ route('members.index') }}" :title="sidebarCollapsed ? 'Members' : ''"
                                    :class="sidebarCollapsed ? 'justify-center px-0 py-2.5' : 'px-4 py-2 gap-3'"
-                                   class="group flex items-center rounded-xl text-sm font-medium transition duration-200 {{ request()->routeIs('members.index') || request()->routeIs('members.show') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                   class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-4 py-2 gap-3 {{ request()->routeIs('members.index') || request()->routeIs('members.show') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
                                     <x-icon name="users" class="h-4.5 w-4.5 shrink-0" />
                                     <span x-show="!sidebarCollapsed">Members</span>
                                 </a>
                             @else
                                 <a href="{{ route('books.index') }}" :title="sidebarCollapsed ? 'Books' : ''"
                                    :class="sidebarCollapsed ? 'justify-center px-0 py-2.5' : 'px-4 py-2 gap-3'"
-                                   class="group flex items-center rounded-xl text-sm font-medium transition duration-200 {{ request()->routeIs('books.show') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                   class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-4 py-2 gap-3 {{ request()->routeIs('books.show') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
                                     <x-icon name="book" class="h-4.5 w-4.5 shrink-0" />
                                     <span x-show="!sidebarCollapsed">Books</span>
                                 </a>
@@ -436,19 +443,19 @@
                         <div class="space-y-1">
                             <a href="{{ route('borrows.index') }}" :title="sidebarCollapsed ? 'Borrow & Return' : ''"
                                :class="sidebarCollapsed ? 'justify-center px-0 py-2.5' : 'px-4 py-2 gap-3'"
-                               class="group flex items-center rounded-xl text-sm font-medium transition duration-200 {{ request()->routeIs('borrows.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                               class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-4 py-2 gap-3 {{ request()->routeIs('borrows.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
                                 <x-icon name="borrows" class="h-4.5 w-4.5 shrink-0" />
                                 <span x-show="!sidebarCollapsed">Borrow & Return</span>
                             </a>
                             <a href="{{ route('reservations.index') }}" :title="sidebarCollapsed ? 'Reservations' : ''"
                                :class="sidebarCollapsed ? 'justify-center px-0 py-2.5' : 'px-4 py-2 gap-3'"
-                               class="group flex items-center rounded-xl text-sm font-medium transition duration-200 {{ request()->routeIs('reservations.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                               class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-4 py-2 gap-3 {{ request()->routeIs('reservations.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
                                 <x-icon name="calendar" class="h-4.5 w-4.5 shrink-0" />
                                 <span x-show="!sidebarCollapsed">Reservations</span>
                             </a>
                             <a href="{{ route('reviews.index') }}" :title="sidebarCollapsed ? 'Reviews' : ''"
                                :class="sidebarCollapsed ? 'justify-center px-0 py-2.5' : 'px-4 py-2 gap-3'"
-                               class="group flex items-center rounded-xl text-sm font-medium transition duration-200 {{ request()->routeIs('reviews.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                               class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-4 py-2 gap-3 {{ request()->routeIs('reviews.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
                                 <x-icon name="star" class="h-4.5 w-4.5 shrink-0" />
                                 <span x-show="!sidebarCollapsed">Reviews</span>
                             </a>
@@ -463,20 +470,20 @@
                             @if(auth()->user()->isStaff())
                                 <a href="{{ route('manage.analytics') }}" :title="sidebarCollapsed ? 'AI Cataloger' : ''"
                                    :class="sidebarCollapsed ? 'justify-center px-0 py-2.5' : 'px-4 py-2 gap-3'"
-                                   class="group flex items-center rounded-xl text-sm font-medium transition duration-200 {{ request()->routeIs('manage.analytics') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                   class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-4 py-2 gap-3 {{ request()->routeIs('manage.analytics') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
                                     <x-icon name="sparkles" class="h-4.5 w-4.5 shrink-0" />
                                     <span x-show="!sidebarCollapsed">AI Cataloger</span>
                                 </a>
                                 <a href="{{ route('catalog.import') }}" :title="sidebarCollapsed ? 'PDF Import' : ''"
                                    :class="sidebarCollapsed ? 'justify-center px-0 py-2.5' : 'px-4 py-2 gap-3'"
-                                   class="group flex items-center rounded-xl text-sm font-medium transition duration-200 {{ request()->routeIs('catalog.import') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                   class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-4 py-2 gap-3 {{ request()->routeIs('catalog.import') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
                                     <x-icon name="import" class="h-4.5 w-4.5 shrink-0" />
                                     <span x-show="!sidebarCollapsed">PDF Import</span>
                                 </a>
                             @endif
                             <a href="{{ route('recommendations') }}" :title="sidebarCollapsed ? 'Recommendations' : ''"
                                :class="sidebarCollapsed ? 'justify-center px-0 py-2.5' : 'px-4 py-2 gap-3'"
-                               class="group flex items-center rounded-xl text-sm font-medium transition duration-200 {{ request()->routeIs('recommendations') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                               class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-4 py-2 gap-3 {{ request()->routeIs('recommendations') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
                                 <x-icon name="compass" class="h-4.5 w-4.5 shrink-0" />
                                 <span x-show="!sidebarCollapsed">Recommendations</span>
                             </a>
@@ -490,13 +497,13 @@
                         <div class="space-y-1">
                             <a href="{{ route('system.activity') }}" :title="sidebarCollapsed ? 'Activity Logs' : ''"
                                :class="sidebarCollapsed ? 'justify-center px-0 py-2.5' : 'px-4 py-2 gap-3'"
-                               class="group flex items-center rounded-xl text-sm font-medium transition duration-200 {{ request()->routeIs('system.activity') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                               class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-4 py-2 gap-3 {{ request()->routeIs('system.activity') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
                                 <x-icon name="document" class="h-4.5 w-4.5 shrink-0" />
                                 <span x-show="!sidebarCollapsed">Activity Logs</span>
                             </a>
                             <a href="{{ route('system.settings') }}" :title="sidebarCollapsed ? 'Settings' : ''"
                                :class="sidebarCollapsed ? 'justify-center px-0 py-2.5' : 'px-4 py-2 gap-3'"
-                               class="group flex items-center rounded-xl text-sm font-medium transition duration-200 {{ request()->routeIs('system.settings') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                               class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-4 py-2 gap-3 {{ request()->routeIs('system.settings') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
                                 <x-icon name="settings" class="h-4.5 w-4.5 shrink-0" />
                                 <span x-show="!sidebarCollapsed">Settings</span>
                             </a>
@@ -540,7 +547,7 @@
             </div>
 
             <!-- Long Search Bar close to collapsible icon -->
-            <div class="flex-1 max-w-md ml-3 sm:ml-6 mr-auto">
+            <div class="flex-1 max-w-xs ml-3 sm:ml-6 mr-auto">
                 <form method="GET" action="{{ route('books.index') }}" class="relative w-full">
                     <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400 dark:text-slate-500">
                         <x-icon name="search" class="h-4 w-4" />
@@ -567,12 +574,32 @@
                         </button>
                         <div x-show="roleMenuOpen" @click.away="roleMenuOpen = false" x-cloak class="absolute right-0 mt-2 w-48 rounded-xl bg-popover p-2 shadow-lg border border-border text-popover-foreground z-50">
                             <p class="text-[10px] font-bold text-muted-foreground px-3 py-1.5 uppercase tracking-wider">Demo Session</p>
-                            <span class="block rounded-lg px-3 py-2 text-xs font-semibold text-foreground bg-muted">Active: {{ ucfirst($user->role) }}</span>
+                            <span class="block rounded-lg px-3 py-2 text-xs font-semibold text-foreground bg-muted mb-2">Active: {{ ucfirst($user->role) }}</span>
+                            @if(auth()->user()->getRawOriginal('role') === 'admin')
+                                <form method="POST" action="{{ route('demo.switch-role') }}" class="space-y-1">
+                                    @csrf
+                                    @if($user->role !== 'admin')
+                                        <button type="submit" name="role" value="admin" class="w-full text-left rounded-lg px-3 py-2 text-xs font-semibold text-foreground hover:bg-accent hover:text-accent-foreground transition flex items-center gap-1.5">
+                                            <span class="h-1.5 w-1.5 rounded-full bg-slate-400"></span> Switch to Admin
+                                        </button>
+                                    @endif
+                                    @if($user->role !== 'librarian')
+                                        <button type="submit" name="role" value="librarian" class="w-full text-left rounded-lg px-3 py-2 text-xs font-semibold text-foreground hover:bg-accent hover:text-accent-foreground transition flex items-center gap-1.5">
+                                            <span class="h-1.5 w-1.5 rounded-full bg-blue-400"></span> Switch to Librarian
+                                        </button>
+                                    @endif
+                                    @if($user->role !== 'member')
+                                        <button type="submit" name="role" value="member" class="w-full text-left rounded-lg px-3 py-2 text-xs font-semibold text-foreground hover:bg-accent hover:text-accent-foreground transition flex items-center gap-1.5">
+                                            <span class="h-1.5 w-1.5 rounded-full bg-amber-400"></span> Switch to Member
+                                        </button>
+                                    @endif
+                                </form>
+                            @endif
                         </div>
                     </div>
 
                     <!-- Lightning Menu -->
-                    <div class="relative">
+                    <div class="relative" x-data="{ running: false }">
                         <button @click="notifyMenuOpen = !notifyMenuOpen" class="inline-flex items-center gap-1 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-accent hover:text-accent-foreground transition">
                             <svg class="h-3.5 w-3.5 text-[#3b82f6]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
@@ -584,17 +611,40 @@
                         </button>
                         <div x-show="notifyMenuOpen" @click.away="notifyMenuOpen = false" x-cloak class="absolute right-0 mt-2 w-56 rounded-xl bg-popover p-2 shadow-lg border border-border text-popover-foreground z-50">
                             <p class="text-[10px] font-bold text-muted-foreground px-3 py-1.5 uppercase tracking-wider">Broadcast Operations</p>
-                            <button @click="alert('Broadcasting active queue...')" class="w-full text-left rounded-lg px-3 py-2 text-xs font-semibold text-foreground hover:bg-accent hover:text-accent-foreground transition">Run Circulation Checks</button>
+                            <button @click="
+                                running = true;
+                                notifyMenuOpen = false;
+                                const res = await fetch('{{ route('demo.run-maintenance') }}', {
+                                    method: 'POST',
+                                    headers: {
+                                        'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content,
+                                        'Accept': 'application/json'
+                                    }
+                                });
+                                running = false;
+                                if (res.ok) {
+                                    alert('Circulation checks completed successfully!');
+                                    location.reload();
+                                } else {
+                                    alert('Failed to run circulation checks.');
+                                }
+                            " :disabled="running" class="w-full text-left rounded-lg px-3 py-2 text-xs font-semibold text-foreground hover:bg-accent hover:text-accent-foreground transition disabled:opacity-50">
+                                <span x-show="!running">Run Circulation Checks</span>
+                                <span x-show="running">Running Checks...</span>
+                            </button>
                         </div>
                     </div>
 
                     <!-- Notification Bell with Dropdown Feature -->
                     <div class="relative">
+                        @php
+                            $unreadCountServer = auth()->check() ? auth()->user()->unreadNotifications->count() : 0;
+                        @endphp
                         <button @click="notificationsOpen = !notificationsOpen" class="relative rounded-xl p-1.5 hover:bg-accent hover:text-accent-foreground transition" title="Notifications">
                             <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
                             </svg>
-                            <span id="notif-badge" x-show="unreadCount > 0" class="absolute top-1 right-1 flex h-2 w-2">
+                            <span id="notif-badge" :class="unreadCount > 0 ? 'flex' : 'hidden'" class="absolute top-1 right-1 h-2 w-2 {{ $unreadCountServer > 0 ? 'flex' : 'hidden' }}">
                                 <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
                                 <span class="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
                             </span>
@@ -639,11 +689,11 @@
                     <!-- Light / Dark Mode Toggle Feature -->
                     <button @click="toggleDarkMode" class="rounded-xl p-1.5 hover:bg-accent hover:text-accent-foreground transition" title="Toggle Theme">
                         <!-- Sun Icon (shown in dark mode) -->
-                        <svg x-show="darkMode" class="h-5 w-5 text-amber-450" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                        <svg :class="darkMode ? 'block' : 'hidden'" class="h-5 w-5 text-amber-450 hidden dark:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m0-12.728l.707.707m12.728 12.728l.707-.707M12 8a4 4 0 100 8 4 4 0 000-8z" />
                         </svg>
                         <!-- Moon Icon (shown in light mode) -->
-                        <svg x-show="!darkMode" class="h-5 w-5 text-muted-foreground hover:text-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                        <svg :class="!darkMode ? 'block' : 'hidden'" class="h-5 w-5 text-muted-foreground hover:text-foreground dark:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
                         </svg>
                     </button>
