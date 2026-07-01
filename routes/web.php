@@ -36,9 +36,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/catalog', [PageController::class, 'catalog'])->name('books.index');
     Route::get('/books/{book}', [PageController::class, 'bookShow'])->name('books.show');
 
-    // Recommendations (members)
-    Route::get('/recommendations', [PageController::class, 'recommendations'])
-        ->middleware('role:member')->name('recommendations');
+    // Recommendations (any authenticated user)
+    Route::get('/recommendations', [PageController::class, 'recommendations'])->name('recommendations');
 
     // Settings (any authenticated user)
     Route::get('/settings', [PageController::class, 'settings'])->name('system.settings');

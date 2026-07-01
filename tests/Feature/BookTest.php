@@ -77,4 +77,62 @@ class BookTest extends TestCase
 
         Queue::assertPushed(GenerateBookMetadata::class);
     }
+
+    public function test_book_update_with_empty_metadata_queues_the_job(): void
+    {
+        Queue::fake();
+
+        $librarian = User::factory()->librarian()->create();
+        $book = \App\Models\Book::factory()->create([
+            'genre' => 'Old Genre',
+            'description' => 'Old Description',
+            'published_year' => 2000,
+        ]);
+
+        $this->actingAs($librarian, 'sanctum')
+            ->putJson("/api/v1/books/{$book->id}", [
+                'title' => 'Clean Code',
+                'author' => 'Robert C. Martin',
+                'genre' => '',
+                'description' => '',
+                'published_year' => '',
+            ])
+            ->assertOk();
+
+        Queue::assertPushed(GenerateBookMetadata::class);
+    }
+
+    public function test_can_retry_failed_ai_job(): void
+    {
+        Queue::fake();
+
+        $librarian = User::factory()->librarian()->create();
+        $book = \App\Models\Book::factory()->create(['ai_status' => 'failed']);
+
+        $this->actingAs($librarian, 'sanctum')
+            ->postJson("/api/v1/books/{$book->id}/ai-retry")
+            ->assertOk();
+
+        $this->assertDatabaseHas('books', [
+            'id' => $book->id,
+            'ai_status' => 'pending',
+        ]);
+
+        Queue::assertPushed(GenerateBookMetadata::class);
+    }
+
+    public function test_can_fetch_ai_stats(): void
+    {
+        $librarian = User::factory()->librarian()->create();
+
+        $this->actingAs($librarian, 'sanctum')
+            ->getJson('/api/v1/catalog/ai-stats')
+            ->assertOk()
+            ->assertJsonStructure([
+                'metrics' => ['processing', 'completed', 'failed', 'latency'],
+                'queue',
+                'latest',
+                'recently_processed',
+            ]);
+    }
 }

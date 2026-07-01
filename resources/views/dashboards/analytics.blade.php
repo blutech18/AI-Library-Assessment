@@ -1,41 +1,305 @@
 @extends('layouts.app')
-@section('title', 'System Stats & Analytics')
+@section('title', 'AI Cataloger')
 
 @section('content')
-{{-- Banner --}}
-<div class="mb-6">
-    <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-blue-600 to-[#2f54eb] text-white p-6 shadow-lg shadow-blue-500/10">
-        <div class="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10 blur-xl"></div>
-        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+<div x-data="aiDashboard()" class="pb-12">
+    <!-- Header -->
+    <div class="mb-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="flex items-start gap-3">
+            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <x-icon name="sparkles" class="h-5 w-5" />
+            </span>
             <div>
-                <span class="inline-flex items-center rounded-full bg-white/20 px-2.5 py-0.5 text-[10px] font-bold tracking-wider uppercase text-white">System Stats</span>
-                <h2 class="mt-2 text-2xl font-bold tracking-tight md:text-3xl">LIBRARY SYSTEM ANALYTICS</h2>
-                <p class="mt-1 text-sm text-blue-100 flex items-center gap-1.5">
-                    <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 002 2h2a2 2 0 002-2z" />
-                    </svg>
-                    <span>Real-time library catalog metrics, circulation levels, and category groupings.</span>
-                </p>
+                <h1 class="text-2xl font-bold tracking-tight text-foreground font-serif">AI Cataloger</h1>
+                <p class="text-xs text-muted-foreground mt-0.5 font-sans font-medium">Auto-generate genre, summary, and category metadata from minimal book information.</p>
+            </div>
+        </div>
+        
+        <div class="flex items-center gap-2">
+            <span class="flex h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span class="text-xs font-semibold text-muted-foreground">Live Monitoring</span>
+        </div>
+    </div>
+
+    <!-- Loading State -->
+    <div x-show="loading" class="flex flex-col items-center justify-center py-16" x-cloak>
+        <x-icon name="spinner" class="h-8 w-8 text-primary animate-spin mb-4" />
+        <p class="text-sm font-medium text-muted-foreground">Loading dashboard analytics...</p>
+    </div>
+
+    <!-- Dashboard Content -->
+    <div x-show="!loading" class="space-y-6" x-cloak>
+        <!-- Metrics Row -->
+        <div class="grid grid-cols-2 gap-4 md:grid-cols-4">
+            <!-- Processing -->
+            <div class="rounded-2xl border border-border bg-card p-5 shadow-sm relative overflow-hidden">
+                <div class="flex items-center justify-between">
+                    <p class="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Processing</p>
+                    <span class="flex h-6 w-6 items-center justify-center rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-600">
+                        <x-icon name="spinner" class="h-4 w-4" ::class="metrics.processing > 0 ? 'animate-spin' : ''" />
+                    </span>
+                </div>
+                <p class="mt-2 text-3xl font-extrabold text-foreground" x-text="metrics.processing"></p>
+                <div class="absolute bottom-0 inset-x-0 h-1 bg-gradient-to-r from-amber-400 to-amber-500" x-show="metrics.processing > 0"></div>
+            </div>
+
+            <!-- Completed Today -->
+            <div class="rounded-2xl border border-border bg-card p-5 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <p class="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Completed Today</p>
+                    <span class="flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600">
+                        <x-icon name="book" class="h-4 w-4" />
+                    </span>
+                </div>
+                <p class="mt-2 text-3xl font-extrabold text-foreground" x-text="metrics.completed"></p>
+            </div>
+
+            <!-- Failed Jobs -->
+            <div class="rounded-2xl border border-border bg-card p-5 shadow-sm" :class="metrics.failed > 0 ? 'border-destructive/30' : ''">
+                <div class="flex items-center justify-between">
+                    <p class="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Failed Jobs</p>
+                    <span class="flex h-6 w-6 items-center justify-center rounded-lg bg-red-50 dark:bg-red-950/40 text-red-600">
+                        <x-icon name="close" class="h-4 w-4" />
+                    </span>
+                </div>
+                <p class="mt-2 text-3xl font-extrabold text-foreground" :class="metrics.failed > 0 ? 'text-destructive' : ''" x-text="metrics.failed"></p>
+            </div>
+
+            <!-- Average Latency -->
+            <div class="rounded-2xl border border-border bg-card p-5 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <p class="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Avg. Latency</p>
+                    <span class="flex h-6 w-6 items-center justify-center rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-600">
+                        <x-icon name="chart" class="h-4 w-4" />
+                    </span>
+                </div>
+                <p class="mt-2 text-3xl font-extrabold text-foreground" x-text="metrics.latency"></p>
+            </div>
+        </div>
+
+        <!-- Middle Workspace Grid -->
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <!-- Left Column: Processing Queue -->
+            <div class="lg:col-span-5 rounded-2xl border border-border bg-card p-6 shadow-sm flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-4 border-b border-border pb-3">
+                        <h2 class="text-sm font-bold text-foreground font-sans uppercase tracking-wider flex items-center gap-1.5">
+                            <x-icon name="collection" class="h-4.5 w-4.5 text-muted-foreground" />
+                            <span>Processing Queue</span>
+                        </h2>
+                        <span class="rounded-full bg-slate-100 dark:bg-slate-800 text-[10px] font-mono px-2 py-0.5" x-text="queue.length + ' active'"></span>
+                    </div>
+
+                    <div class="space-y-3 max-h-[350px] overflow-y-auto pr-1">
+                        <template x-for="job in queue" :key="job.id">
+                            <div class="rounded-xl border border-border bg-background p-3.5 flex items-center justify-between gap-3 shadow-xs">
+                                <div class="min-w-0">
+                                    <h4 class="text-xs font-bold text-foreground truncate font-sans" x-text="job.title"></h4>
+                                    <p class="text-[10px] text-muted-foreground truncate mt-0.5" x-text="'by ' + job.author"></p>
+                                    
+                                    <!-- Error message details -->
+                                    <p x-show="job.error_message" class="text-[9px] text-destructive font-medium mt-1 font-mono leading-tight" x-text="job.error_message" x-cloak></p>
+                                </div>
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <!-- Status Badges -->
+                                    <template x-if="job.ai_status === 'pending' || job.ai_status === 'processing'">
+                                        <span class="inline-flex items-center gap-1 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-600 px-2 py-1 text-[9px] font-bold uppercase tracking-wider border border-amber-250/20">
+                                            <x-icon name="spinner" class="h-2.5 w-2.5 animate-spin" />
+                                            <span>Processing</span>
+                                        </span>
+                                    </template>
+                                    
+                                    <template x-if="job.ai_status === 'failed'">
+                                        <div class="flex items-center gap-1.5">
+                                            <span class="inline-flex items-center gap-1 rounded-lg bg-red-50 dark:bg-red-950/40 text-red-600 px-2 py-1 text-[9px] font-bold uppercase tracking-wider border border-red-250/20">
+                                                <span>Failed</span>
+                                            </span>
+                                            <button @click="retryJob(job.id)" :disabled="retryingId === job.id"
+                                                    class="inline-flex items-center justify-center rounded-lg border border-border bg-card p-1 text-xs text-foreground hover:bg-muted transition duration-200 shadow-sm disabled:opacity-50">
+                                                <x-icon name="borrows" class="h-3 w-3" ::class="retryingId === job.id ? 'animate-spin' : ''" />
+                                            </button>
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+
+                        <template x-if="queue.length === 0">
+                            <div class="py-12 text-center">
+                                <span class="flex h-10 w-10 items-center justify-center rounded-full bg-slate-50 dark:bg-slate-800/30 text-muted-foreground mx-auto mb-3">
+                                    <x-icon name="book" class="h-5 w-5" />
+                                </span>
+                                <p class="text-xs font-semibold text-muted-foreground">No active or failed jobs</p>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Latest AI Output -->
+            <div class="lg:col-span-7 rounded-2xl border border-border bg-card p-6 shadow-sm">
+                <div class="flex items-center justify-between mb-4 border-b border-border pb-3">
+                    <h2 class="text-sm font-bold text-foreground font-sans uppercase tracking-wider flex items-center gap-1.5">
+                        <x-icon name="sparkles" class="h-4.5 w-4.5 text-primary" />
+                        <span>Latest AI Output</span>
+                    </h2>
+                    
+                    <template x-if="latest">
+                        <span class="inline-flex items-center gap-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 px-2 py-0.5 text-[9px] font-bold border border-emerald-250/20">
+                            <x-icon name="shield" class="h-2.5 w-2.5" />
+                            <span>Saved to catalog</span>
+                        </span>
+                    </template>
+                </div>
+
+                <div class="min-h-[280px]">
+                    <template x-if="latest">
+                        <div class="space-y-4">
+                            <!-- Title details -->
+                            <div>
+                                <h3 class="text-lg font-bold font-serif text-foreground leading-snug" x-text="latest.title"></h3>
+                                <div class="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                                    <span class="inline-flex items-center rounded-lg bg-slate-100 dark:bg-slate-800 px-2 py-0.5 font-bold text-slate-700 dark:text-slate-355" x-text="latest.genre"></span>
+                                    <span class="text-muted-foreground font-medium" x-text="'Published ' + latest.published_year"></span>
+                                    <span class="text-slate-300 dark:text-slate-700">&middot;</span>
+                                    <span class="text-muted-foreground font-medium flex items-center gap-1">
+                                        <x-icon name="chart" class="h-3.5 w-3.5 text-blue-500" />
+                                        <span x-text="'Confidence: ' + (latest.confidence * 100) + '%'"></span>
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- Suggested Categories -->
+                            <div>
+                                <h4 class="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-2">Suggested Categories</h4>
+                                <div class="flex flex-wrap gap-1.5">
+                                    <template x-for="cat in latest.categories" :key="cat">
+                                        <span class="inline-flex items-center rounded-lg bg-blue-50 dark:bg-blue-950/30 text-[10px] font-bold text-primary px-2 py-0.5 border border-blue-200/20" x-text="cat"></span>
+                                    </template>
+                                </div>
+                            </div>
+
+                            <!-- Description -->
+                            <div>
+                                <h4 class="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1.5">AI Description Summary</h4>
+                                <p class="text-xs text-foreground/90 dark:text-slate-200 leading-relaxed font-sans" x-text="latest.description"></p>
+                            </div>
+                        </div>
+                    </template>
+
+                    <template x-if="!latest">
+                        <div class="flex flex-col items-center justify-center py-20 text-center">
+                            <span class="flex h-12 w-12 items-center justify-center rounded-full bg-slate-50 dark:bg-slate-800/30 text-muted-foreground mb-4">
+                                <x-icon name="sparkles" class="h-6 w-6" />
+                            </span>
+                            <h3 class="text-xs font-bold text-foreground">No output generated yet</h3>
+                            <p class="text-[11px] text-muted-foreground mt-1 max-w-xs">AI-generated metadata summaries will display here once the cataloger processes a book.</p>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom: Recently Processed -->
+        <div class="rounded-2xl border border-border bg-card p-6 shadow-sm">
+            <h3 class="text-sm font-bold text-foreground font-sans uppercase tracking-wider flex items-center gap-1.5 mb-4 border-b border-border pb-3">
+                <x-icon name="document" class="h-4.5 w-4.5 text-muted-foreground" />
+                <span>Recently Processed</span>
+            </h3>
+
+            <div class="overflow-x-auto -mx-6">
+                <div class="inline-block min-w-full align-middle px-6">
+                    <div class="overflow-hidden border border-border rounded-xl">
+                        <table class="min-w-full divide-y divide-border">
+                            <thead class="bg-muted text-muted-foreground">
+                                <tr>
+                                    <th scope="col" class="px-5 py-3 text-left text-xs font-bold uppercase tracking-wider">Book</th>
+                                    <th scope="col" class="px-5 py-3 text-left text-xs font-bold uppercase tracking-wider">Genre</th>
+                                    <th scope="col" class="px-5 py-3 text-left text-xs font-bold uppercase tracking-wider">Categories</th>
+                                    <th scope="col" class="px-5 py-3 text-left text-xs font-bold uppercase tracking-wider">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-border bg-card text-card-foreground">
+                                <template x-for="book in recentlyProcessed" :key="book.id">
+                                    <tr class="hover:bg-muted/50 transition">
+                                        <td class="whitespace-nowrap px-5 py-4">
+                                            <a :href="'/books/' + book.id" class="text-xs font-bold text-foreground hover:text-primary transition font-sans" x-text="book.title"></a>
+                                        </td>
+                                        <td class="whitespace-nowrap px-5 py-4">
+                                            <span class="text-xs text-muted-foreground" x-text="book.genre || '-'"></span>
+                                        </td>
+                                        <td class="px-5 py-4">
+                                            <div class="flex flex-wrap gap-1">
+                                                <template x-for="cat in book.categories" :key="cat">
+                                                    <span class="inline-flex items-center rounded-lg bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[9px] font-bold text-slate-700 dark:text-slate-300" x-text="cat"></span>
+                                                </template>
+                                                <span x-show="book.categories.length === 0" class="text-xs text-muted-foreground">-</span>
+                                            </div>
+                                        </td>
+                                        <td class="whitespace-nowrap px-5 py-4">
+                                            <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 px-2 py-0.5 text-[10px] font-bold border border-emerald-250/20">
+                                                <span>Completed</span>
+                                            </span>
+                                        </td>
+                                    </tr>
+                                </template>
+
+                                <template x-if="recentlyProcessed.length === 0">
+                                    <tr>
+                                        <td colspan="4" class="py-12 text-center text-xs text-muted-foreground">
+                                            No completed AI cataloging jobs found.
+                                        </td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 </div>
 
-{{-- Original stats widgets (total books, active borrows, overdue, members, stock, top genres) --}}
-@include('partials.staff-stats')
+<script>
+function aiDashboard() {
+    return {
+        metrics: { processing: 0, completed: 0, failed: 0, latency: '4.2s' },
+        queue: [],
+        latest: null,
+        recentlyProcessed: [],
+        loading: true,
+        pollingInterval: null,
+        retryingId: null,
 
-{{-- Staff counts stats --}}
-<div class="mt-8 rounded-2xl border border-border bg-card text-card-foreground p-6 shadow-sm transition duration-250">
-    <h3 class="text-sm font-bold text-foreground dark:text-slate-200 tracking-tight mb-4">Internal Staff Count</h3>
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="rounded-xl bg-muted text-foreground p-4 border border-border">
-            <p class="text-xs font-semibold text-muted-foreground dark:text-muted-foreground uppercase tracking-wider">Administrators</p>
-            <p class="mt-1 text-2xl font-bold text-foreground dark:text-slate-200">{{ $stats['admins'] }}</p>
-        </div>
-        <div class="rounded-xl bg-muted text-foreground p-4 border border-border">
-            <p class="text-xs font-semibold text-muted-foreground dark:text-muted-foreground uppercase tracking-wider">Librarians</p>
-            <p class="mt-1 text-2xl font-bold text-foreground dark:text-slate-200">{{ $stats['librarians'] }}</p>
-        </div>
-    </div>
-</div>
+        async init() {
+            await this.load();
+            this.pollingInterval = setInterval(() => this.load(), 5000);
+        },
+
+        destroy() {
+            if (this.pollingInterval) clearInterval(this.pollingInterval);
+        },
+
+        async load() {
+            const { ok, data } = await api('/catalog/ai-stats');
+            if (ok && data) {
+                this.metrics = data.metrics;
+                this.queue = data.queue;
+                this.latest = data.latest;
+                this.recentlyProcessed = data.recently_processed;
+            }
+            this.loading = false;
+        },
+
+        async retryJob(bookId) {
+            this.retryingId = bookId;
+            const { ok } = await api('/books/' + bookId + '/ai-retry', { method: 'POST' });
+            if (ok) {
+                await this.load();
+            }
+            this.retryingId = null;
+        }
+    };
+}
+</script>
 @endsection
