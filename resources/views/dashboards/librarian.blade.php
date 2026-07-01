@@ -202,9 +202,7 @@
             <div class="flex items-center justify-between rounded-xl bg-muted border border-border p-3">
                 <div class="flex items-center gap-2.5 text-xs font-bold text-slate-700 dark:text-slate-300">
                     <span class="flex h-5 w-5 shrink-0 items-center justify-center text-amber-500 animate-spin">
-                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 7.89H18" />
-                        </svg>
+                        <x-icon name="spinner" class="h-4 w-4" />
                     </span>
                     <span>Processing</span>
                 </div>

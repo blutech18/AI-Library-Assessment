@@ -40,6 +40,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/recommendations', [PageController::class, 'recommendations'])
         ->middleware('role:member')->name('recommendations');
 
+    // Settings (any authenticated user)
+    Route::get('/settings', [PageController::class, 'settings'])->name('system.settings');
+    Route::post('/settings', [PageController::class, 'saveSettings'])->name('system.settings.save');
+
     // Notifications mark as read
     Route::post('/notifications/read', function () {
         auth()->user()->unreadNotifications->markAsRead();

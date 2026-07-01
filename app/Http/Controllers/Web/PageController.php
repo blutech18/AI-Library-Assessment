@@ -259,4 +259,35 @@ class PageController extends Controller
         $activities = $stats['recent_activity'];
         return view('dashboards.activity', compact('activities'));
     }
+
+    public function settings(): View
+    {
+        $user = Auth::user();
+        
+        // Dynamic values for system health
+        $groqApiKey = config('groq.api_key');
+        $apiKeyStatus = !empty($groqApiKey) ? 'Configured' : 'Not Configured';
+        $apiKeyMasked = !empty($groqApiKey) 
+            ? '•••• •••• •••• ' . substr($groqApiKey, -4) 
+            : 'Not Configured';
+        
+        $failedJobsCount = \Illuminate\Support\Facades\DB::table('failed_jobs')->count();
+        
+        return view('dashboards.settings', compact('user', 'apiKeyStatus', 'apiKeyMasked', 'failedJobsCount'));
+    }
+
+    public function saveSettings(Request $request)
+    {
+        $user = Auth::user();
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|string|email|max:255|unique:users,email,' . $user->id,
+            'phone' => 'nullable|string|max:20',
+            'department' => 'nullable|string|max:255',
+        ]);
+
+        $user->update($validated);
+
+        return redirect()->back()->with('success', 'Profile updated successfully.');
+    }
 }
