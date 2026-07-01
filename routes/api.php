@@ -56,4 +56,8 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // AI #3 - recommendations (AC-66, AC-67, AC-80)
     Route::get('recommendations', [RecommendationController::class, 'index']);
+
+    // AI Cataloger Dashboard Stats & Actions
+    Route::get('catalog/ai-stats', [DashboardController::class, 'aiStats']);
+    Route::post('books/{book}/ai-retry', [BookController::class, 'aiRetry']);
 });

@@ -81,6 +81,19 @@ class BookController extends Controller
     {
         $data = $request->safe()->except(['cover_image', 'categories']);
 
+        // Check if AI Auto-Fill was requested on update (metadata fields are all passed and empty/null)
+        $aiNeeded = $request->has(['genre', 'description', 'published_year']) &&
+                    empty($request->input('genre')) &&
+                    empty($request->input('description')) &&
+                    empty($request->input('published_year'));
+
+        if ($aiNeeded) {
+            $data['ai_status'] = 'pending';
+            $data['genre'] = null;
+            $data['description'] = null;
+            $data['published_year'] = null;
+        }
+
         if (array_key_exists('total_copies', $data)) {
             $delta = (int) $data['total_copies'] - $book->total_copies;
             $data['available_copies'] = max(0, $book->available_copies + $delta);
@@ -101,6 +114,10 @@ class BookController extends Controller
 
         $book->refresh()->refreshStockStatus();
 
+        if ($aiNeeded) {
+            \App\Jobs\GenerateBookMetadata::dispatch($book->id);
+        }
+
         return new BookResource($book->load('categories'));
     }
 
@@ -116,5 +133,17 @@ class BookController extends Controller
         $book->delete(); // borrows/reservations cascade via FK
 
         return response()->json(null, 204);
+    }
+
+    /**
+     * Retry AI cataloging for a failed book.
+     */
+    public function aiRetry(Book $book): JsonResponse
+    {
+        $book->update(['ai_status' => 'pending']);
+
+        \App\Jobs\GenerateBookMetadata::dispatch($book->id);
+
+        return response()->json(['success' => true]);
     }
 }

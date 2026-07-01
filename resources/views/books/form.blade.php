@@ -114,17 +114,34 @@ function bookForm(bookId) {
             else { this.message = data?.message || 'Please check the form for errors.'; }
         },
         async autoFill() {
-            // Save with only title + author so the BookCreated event queues the AI job.
             if (!this.form.title || !this.form.author) { this.message = 'Title and author are required.'; return; }
             this.processing = true; this.message = '';
-            const fd = new FormData();
-            fd.append('title', this.form.title);
-            fd.append('author', this.form.author);
-            if (this.form.total_copies) fd.append('total_copies', this.form.total_copies);
-            const { ok, data } = await api('/books', { method: 'POST', body: fd });
-            this.processing = false;
-            if (ok) { window.location = '/books'; }
-            else { this.message = data?.message || 'Could not create book.'; }
+            
+            if (this.bookId) {
+                const fd = new FormData();
+                fd.append('title', this.form.title);
+                fd.append('author', this.form.author);
+                if (this.form.total_copies) fd.append('total_copies', this.form.total_copies);
+                fd.append('genre', '');
+                fd.append('description', '');
+                fd.append('published_year', '');
+                fd.append('_method', 'PUT');
+                
+                const { ok, data } = await api('/books/' + this.bookId, { method: 'POST', body: fd });
+                this.processing = false;
+                if (ok) { window.location = '/books'; }
+                else { this.message = data?.message || 'Could not update and auto-fill book.'; }
+            } else {
+                const fd = new FormData();
+                fd.append('title', this.form.title);
+                fd.append('author', this.form.author);
+                if (this.form.total_copies) fd.append('total_copies', this.form.total_copies);
+                
+                const { ok, data } = await api('/books', { method: 'POST', body: fd });
+                this.processing = false;
+                if (ok) { window.location = '/books'; }
+                else { this.message = data?.message || 'Could not create book.'; }
+            }
         }
     };
 }
