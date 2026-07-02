@@ -71,6 +71,13 @@ class PdfImportController extends Controller
             $imported++;
         }
 
+        $request->user()->notify(new \App\Notifications\GenericNotification(
+            "Imported " . $imported . " titles from Penguin supplier list",
+            null,
+            url('/manage/books'),
+            'pdf_import',
+        ));
+
         return response()->json([
             'message' => 'Import complete.',
             'imported' => $imported,

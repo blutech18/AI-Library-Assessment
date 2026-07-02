@@ -16,6 +16,11 @@ class AuthController extends Controller
         return view('auth.login');
     }
 
+    public function showRegister(): View
+    {
+        return view('auth.register');
+    }
+
     // AC-07, AC-70: session login with role-aware redirect
     public function login(LoginRequest $request): RedirectResponse
     {
@@ -28,6 +33,32 @@ class AuthController extends Controller
         $request->session()->regenerate();
 
         return redirect()->intended(route(Auth::user()->dashboardRoute()));
+    }
+
+    // AC-01: register web user and log them in
+    public function register(\App\Http\Requests\Auth\RegisterRequest $request): RedirectResponse
+    {
+        $user = \Illuminate\Support\Facades\DB::transaction(function () use ($request) {
+            $user = \App\Models\User::create([
+                'name' => $request->name,
+                'email' => $request->email,
+                'password' => $request->password, // hashed via cast (AC-05)
+                'role' => \App\Models\User::ROLE_MEMBER,
+            ]);
+
+            \App\Models\Member::create([
+                'user_id' => $user->id,
+                'membership_expires_at' => now()->addYear(),
+            ]);
+
+            return $user;
+        });
+
+        Auth::login($user);
+
+        $request->session()->regenerate();
+
+        return redirect()->intended(route($user->dashboardRoute()));
     }
 
     public function logout(Request $request): RedirectResponse

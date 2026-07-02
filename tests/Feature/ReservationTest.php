@@ -58,4 +58,74 @@ class ReservationTest extends TestCase
             ->postJson('/api/v1/reservations', ['book_id' => $book->id])
             ->assertStatus(422);
     }
+
+    public function test_staff_can_approve_reservation(): void
+    {
+        $book = Book::factory()->create(['total_copies' => 1, 'available_copies' => 0]);
+        $member = Member::factory()->create();
+        $reservation = Reservation::factory()->create([
+            'book_id' => $book->id,
+            'member_id' => $member->id,
+            'status' => Reservation::STATUS_PENDING,
+        ]);
+
+        $librarian = \App\Models\User::factory()->create(['role' => \App\Models\User::ROLE_LIBRARIAN]);
+
+        $this->actingAs($librarian)
+            ->post("/reservations/{$reservation->id}/approve")
+            ->assertRedirect();
+
+        $this->assertEquals(Reservation::STATUS_FULFILLED, $reservation->fresh()->status);
+        $this->assertNotNull($reservation->fresh()->expires_at);
+
+        // Verify database notification
+        $this->assertCount(1, $member->user->notifications);
+        $this->assertEquals('reservation_fulfilled', $member->user->notifications->first()->data['type']);
+    }
+
+    public function test_staff_can_deny_reservation(): void
+    {
+        $book = Book::factory()->create(['total_copies' => 1, 'available_copies' => 0]);
+        $member = Member::factory()->create();
+        $reservation = Reservation::factory()->create([
+            'book_id' => $book->id,
+            'member_id' => $member->id,
+            'status' => Reservation::STATUS_PENDING,
+        ]);
+
+        $librarian = \App\Models\User::factory()->create(['role' => \App\Models\User::ROLE_LIBRARIAN]);
+
+        $this->actingAs($librarian)
+            ->post("/reservations/{$reservation->id}/deny")
+            ->assertRedirect();
+
+        $this->assertEquals(Reservation::STATUS_CANCELLED, $reservation->fresh()->status);
+
+        // Verify generic database notification
+        $this->assertCount(1, $member->user->notifications);
+        $this->assertStringContainsString('cancelled/denied', $member->user->notifications->first()->data['message']);
+    }
+
+    public function test_non_staff_cannot_approve_or_deny(): void
+    {
+        $book = Book::factory()->create(['total_copies' => 1, 'available_copies' => 0]);
+        $member = Member::factory()->create();
+        $reservation = Reservation::factory()->create([
+            'book_id' => $book->id,
+            'member_id' => $member->id,
+            'status' => Reservation::STATUS_PENDING,
+        ]);
+
+        $anotherMember = Member::factory()->create();
+
+        $this->actingAs($anotherMember->user)
+            ->post("/reservations/{$reservation->id}/approve")
+            ->assertStatus(403);
+
+        $this->actingAs($anotherMember->user)
+            ->post("/reservations/{$reservation->id}/deny")
+            ->assertStatus(403);
+
+        $this->assertEquals(Reservation::STATUS_PENDING, $reservation->fresh()->status);
+    }
 }

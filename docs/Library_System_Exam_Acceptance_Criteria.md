@@ -222,22 +222,5 @@ The application must follow a backend-driven architecture with the following lay
 
 ---
 
-# Exam Notes
-
-- Time limit: 4 hours from the moment the exam is handed to the candidate.
-- Backend stack: Laravel 11 latest stable + MySQL via Laragon.
-- Frontend: Blade templates + Alpine.js — candidate's choice of CSS framework; Tailwind recommended.
-- Authentication: Laravel Sanctum required — do not use Breeze or Jetstream scaffolding.
-- AI provider: Groq API free tier — model: `llama3-70b-8192`. No subscription required.
-- Register a free Groq API key at `console.groq.com` — candidate must register their own account.
-- `GROQ_API_KEY` must be stored in `.env` only — never hardcoded in source files.
-- PDF ingestion must use `smalot/pdfparser` — plain text paste is not accepted.
-- Candidate must submit: source code, `.env.example`, database migrations and seeders, and a README with full setup steps.
-- Run `php artisan migrate:fresh --seed` to verify the submission produces a working demo.
-- The reference implementation must not be shared with the candidate before the exam.
-- Partial credit is awarded for incomplete but functional modules. A well-structured incomplete submission scores higher than a disorganised complete one.
-
----
-
 **Prepared by:** Essentiel Dev Team  
 **Regenerated as Markdown from:** `Library_System_Exam_AC.pdf`

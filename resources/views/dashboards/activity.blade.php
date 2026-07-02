@@ -17,59 +17,21 @@
             $module = 'Reservation';
         } elseif ($act['type'] === 'review') {
             $module = 'Review';
+        } elseif ($act['type'] === 'stock') {
+            $module = 'Stock';
+        } elseif ($act['type'] === 'report') {
+            $module = 'Report';
         }
         $formattedLogs[] = [
             'module' => $module,
             'actor' => $act['user'],
             'action' => $act['title'],
             'when' => $act['time'] instanceof \Carbon\Carbon ? $act['time']->diffForHumans() : \Carbon\Carbon::parse($act['time'])->diffForHumans(),
-            'status' => 'Success',
+            'status' => $act['status'] ?? 'Success',
             'timestamp' => $act['time'] instanceof \Carbon\Carbon ? $act['time']->timestamp : \Carbon\Carbon::parse($act['time'])->timestamp
         ];
     }
     
-    // Add realistic system logs from the screenshot to match perfectly
-    $formattedLogs[] = [
-        'module' => 'AI Cataloger',
-        'actor' => 'System',
-        'action' => "Generated metadata for 'Project Hail Mary'",
-        'when' => '14 min ago',
-        'status' => 'Info',
-        'timestamp' => now()->subMinutes(14)->timestamp
-    ];
-    $formattedLogs[] = [
-        'module' => 'Reservation',
-        'actor' => 'Amelia Hart',
-        'action' => "Notified for 'Atomic Habits' — 48h to collect",
-        'when' => '1 hr ago',
-        'status' => 'Warning',
-        'timestamp' => now()->subHours(1)->timestamp
-    ];
-    $formattedLogs[] = [
-        'module' => 'PDF Import',
-        'actor' => 'Librarian Rivera',
-        'action' => 'Imported 24 titles from Penguin supplier list',
-        'when' => '3 hr ago',
-        'status' => 'Success',
-        'timestamp' => now()->subHours(3)->timestamp
-    ];
-    $formattedLogs[] = [
-        'module' => 'AI Cataloger',
-        'actor' => 'System',
-        'action' => 'Failed metadata generation: malformed JSON response',
-        'when' => '5 hr ago',
-        'status' => 'Error',
-        'timestamp' => now()->subHours(5)->timestamp
-    ];
-    $formattedLogs[] = [
-        'module' => 'Stock',
-        'actor' => 'Librarian Rivera',
-        'action' => "Received 4 copies of 'Project Hail Mary'",
-        'when' => 'Yesterday',
-        'status' => 'Success',
-        'timestamp' => now()->subDay()->timestamp
-    ];
-
     // Sort by timestamp desc
     usort($formattedLogs, function($a, $b) {
         return $b['timestamp'] <=> $a['timestamp'];

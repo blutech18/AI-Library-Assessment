@@ -17,12 +17,21 @@ class AuthController extends Controller
     // AC-01
     public function register(RegisterRequest $request): JsonResponse
     {
-        $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'password' => $request->password, // hashed via cast (AC-05)
-            'role' => User::ROLE_MEMBER,
-        ]);
+        $user = \Illuminate\Support\Facades\DB::transaction(function () use ($request) {
+            $user = User::create([
+                'name' => $request->name,
+                'email' => $request->email,
+                'password' => $request->password, // hashed via cast (AC-05)
+                'role' => User::ROLE_MEMBER,
+            ]);
+
+            \App\Models\Member::create([
+                'user_id' => $user->id,
+                'membership_expires_at' => now()->addYear(),
+            ]);
+
+            return $user;
+        });
 
         $token = $user->createToken('api')->plainTextToken;
 

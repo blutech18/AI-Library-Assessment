@@ -2,62 +2,39 @@
 @section('title', 'Sign in')
 
 @section('content')
-<div class="flex min-h-[82vh] items-center justify-center">
-    <div class="grid w-full max-w-4xl overflow-hidden rounded-2xl bg-card text-card-foreground shadow-xl border border-border md:grid-cols-2">
+<div class="fixed inset-0 z-50 flex flex-col md:flex-row min-h-screen w-screen overflow-hidden bg-background">
 
-        {{-- Brand panel --}}
-        <div class="relative hidden flex-col justify-between bg-sidebar p-10 text-sidebar-foreground md:flex">
-            <div class="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-primary/10 blur-xl"></div>
-            <div class="flex items-center gap-3 z-10">
-                <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-sidebar-accent/50 ring-1 ring-sidebar-border">
-                    <svg class="h-6 w-6 text-sidebar-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                    </svg>
-                </span>
-                <span class="flex flex-col leading-none">
-                    <span class="text-sm font-bold text-sidebar-foreground tracking-tight">Adaptive Library</span>
-                    <span class="text-[9px] font-bold text-sidebar-foreground/50 tracking-widest uppercase mt-0.5">Academic Edition</span>
-                </span>
-            </div>
-
-            <div class="my-10 z-10">
-                <h2 class="text-2xl font-bold leading-snug font-serif">Manage your library, intelligently.</h2>
-                <p class="mt-3 text-sm leading-relaxed text-sidebar-foreground/70">
-                    Catalog books, track circulation, and let AI handle the busywork — from auto-cataloging to PDF catalog imports.
-                </p>
-                <ul class="mt-6 space-y-3.5 text-sm text-sidebar-foreground/80">
-                    <li class="flex items-center gap-2.5">
-                        <x-icon name="collection" class="h-4.5 w-4.5 text-sidebar-primary" />
-                        <span>Books, stock & circulation in one place</span>
-                    </li>
-                    <li class="flex items-center gap-2.5">
-                        <x-icon name="sparkles" class="h-4.5 w-4.5 text-sidebar-primary" />
-                        <span>AI auto-cataloging & recommendations</span>
-                    </li>
-                    <li class="flex items-center gap-2.5">
-                        <x-icon name="shield" class="h-4.5 w-4.5 text-sidebar-primary" />
-                        <span>Role-based access for staff & members</span>
-                    </li>
-                </ul>
-            </div>
-
-            <p class="text-xs text-sidebar-foreground/50 z-10">&copy; {{ date('Y') }} Adaptive Library. All rights reserved.</p>
+    {{-- Left side image cover (50% width on desktop) --}}
+    <div class="relative hidden md:flex md:w-1/2 min-h-full flex-col justify-between p-12 text-white bg-cover bg-center"
+         style="background-image: linear-gradient(to bottom, rgba(15, 23, 42, 0.35), rgba(15, 23, 42, 0.75)), url('https://images.unsplash.com/photo-1521587760476-6c12a4b040da?auto=format&fit=crop&q=80&w=1200');">
+        
+        {{-- Top header inside image --}}
+        <div class="flex items-center justify-between z-10 w-full">
+            <span class="text-xl font-extrabold tracking-tight text-white">AdaptiveLibrary</span>
         </div>
 
-        {{-- Form panel --}}
-        <div class="p-8 sm:p-10" x-data="{ show: false }">
-            {{-- Compact brand for mobile --}}
-            <div class="mb-8 flex items-center gap-2.5 md:hidden">
-                <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                    </svg>
-                </span>
-                <span class="text-base font-bold text-foreground">Adaptive Library</span>
+        {{-- Bottom caption inside image --}}
+        <div class="z-10 w-full mt-auto">
+            <h2 class="text-3xl font-bold leading-tight font-serif text-white">Inspiring Excellence Through Learning</h2>
+            <p class="mt-2 text-sm text-white/70">Access thousands of academic resources and smart cataloging tools.</p>
+            <div class="mt-6 flex gap-1.5">
+                <span class="h-1 w-6 rounded-full bg-white"></span>
+                <span class="h-1 w-2 rounded-full bg-white/30"></span>
+                <span class="h-1 w-2 rounded-full bg-white/30"></span>
+            </div>
+        </div>
+    </div>
+
+    {{-- Right side form panel (50% width on desktop, 100% on mobile) --}}
+    <div class="w-full md:w-1/2 min-h-full bg-card text-card-foreground flex flex-col justify-center px-6 sm:px-16 md:px-20 lg:px-32 py-12 overflow-y-auto">
+        <div class="w-full max-w-md mx-auto">
+            {{-- Mobile branding --}}
+            <div class="flex md:hidden items-center justify-between mb-8">
+                <span class="text-lg font-extrabold tracking-tight text-foreground">AdaptiveLibrary</span>
             </div>
 
-            <h1 class="text-2xl font-bold tracking-tight text-foreground font-serif">Welcome back</h1>
-            <p class="mt-1 text-sm text-muted-foreground">Sign in to continue to your dashboard.</p>
+            <h1 class="text-3xl font-bold tracking-tight text-foreground font-serif">Sign in</h1>
+            <p class="mt-1 text-sm text-muted-foreground">Welcome back! Access your dashboard.</p>
 
             @if ($errors->any())
                 <div class="mt-5 flex items-start gap-2 rounded-xl border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm font-semibold text-destructive">
@@ -66,25 +43,25 @@
                 </div>
             @endif
 
-            <form method="POST" action="{{ route('login') }}" class="mt-6 space-y-5">
+            <form method="POST" action="{{ route('login') }}" class="mt-8 space-y-5">
                 @csrf
                 <div>
                     <label for="email" class="block text-xs font-bold text-muted-foreground uppercase tracking-wider">Email address</label>
                     <input id="email" type="email" name="email" value="{{ old('email') }}" required autofocus
                            autocomplete="email" placeholder="you@example.com"
-                           class="mt-1.5 block w-full rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/60 shadow-sm transition focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring">
+                           class="mt-1.5 block w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:border-[#004C6D] focus:ring-1 focus:ring-[#004C6D] focus:outline-none shadow-sm transition">
                     @error('email')<p class="mt-1 text-xs text-destructive">{{ $message }}</p>@enderror
                 </div>
 
                 <div>
                     <label for="password" class="block text-xs font-bold text-muted-foreground uppercase tracking-wider">Password</label>
-                    <div class="relative mt-1.5">
+                    <div class="relative mt-1.5" x-data="{ show: false }">
                         <input id="password" name="password" required autocomplete="current-password" placeholder="••••••••"
                                :type="show ? 'text' : 'password'"
-                               class="block w-full rounded-xl border border-input bg-background px-3.5 py-2.5 pr-10 text-sm text-foreground placeholder:text-muted-foreground/60 shadow-sm transition focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring">
+                               class="block w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-3 pr-11 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:border-[#004C6D] focus:ring-1 focus:ring-[#004C6D] focus:outline-none shadow-sm transition">
                         <button type="button" @click="show = !show" tabindex="-1"
                                 :aria-label="show ? 'Hide password' : 'Show password'"
-                                class="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground hover:text-foreground">
+                                class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-muted-foreground hover:text-foreground">
                             <svg x-show="!show" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z"/>
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/>
@@ -104,21 +81,32 @@
                 </div>
 
                 <button type="submit"
-                        class="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2">
-                    <x-icon name="logout" class="h-4 w-4 rotate-180" />
+                        class="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2">
                     Sign in
                 </button>
+
+                {{-- Guest access --}}
+                <div class="relative my-2 flex items-center">
+                    <div class="flex-1 border-t border-border"></div>
+                    <span class="mx-3 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">or</span>
+                    <div class="flex-1 border-t border-border"></div>
+                </div>
+
+                <a href="{{ route('books.index') }}"
+                   class="flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-3 text-sm font-semibold text-muted-foreground shadow-sm transition hover:bg-accent hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2">
+                    <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                    </svg>
+                    Continue as Guest
+                </a>
             </form>
 
-            <div class="mt-8 rounded-xl border border-border bg-muted p-4">
-                <p class="text-xs font-bold text-foreground">Demo accounts <span class="font-normal text-muted-foreground">— password: <code class="rounded bg-background px-1 font-mono">password</code></span></p>
-                <div class="mt-2.5 grid gap-1.5 text-xs text-muted-foreground font-medium">
-                    <span class="font-mono">admin@library.test</span>
-                    <span class="font-mono">librarian@library.test</span>
-                    <span class="font-mono">alice@library.test</span>
-                </div>
+            <div class="mt-6 text-center text-sm">
+                <span class="text-muted-foreground">Don't have an account?</span>
+                <a href="{{ route('register') }}" class="ml-1.5 font-bold text-primary hover:underline">Register now</a>
             </div>
         </div>
     </div>
+
 </div>
 @endsection

@@ -122,25 +122,69 @@ class PageController extends Controller
     // AC-07 — Member dashboard (personalised)
     public function memberDashboard(): View
     {
-        $member = Auth::user()->member;
-        $member?->loadCount('activeBorrows');
+        $user = Auth::user();
+        $member = $user->member;
 
         $activeBorrows = $member
             ? $member->borrows()->with('book')->whereIn('status', ['active', 'overdue'])->latest()->get()
             : collect();
 
-        return view('dashboards.member', compact('member', 'activeBorrows'));
+        $reservations = $member
+            ? \App\Models\Reservation::with('book')->where('member_id', $member->id)->latest()->limit(5)->get()
+            : collect();
+
+        $reviews = $member
+            ? \App\Models\Review::with('book')->where('member_id', $member->id)->latest()->limit(5)->get()
+            : collect();
+
+        $stats = [
+            'member_code' => $member ? $member->member_code : 'N/A',
+            'active_borrows' => $activeBorrows->count(),
+            'outstanding_fine' => $member ? $member->fine_total : 0.00,
+            'active_reservations' => $member ? \App\Models\Reservation::where('member_id', $member->id)->where('status', 'pending')->count() : 0,
+        ];
+
+        return view('dashboards.member', compact('member', 'activeBorrows', 'reservations', 'reviews', 'stats'));
     }
 
     // AC-72
     public function catalog(Request $request): View
     {
-        $books = Book::with('categories')
+        $query = Book::with('categories')
             ->search($request->query('search'))
             ->inCategory($request->query('category'))
-            ->stockStatus($request->query('stock_status'))
-            ->latest()
-            ->paginate(15)
+            ->stockStatus($request->query('stock_status'));
+
+        $memberId = auth()->user() && auth()->user()->member ? auth()->user()->member->id : null;
+
+        if (auth()->user() && !auth()->user()->isStaff() && $memberId) {
+            $query->whereHas('borrows', function ($q) use ($memberId) {
+                $q->where('member_id', $memberId)
+                  ->whereIn('status', ['active', 'overdue']);
+            })->with(['borrows' => function ($q) use ($memberId) {
+                $q->where('member_id', $memberId)
+                  ->whereIn('status', ['active', 'overdue']);
+            }]);
+
+            if ($request->query('sort') === 'name') {
+                $query->orderBy('books.title', 'asc');
+            } else {
+                // Default: sort by last borrowed date (latest borrow record)
+                $query->select('books.*')
+                    ->join('borrows', 'books.id', '=', 'borrows.book_id')
+                    ->where('borrows.member_id', $memberId)
+                    ->whereIn('borrows.status', ['active', 'overdue'])
+                    ->orderBy('borrows.borrowed_at', 'desc');
+            }
+        } else {
+            if ($request->query('sort') === 'name') {
+                $query->orderBy('books.title', 'asc');
+            } else {
+                $query->latest();
+            }
+        }
+
+        $books = $query->paginate(10)
             ->withQueryString();
 
         $categories = Category::orderBy('name')->get();
@@ -174,9 +218,41 @@ class PageController extends Controller
     // AC-77
     public function members(): View
     {
-        $members = Member::with('user')->withCount('activeBorrows')->latest()->paginate(15);
+        $user = auth()->user();
+        if ($user && $user->role === \App\Models\User::ROLE_ADMIN) {
+            $membersList = Member::with('user')->withCount('activeBorrows')->latest()->get();
+            
+            $librarians = \App\Models\User::where('role', \App\Models\User::ROLE_LIBRARIAN)->get();
+            foreach ($librarians as $lib) {
+                if (!$membersList->contains('user_id', $lib->id)) {
+                    $newMember = new Member([
+                        'user_id' => $lib->id,
+                        'member_code' => 'STAFF',
+                        'membership_expires_at' => null,
+                        'fine_total' => 0.00,
+                        'risk_level' => null,
+                    ]);
+                    $newMember->setRelation('user', $lib);
+                    $newMember->active_borrows_count = 0;
+                    $membersList->push($newMember);
+                }
+            }
 
-        return view('members.index', compact('members'));
+            $page = request()->get('page', 1);
+            $perPage = 15;
+            $paginated = new \Illuminate\Pagination\LengthAwarePaginator(
+                $membersList->forPage($page, $perPage)->values(),
+                $membersList->count(),
+                $perPage,
+                $page,
+                ['path' => request()->url(), 'query' => request()->query()]
+            );
+
+            return view('members.index', ['members' => $paginated]);
+        } else {
+            $members = Member::with('user')->withCount('activeBorrows')->latest()->paginate(15);
+            return view('members.index', compact('members'));
+        }
     }
 
     // AC-78
@@ -241,7 +317,7 @@ class PageController extends Controller
         }
 
         $books = $query->latest()
-            ->paginate(15)
+            ->paginate(10)
             ->withQueryString();
 
         $categories = Category::orderBy('name')->get();
@@ -300,7 +376,7 @@ class PageController extends Controller
         }
 
         $books = $query->latest()
-            ->paginate(15)
+            ->paginate(10)
             ->withQueryString();
 
         // Summary stats
@@ -322,20 +398,172 @@ class PageController extends Controller
 
     public function reservations(): View
     {
-        $reservations = \App\Models\Reservation::with(['book', 'member.user'])->latest()->paginate(15);
+        $query = \App\Models\Reservation::with(['book', 'member.user']);
+        if (!auth()->user()->isStaff()) {
+            $query->where('member_id', auth()->user()->member->id ?? 0);
+        }
+        $reservations = $query->latest()->paginate(15);
         return view('reservations.index', compact('reservations'));
+    }
+
+    public function approveReservation(\App\Models\Reservation $reservation)
+    {
+        if (!auth()->user()->isStaff()) {
+            abort(403);
+        }
+        if ($reservation->status !== \App\Models\Reservation::STATUS_PENDING) {
+            return redirect()->back()->with('error', 'Reservation is not pending.');
+        }
+
+        $reservation->update([
+            'status' => \App\Models\Reservation::STATUS_FULFILLED,
+            'expires_at' => now()->addHours(\App\Models\Reservation::HOLD_HOURS),
+        ]);
+
+        $reservation->member->user->notify(
+            new \App\Notifications\ReservationFulfilled($reservation->load('book'))
+        );
+
+        // Notify staff
+        $staff = \App\Models\User::whereIn('role', [\App\Models\User::ROLE_ADMIN, \App\Models\User::ROLE_LIBRARIAN])->get();
+        foreach ($staff as $s) {
+            $s->notify(new \App\Notifications\GenericNotification(
+                "Borrow request for '" . ($reservation->book->title ?? 'Book') . "' by " . ($reservation->member->user->name ?? 'Member') . " was approved.",
+                $reservation->book->title ?? null,
+                url('/reservations'),
+                'reservation_approved',
+            ));
+        }
+
+        return redirect()->back()->with('success', 'Reservation approved successfully.');
+    }
+
+    public function denyReservation(\App\Models\Reservation $reservation)
+    {
+        if (!auth()->user()->isStaff()) {
+            abort(403);
+        }
+        if ($reservation->status !== \App\Models\Reservation::STATUS_PENDING) {
+            return redirect()->back()->with('error', 'Reservation is not pending.');
+        }
+
+        $reservation->update([
+            'status' => \App\Models\Reservation::STATUS_CANCELLED,
+        ]);
+
+        $reservation->member->user->notify(
+            new \App\Notifications\GenericNotification(
+                "Your borrow request for '" . ($reservation->book->title ?? 'Book') . "' was cancelled/denied.",
+                $reservation->book->title ?? null,
+                url('/reservations'),
+                'reservation_denied',
+            )
+        );
+
+        // Notify staff
+        $staff = \App\Models\User::whereIn('role', [\App\Models\User::ROLE_ADMIN, \App\Models\User::ROLE_LIBRARIAN])->get();
+        foreach ($staff as $s) {
+            $s->notify(new \App\Notifications\GenericNotification(
+                "Borrow request for '" . ($reservation->book->title ?? 'Book') . "' by " . ($reservation->member->user->name ?? 'Member') . " was denied.",
+                $reservation->book->title ?? null,
+                url('/reservations'),
+                'reservation_denied',
+            ));
+        }
+
+        return redirect()->back()->with('success', 'Reservation denied successfully.');
     }
 
     public function reviews(): View
     {
-        $reviews = \App\Models\Review::with(['book', 'member.user'])->latest()->paginate(15);
+        $query = \App\Models\Review::with(['book', 'member.user']);
+        if (!auth()->user()->isStaff()) {
+            $query->where('member_id', auth()->user()->member->id ?? 0);
+        }
+        $reviews = $query->latest()->paginate(15);
         return view('reviews.index', compact('reviews'));
     }
 
     public function activityLogs(): View
     {
-        $stats = $this->staffStats();
-        $activities = $stats['recent_activity'];
+        $activities = collect();
+
+        // 1. Borrows
+        $borrows = Borrow::with(['book', 'member.user'])->latest()->limit(30)->get();
+        foreach ($borrows as $b) {
+            $activities->push([
+                'type' => 'borrow',
+                'title' => $b->status === 'returned' 
+                    ? "Returned '" . ($b->book->title ?? 'Untitled') . "'" 
+                    : "Borrowed '" . ($b->book->title ?? 'Untitled') . "'",
+                'user' => $b->member->user->name ?? 'Member',
+                'time' => $b->updated_at ?? $b->created_at,
+                'color' => $b->status === 'returned' ? 'bg-slate-500' : 'bg-green-500',
+                'status' => 'Success'
+            ]);
+        }
+
+        // 2. Reservations
+        $reservations = \App\Models\Reservation::with(['book', 'member.user'])->latest()->limit(30)->get();
+        foreach ($reservations as $r) {
+            $activities->push([
+                'type' => 'reservation',
+                'title' => $r->status === 'fulfilled'
+                    ? "Approved reservation for '" . ($r->book->title ?? 'Untitled') . "'"
+                    : ($r->status === 'cancelled'
+                        ? "Denied/Cancelled reservation for '" . ($r->book->title ?? 'Untitled') . "'"
+                        : "Reserved '" . ($r->book->title ?? 'Untitled') . "'"),
+                'user' => $r->member->user->name ?? 'Member',
+                'time' => $r->updated_at ?? $r->created_at,
+                'color' => $r->status === 'fulfilled' ? 'bg-emerald-500' : ($r->status === 'cancelled' ? 'bg-rose-500' : 'bg-blue-500'),
+                'status' => $r->status === 'cancelled' ? 'Warning' : 'Success'
+            ]);
+        }
+
+        // 3. Reviews
+        $reviews = \App\Models\Review::with(['book', 'member.user'])->latest()->limit(30)->get();
+        foreach ($reviews as $rv) {
+            $activities->push([
+                'type' => 'review',
+                'title' => "Reviewed '" . ($rv->book->title ?? 'Untitled') . "' — " . $rv->rating . " stars",
+                'user' => $rv->member->user->name ?? 'Member',
+                'time' => $rv->created_at,
+                'color' => 'bg-amber-500',
+                'status' => 'Success'
+            ]);
+        }
+
+        // 4. Book Stock
+        $stocks = \App\Models\BookStock::with(['book'])->latest()->limit(30)->get();
+        foreach ($stocks as $s) {
+            $activities->push([
+                'type' => 'stock',
+                'title' => $s->status === 'received'
+                    ? "Received " . $s->quantity . " copies of '" . ($s->book->title ?? 'Untitled') . "'"
+                    : "Requested " . $s->quantity . " copies of '" . ($s->book->title ?? 'Untitled') . "'",
+                'user' => 'Librarian',
+                'time' => $s->updated_at ?? $s->created_at,
+                'color' => 'bg-indigo-500',
+                'status' => 'Success'
+            ]);
+        }
+
+        // 5. Book Reports
+        $reports = \App\Models\BookReport::with(['book', 'user'])->latest()->limit(30)->get();
+        foreach ($reports as $rep) {
+            $activities->push([
+                'type' => 'report',
+                'title' => "Reported '" . ($rep->book->title ?? 'Untitled') . "' for " . $rep->reason,
+                'user' => $rep->user->name ?? 'User',
+                'time' => $rep->created_at,
+                'color' => 'bg-rose-500',
+                'status' => 'Warning'
+            ]);
+        }
+
+        // Sort by time desc
+        $activities = $activities->sortByDesc('time')->values();
+
         return view('dashboards.activity', compact('activities'));
     }
 
@@ -368,5 +596,33 @@ class PageController extends Controller
         $user->update($validated);
 
         return redirect()->back()->with('success', 'Profile updated successfully.');
+    }
+
+    public function reportBook(Request $request, Book $book)
+    {
+        $request->validate([
+            'reason' => 'required|string|max:255',
+            'details' => 'nullable|string|max:1000',
+        ]);
+
+        $report = \App\Models\BookReport::create([
+            'book_id' => $book->id,
+            'user_id' => auth()->id(),
+            'reason' => $request->reason,
+            'details' => $request->details,
+        ]);
+
+        // Send notification to staff
+        $staff = \App\Models\User::whereIn('role', [\App\Models\User::ROLE_ADMIN, \App\Models\User::ROLE_LIBRARIAN])->get();
+        foreach ($staff as $s) {
+            $s->notify(new \App\Notifications\GenericNotification(
+                "Book reported: '" . $book->title . "' was flagged for " . $request->reason,
+                $book->title
+            ));
+        }
+
+        return response()->json([
+            'message' => 'Book reported successfully. Thank you!',
+        ]);
     }
 }

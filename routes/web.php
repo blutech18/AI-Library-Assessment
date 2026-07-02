@@ -12,9 +12,15 @@ Route::get('/', fn () => redirect()->route('login'));
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login']);
+    Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
+    Route::post('/register', [AuthController::class, 'register']);
 });
 
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
+
+// Public catalog and detail views
+Route::get('/catalog', [PageController::class, 'catalog'])->name('books.index');
+Route::get('/books/{book}', [PageController::class, 'bookShow'])->name('books.show');
 
 Route::middleware('auth')->group(function () {
     // Role dashboards (AC-07). Route names match User::dashboardRoute().
@@ -30,11 +36,12 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:admin')->group(function () {
         Route::get('/admin/staff', [StaffController::class, 'index'])->name('admin.staff');
         Route::post('/admin/staff', [StaffController::class, 'store'])->name('admin.staff.store');
+        Route::get('/activity', [PageController::class, 'activityLogs'])->name('system.activity');
     });
 
-    // Catalog & books (any authenticated user)
-    Route::get('/catalog', [PageController::class, 'catalog'])->name('books.index');
-    Route::get('/books/{book}', [PageController::class, 'bookShow'])->name('books.show');
+    // Authenticated catalog management and actions
+    Route::get('/books', [PageController::class, 'booksManage'])->name('books.manage');
+    Route::post('/books/{book}/report', [PageController::class, 'reportBook'])->name('books.report');
 
     // Recommendations (any authenticated user)
     Route::get('/recommendations', [PageController::class, 'recommendations'])->name('recommendations');
@@ -43,15 +50,26 @@ Route::middleware('auth')->group(function () {
     Route::get('/settings', [PageController::class, 'settings'])->name('system.settings');
     Route::post('/settings', [PageController::class, 'saveSettings'])->name('system.settings.save');
 
-    // Notifications mark as read
+    // Notifications mark as read (all + individual)
     Route::post('/notifications/read', function () {
         auth()->user()->unreadNotifications->markAsRead();
         return response()->json(['success' => true]);
     })->name('notifications.read');
 
+    Route::post('/notifications/{id}/read', function (string $id) {
+        $notif = auth()->user()->notifications()->find($id);
+        if ($notif && !$notif->read_at) {
+            $notif->markAsRead();
+        }
+        return response()->json(['success' => true]);
+    })->name('notifications.read-one');
+
+    // Reservations & Reviews (Both staff and members can view their lists, but approval is staff-only)
+    Route::get('/reservations', [PageController::class, 'reservations'])->name('reservations.index');
+    Route::get('/reviews', [PageController::class, 'reviews'])->name('reviews.index');
+
     // Staff-only management pages
     Route::middleware('role:admin,librarian')->group(function () {
-        Route::get('/books', [PageController::class, 'booksManage'])->name('books.manage');
         Route::get('/manage/books/create', [PageController::class, 'bookForm'])->name('books.create');
         Route::get('/manage/books/{book}/edit', [PageController::class, 'bookForm'])->name('books.edit');
         
@@ -65,9 +83,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/pdf-import', [PageController::class, 'pdfImport'])->name('catalog.import');
         Route::get('/ai-cataloger', [PageController::class, 'analytics'])->name('manage.analytics');
         
-        Route::get('/reservations', [PageController::class, 'reservations'])->name('reservations.index');
-        Route::get('/reviews', [PageController::class, 'reviews'])->name('reviews.index');
-        Route::get('/activity', [PageController::class, 'activityLogs'])->name('system.activity');
+        Route::post('/reservations/{reservation}/approve', [PageController::class, 'approveReservation'])->name('reservations.approve');
+        Route::post('/reservations/{reservation}/deny', [PageController::class, 'denyReservation'])->name('reservations.deny');
     });
 
     // Demo actions (role simulation + manual notification triggers)

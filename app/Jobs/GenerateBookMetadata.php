@@ -55,6 +55,16 @@ class GenerateBookMetadata implements ShouldQueue
             ]);
             $book->update(['ai_status' => 'failed']);
 
+            $staff = \App\Models\User::whereIn('role', ['admin', 'librarian'])->get();
+            foreach ($staff as $s) {
+                $s->notify(new \App\Notifications\GenericNotification(
+                    "AI Cataloger: Failed metadata generation for book: " . ($book->title ?? 'ID ' . $book->id),
+                    $book->title ?? null,
+                    url('/ai-cataloger'),
+                    'ai_cataloger',
+                ));
+            }
+
             return;
         }
 
@@ -66,6 +76,16 @@ class GenerateBookMetadata implements ShouldQueue
 
         $updates['ai_status'] = 'completed';
         $book->update($updates);
+
+        $staff = \App\Models\User::whereIn('role', ['admin', 'librarian'])->get();
+        foreach ($staff as $s) {
+            $s->notify(new \App\Notifications\GenericNotification(
+                "AI Cataloger: Generated metadata for '" . $book->title . "'",
+                $book->title,
+                url('/ai-cataloger'),
+                'ai_cataloger',
+            ));
+        }
 
         // Attach suggested categories (create if missing).
         if (! empty($data['categories']) && is_array($data['categories'])) {
@@ -96,5 +116,16 @@ class GenerateBookMetadata implements ShouldQueue
         ]);
 
         Book::where('id', $this->bookId)->update(['ai_status' => 'failed']);
+
+        $book = Book::find($this->bookId);
+        $staff = \App\Models\User::whereIn('role', ['admin', 'librarian'])->get();
+        foreach ($staff as $s) {
+            $s->notify(new \App\Notifications\GenericNotification(
+                "AI Cataloger: Failed metadata generation for book: " . ($book->title ?? 'ID ' . $this->bookId),
+                $book->title ?? null,
+                url('/ai-cataloger'),
+                'ai_cataloger',
+            ));
+        }
     }
 }

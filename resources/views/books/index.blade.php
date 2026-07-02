@@ -2,198 +2,170 @@
 @section('title', 'Catalog')
 
 @section('content')
-@php $isStaff = auth()->user()->isStaff(); @endphp
+@php 
+    $user = auth()->user();
+    $isMember = $user && !$user->isStaff();
+    $isStaff = $user && $user->isStaff();
+@endphp
 
-<div x-data="bookCatalog()">
-    <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+<div x-data="{ showAdvancedFilters: {{ request('category') ? 'true' : 'false' }} }">
+    <!-- Page Header (Matches Products Title/Button layout) -->
+    <div class="mb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-            <h1 class="text-2xl font-bold tracking-tight text-foreground">Book Catalog</h1>
-            <p class="mt-0.5 text-sm text-muted-foreground">Browse, search, and manage the library collection.</p>
+            <h1 class="text-xl font-bold tracking-tight text-foreground font-serif">Library Catalog</h1>
+            <p class="text-[11px] text-muted-foreground mt-0.5 font-medium font-sans">
+                Browse our collection, search titles, and manage reservation holds.
+            </p>
         </div>
         @if($isStaff)
-            <button @click="openCreate()"
-                    class="inline-flex items-center gap-1.5 rounded-xl bg-[#2f54eb] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-[#2f54eb] focus:ring-offset-2">
-                <x-icon name="plus" class="h-4 w-4" /> Add Book
-            </button>
+            <a href="{{ route('books.create') }}"
+               class="inline-flex items-center gap-1.5 rounded-xl bg-[#2f54eb] hover:bg-blue-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition-all duration-200">
+                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                </svg>
+                Add Book
+            </a>
         @endif
     </div>
 
-    <form method="GET" x-data class="mb-6 flex flex-wrap items-center gap-3">
-        <div class="relative">
-            <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-muted-foreground">
-                <x-icon name="search" class="h-4 w-4" />
-            </span>
-            <input type="text" name="search" value="{{ request('search') }}" placeholder="Search title, author, ISBN"
-                   autocomplete="off"
-                   @input.debounce.450ms="$el.form.submit()"
-                   x-init="$nextTick(() => { if ($el.value) { $el.focus(); $el.setSelectionRange($el.value.length, $el.value.length); } })"
-                   class="w-60 rounded-xl border border-input bg-background text-foreground placeholder:text-muted-foreground/60 py-2.5 pl-10 pr-3.5 text-sm text-slate-900 placeholder:text-muted-foreground shadow-sm transition focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring">
-        </div>
-        <select name="category" @change="$el.form.submit()"
-                class="rounded-xl border border-input bg-background text-foreground px-3.5 py-2.5 text-sm text-slate-900 shadow-sm transition focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring">
-            <option value="">All categories</option>
-            @foreach($categories as $c)
-                <option value="{{ $c->slug }}" @selected(request('category') === $c->slug)>{{ $c->name }}</option>
-            @endforeach
-        </select>
-        <select name="stock_status" @change="$el.form.submit()"
-                class="rounded-xl border border-input bg-background text-foreground px-3.5 py-2.5 text-sm text-slate-900 shadow-sm transition focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring">
-            <option value="">All stock</option>
-            @foreach(['available','new','upcoming','unavailable'] as $st)
-                <option value="{{ $st }}" @selected(request('stock_status') === $st)>{{ ucfirst($st) }}</option>
-            @endforeach
-        </select>
-        @if(request('search') || request('category') || request('stock_status'))
-            <a href="{{ route('books.index') }}" class="text-sm font-semibold text-muted-foreground transition hover:text-foreground">Clear</a>
-        @endif
-        {{-- Fallback for environments without JS --}}
-        <noscript><button class="rounded-xl bg-border px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-300">Filter</button></noscript>
-    </form>
+    <!-- Search, Filters and Status Tabs Header -->
+    <div class="flex flex-col gap-3 mb-6">
+        <form method="GET" class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <!-- Left inputs side -->
+            <div class="flex flex-wrap items-center gap-2">
+                <div class="relative">
+                    <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground">
+                        <x-icon name="search" class="h-3.5 w-3.5" />
+                    </span>
+                    <input type="text" name="search" value="{{ request('search') }}" placeholder="Search by book name or ISBN..."
+                           class="w-60 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 py-2 pl-9 pr-3 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:border-[#2f54eb] focus:outline-none focus:ring-1 focus:ring-[#2f54eb] shadow-sm transition-all duration-200">
+                </div>
 
-    <div class="mb-4 text-xs font-bold text-muted-foreground uppercase tracking-wider">
-        Found {{ $books->total() }} results
-    </div>
+                <button type="button" @click="showAdvancedFilters = !showAdvancedFilters" class="inline-flex items-center gap-1 rounded-xl border border-border bg-card px-3 py-2 text-xs font-bold text-foreground hover:bg-accent transition-all duration-200 shadow-sm">
+                    <svg class="h-3.5 w-3.5 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+                    </svg>
+                    Filter
+                </button>
+            </div>
 
-    <div class="grid grid-cols-2 gap-6 md:grid-cols-3 lg:grid-cols-4">
-        @forelse($books as $book)
-            <div class="group relative">
-                @if($isStaff)
-                    <button @click="openEdit({{ $book->id }})" title="Edit book" aria-label="Edit book"
-                            class="absolute right-2 top-2 z-10 hidden rounded-xl bg-card/90 p-1.5 text-foreground shadow-sm ring-1 ring-border backdrop-blur transition hover:bg-muted hover:text-foreground group-hover:block">
-                        <x-icon name="pencil" class="h-4 w-4" />
-                    </button>
+            <!-- Right sorting tabs side -->
+            <div class="flex items-center rounded-xl bg-slate-100 dark:bg-slate-800 p-0.5 border border-border">
+                @if($isMember)
+                    <a href="{{ route('books.index', array_merge(request()->query(), ['sort' => 'borrowed'])) }}" 
+                       class="rounded-lg px-3 py-1 text-xs font-bold transition-all duration-200 select-none {{ request('sort') !== 'name' ? 'bg-white dark:bg-slate-900 text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground' }}">
+                        Last Borrowed
+                    </a>
+                    <a href="{{ route('books.index', array_merge(request()->query(), ['sort' => 'name'])) }}" 
+                       class="rounded-lg px-3 py-1 text-xs font-bold transition-all duration-200 select-none {{ request('sort') === 'name' ? 'bg-white dark:bg-slate-900 text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground' }}">
+                        Name
+                    </a>
+                @else
+                    <a href="{{ route('books.index', array_merge(request()->query(), ['sort' => 'latest'])) }}" 
+                       class="rounded-lg px-3 py-1 text-xs font-bold transition-all duration-200 select-none {{ request('sort') !== 'name' ? 'bg-white dark:bg-slate-900 text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground' }}">
+                        Latest
+                    </a>
+                    <a href="{{ route('books.index', array_merge(request()->query(), ['sort' => 'name'])) }}" 
+                       class="rounded-lg px-3 py-1 text-xs font-bold transition-all duration-200 select-none {{ request('sort') === 'name' ? 'bg-white dark:bg-slate-900 text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground' }}">
+                        Name
+                    </a>
                 @endif
-                <a href="{{ route('books.show', $book) }}" class="block rounded-2xl bg-card text-card-foreground p-4 shadow-sm border border-border hover:border-[#2f54eb]/20 hover:shadow-md transition duration-300">
-                    <div class="mb-3 flex h-44 items-center justify-center overflow-hidden rounded-xl bg-slate-50 text-slate-300">
-                        @if($book->cover_image)
-                            <img src="{{ asset('storage/'.$book->cover_image) }}" alt="" class="h-44 w-full rounded-xl object-cover transition duration-300 group-hover:scale-105">
-                        @else <x-icon name="book" class="h-10 w-10 text-muted-foreground" /> @endif
-                    </div>
-                    <div class="flex items-center justify-between">
-                        @include('partials.stock-badge', ['status' => $book->stock_status])
-                        @if($book->ai_status === 'pending' || $book->ai_status === 'processing')
-                            <span class="inline-flex items-center gap-1 text-[11px] font-bold text-amber-600">
-                                <x-icon name="spinner" class="h-3 w-3 animate-spin" /> Processing…
+            </div>
+        </form>
+
+        <!-- Collapsible Advanced Filters Drawer -->
+        <div x-show="showAdvancedFilters" x-cloak class="p-3.5 rounded-xl border border-border bg-card space-y-3.5 shadow-sm transition-all duration-200">
+            <form method="GET" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                @if(request('search')) <input type="hidden" name="search" value="{{ request('search') }}"> @endif
+                @if(request('sort')) <input type="hidden" name="sort" value="{{ request('sort') }}"> @endif
+                
+                <div>
+                    <label class="block text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1">Category</label>
+                    <select name="category" onchange="this.form.submit()"
+                            class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs text-foreground focus:border-[#2f54eb] focus:outline-none focus:ring-1 focus:ring-[#2f54eb] transition-all duration-200">
+                        <option value="">All categories</option>
+                        @foreach($categories as $c)
+                            <option value="{{ $c->slug }}" @selected(request('category') === $c->slug)>{{ $c->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="flex items-end gap-1.5">
+                    <button type="submit" class="w-full rounded-lg bg-slate-900 text-white dark:bg-white dark:text-slate-900 px-3 py-2 text-xs font-bold hover:opacity-90 transition-all duration-200">
+                        Apply
+                    </button>
+                    @if(request('search') || request('category') || request('sort'))
+                        <a href="{{ route('books.index') }}" class="w-full text-center rounded-lg border border-border px-3 py-2 text-xs font-bold text-foreground hover:bg-accent transition-all duration-200">
+                            Clear
+                        </a>
+                    @endif
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Netflix-Style Grid Layout -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
+        @forelse($books as $book)
+            <a href="{{ route('books.show', $book) }}" class="group relative flex flex-col rounded-xl bg-card overflow-hidden border border-border shadow-sm hover:shadow-lg transition-all duration-300 transform hover:-translate-y-1">
+                <!-- Cover Image (Poster aspect ratio) -->
+                <div class="relative w-full aspect-[2/3] bg-slate-50 dark:bg-slate-900 border-b border-border flex items-center justify-center overflow-hidden">
+                    @include('partials.book-cover', [
+                        'cover_image' => $book->cover_image,
+                        'title' => $book->title,
+                        'genre' => $book->genre,
+                        'imgClass' => 'h-full w-full object-cover transition duration-300 group-hover:scale-105'
+                    ])
+
+                    <!-- Quick status badge on the card -->
+                    <div class="absolute top-2.5 left-2.5">
+                        @if($book->stock_status === 'available' || $book->stock_status === 'new')
+                            <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 border border-emerald-200/50 dark:border-emerald-850/50">
+                                Published
+                            </span>
+                        @elseif($book->stock_status === 'upcoming')
+                            <span class="inline-flex items-center gap-1 rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-350 border border-slate-200/50 dark:border-slate-750">
+                                Draft
+                            </span>
+                        @elseif($book->available_copies === 0 && $book->total_copies > 0)
+                            <span class="inline-flex items-center gap-1 rounded-full bg-amber-50 dark:bg-amber-950/60 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-amber-705 dark:text-amber-400 border border-amber-200/50 dark:border-amber-900/50">
+                                Out of Stock
+                            </span>
+                        @else
+                            <span class="inline-flex items-center gap-1 rounded-full bg-rose-50 dark:bg-rose-950/60 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-rose-700 dark:text-rose-400 border border-rose-200/50 dark:border-rose-900/50">
+                                Unavailable
                             </span>
                         @endif
                     </div>
-                    <h3 class="mt-2.5 line-clamp-1 font-bold text-foreground group-hover:text-[#2f54eb] transition duration-200">{{ $book->title }}</h3>
-                    <p class="text-xs text-muted-foreground mt-0.5">{{ $book->author }}</p>
-                    <p class="mt-2 text-[11px] font-bold font-mono text-muted-foreground">{{ $book->available_copies }}/{{ $book->total_copies }} available</p>
-                </a>
-            </div>
+                </div>
+
+                <!-- Card Info -->
+                <div class="p-3.5 flex flex-col justify-between flex-grow">
+                    <div>
+                        <h3 class="font-serif font-bold text-[13px] text-foreground leading-tight group-hover:text-primary transition duration-200 line-clamp-2" title="{{ $book->title }}">
+                            {{ $book->title }}
+                        </h3>
+                        <p class="text-[11px] text-muted-foreground mt-0.5 truncate">{{ $book->author }}</p>
+                    </div>
+
+                    <div class="mt-3.5 pt-2.5 border-t border-border flex items-center justify-between text-[10px] text-muted-foreground font-sans">
+                        <span class="font-semibold uppercase tracking-wider text-[8px]">{{ $book->genre ?: 'General' }}</span>
+                        <span class="font-mono">{{ $book->available_copies }} avl / {{ $book->total_copies }} total</span>
+                    </div>
+                </div>
+            </a>
         @empty
-            <p class="text-muted-foreground">No books found.</p>
+            <div class="col-span-full py-16 text-center text-muted-foreground font-medium text-xs">
+                No books matched your search or filters.
+            </div>
         @endforelse
     </div>
 
-    <div class="mt-8">{{ $books->links() }}</div>
-
-    @if($isStaff)
-        @include('books.partials.book-modal')
+    <!-- Pagination -->
+    @if($books->hasPages())
+        <div class="mt-6">
+            {{ $books->links() }}
+        </div>
     @endif
 </div>
-
-@if($isStaff)
-<script>
-function bookCatalog() {
-    return {
-        open: false,
-        editing: false,
-        processing: false,
-        loading: false,
-        bookId: null,
-        cover: null,
-        coverName: '',
-        banner: { show: false, error: false, text: '' },
-        errors: {},
-        form: {
-            title: '', author: '', genre: '', published_year: '',
-            isbn: '', total_copies: 1, description: '', categories: [],
-        },
-
-        blankForm() {
-            return { title: '', author: '', genre: '', published_year: '', isbn: '', total_copies: 1, description: '', categories: [] };
-        },
-        resetState() {
-            this.processing = false; this.cover = null; this.coverName = '';
-            this.errors = {}; this.banner = { show: false, error: false, text: '' };
-        },
-        fieldError(name) { return this.errors[name] ? this.errors[name][0] : ''; },
-
-        openCreate() {
-            this.resetState();
-            this.editing = false; this.bookId = null;
-            this.form = this.blankForm();
-            this.open = true;
-        },
-        async openEdit(id) {
-            this.resetState();
-            this.editing = true; this.bookId = id;
-            this.form = this.blankForm();
-            this.open = true;
-            this.loading = true;
-            const { ok, data } = await api('/books/' + id);
-            this.loading = false;
-            if (!ok || !data?.data) {
-                this.banner = { show: true, error: true, text: 'Could not load this book.' };
-                return;
-            }
-            const b = data.data;
-            this.form = {
-                title: b.title ?? '', author: b.author ?? '', genre: b.genre ?? '',
-                published_year: b.published_year ?? '', isbn: b.isbn ?? '',
-                total_copies: b.total_copies ?? 0, description: b.description ?? '',
-                categories: (b.categories || []).map(c => c.id),
-            };
-        },
-        close() { this.open = false; },
-
-        setCover(e) {
-            this.cover = e.target.files[0] || null;
-            this.coverName = this.cover ? this.cover.name : '';
-        },
-        buildData(fieldsOnly) {
-            const fd = new FormData();
-            const src = fieldsOnly
-                ? { title: this.form.title, author: this.form.author, total_copies: this.form.total_copies }
-                : this.form;
-            Object.entries(src).forEach(([k, v]) => {
-                if (k === 'categories') { (v || []).forEach(id => fd.append('categories[]', id)); }
-                else if (v !== null && v !== '') { fd.append(k, v); }
-            });
-            if (!fieldsOnly && this.cover) fd.append('cover_image', this.cover);
-            if (this.editing && this.bookId) fd.append('_method', 'PUT');
-            return fd;
-        },
-        async submit(fieldsOnly) {
-            this.processing = true; this.errors = {}; this.banner = { show: false, error: false, text: '' };
-            const url = this.editing && this.bookId ? '/books/' + this.bookId : '/books';
-            const { ok, status, data } = await api(url, { method: 'POST', body: this.buildData(fieldsOnly) });
-            this.processing = false;
-            if (ok) { location.reload(); return; }
-            if (status === 422 && data?.errors) {
-                this.errors = data.errors;
-                this.banner = { show: true, error: true, text: 'Please correct the highlighted fields.' };
-            } else {
-                this.banner = { show: true, error: true, text: data?.message || 'Something went wrong. Please try again.' };
-            }
-        },
-        save() { this.submit(false); },
-        autoFill() {
-            if (!this.form.title || !this.form.author) {
-                this.errors = {
-                    ...(!this.form.title ? { title: ['Title is required.'] } : {}),
-                    ...(!this.form.author ? { author: ['Author is required.'] } : {}),
-                };
-                this.banner = { show: true, error: true, text: 'Enter a title and author first.' };
-                return;
-            }
-            // Save with title + author only so BookCreated queues the AI cataloger (AC-57/AC-74).
-            this.submit(true);
-        },
-    };
-}
-</script>
-@endif
 @endsection

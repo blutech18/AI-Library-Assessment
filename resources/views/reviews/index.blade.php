@@ -29,11 +29,12 @@
                     <td class="px-5 py-4">
                         <div class="flex items-center gap-3">
                             <div class="flex h-12 w-9 shrink-0 items-center justify-center overflow-hidden rounded bg-muted text-muted-foreground border border-border">
-                                @if($rev->book->cover_image)
-                                    <img src="{{ asset('storage/'.$rev->book->cover_image) }}" alt="" class="h-12 w-full object-cover">
-                                @else
-                                    <x-icon name="book" class="h-4 w-4" />
-                                @endif
+                                    @include('partials.book-cover', [
+                                        'cover_image' => $rev->book->cover_image,
+                                        'title' => $rev->book->title,
+                                        'genre' => $rev->book->genre,
+                                        'imgClass' => 'h-12 w-full object-cover'
+                                    ])
                             </div>
                             <div>
                                 <a href="{{ route('books.show', $rev->book) }}" class="font-bold text-foreground hover:text-primary hover:underline transition">{{ $rev->book->title }}</a>

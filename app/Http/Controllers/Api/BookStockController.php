@@ -60,6 +60,14 @@ class BookStockController extends Controller
             return $stock;
         });
 
+        $stock->load('book');
+        $request->user()->notify(new \App\Notifications\GenericNotification(
+            "Received " . $stock->quantity . " copies of '" . ($stock->book->title ?? 'Book') . "'",
+            $stock->book->title ?? null,
+            url('/stock'),
+            'stock_received',
+        ));
+
         return new BookStockResource($stock);
     }
 }

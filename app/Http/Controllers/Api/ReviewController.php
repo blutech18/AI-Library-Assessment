@@ -43,6 +43,14 @@ class ReviewController extends Controller
             'comment' => $request->comment,
         ]);
 
+        $book = \App\Models\Book::find($request->book_id);
+        $member->user->notify(new \App\Notifications\GenericNotification(
+            "Reviewed '" . ($book->title ?? 'Book') . "' — " . $request->rating . " stars",
+            $book->title ?? null,
+            url('/reviews'),
+            'review_submitted',
+        ));
+
         return (new ReviewResource($review->load('member.user')))
             ->response()
             ->setStatusCode(201);
