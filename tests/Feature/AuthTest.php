@@ -46,4 +46,111 @@ class AuthTest extends TestCase
     {
         $this->getJson('/api/v1/me')->assertUnauthorized();
     }
+
+    // AC-03
+    public function test_user_can_logout_and_revoke_token(): void
+    {
+        $user = User::factory()->create();
+        $token = $user->createToken('api')->plainTextToken;
+
+        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson('/api/v1/logout');
+
+        $response->assertOk();
+        $this->assertCount(0, $user->fresh()->tokens);
+    }
+
+    // AC-05
+    public function test_passwords_are_hashed_using_bcrypt(): void
+    {
+        $user = User::factory()->create(['password' => 'secret123']);
+
+        $this->assertNotEquals('secret123', $user->password);
+        $this->assertStringStartsWith('$2y$', $user->password);
+    }
+
+    // AC-06
+    public function test_three_roles_exist_on_users_table(): void
+    {
+        $columns = \Illuminate\Support\Facades\Schema::getColumns('users');
+        $roleColumn = collect($columns)->firstWhere('name', 'role');
+
+        $this->assertNotNull($roleColumn, 'Role column should exist on users table.');
+
+        $admin = User::factory()->admin()->create();
+        $librarian = User::factory()->librarian()->create();
+        $member = User::factory()->member()->create();
+
+        $this->assertEquals('admin', $admin->role);
+        $this->assertEquals('librarian', $librarian->role);
+        $this->assertEquals('member', $member->role);
+    }
+
+    // AC-07
+    public function test_admin_redirects_to_admin_dashboard_after_login(): void
+    {
+        $admin = User::factory()->admin()->create(['email' => 'admin@example.com', 'password' => 'password123']);
+
+        // Test API login redirect field
+        $apiResponse = $this->postJson('/api/v1/login', [
+            'email' => 'admin@example.com',
+            'password' => 'password123',
+        ]);
+        $apiResponse->assertOk()->assertJsonPath('redirect', 'admin.dashboard');
+
+        // Test Web login redirect destination
+        $webResponse = $this->post('/login', [
+            'email' => 'admin@example.com',
+            'password' => 'password123',
+        ]);
+        $webResponse->assertRedirect(route('admin.dashboard'));
+    }
+
+    // AC-07
+    public function test_librarian_redirects_to_librarian_dashboard_after_login(): void
+    {
+        $librarian = User::factory()->librarian()->create(['email' => 'librarian@example.com', 'password' => 'password123']);
+
+        // Test API login redirect field
+        $apiResponse = $this->postJson('/api/v1/login', [
+            'email' => 'librarian@example.com',
+            'password' => 'password123',
+        ]);
+        $apiResponse->assertOk()->assertJsonPath('redirect', 'librarian.dashboard');
+
+        // Test Web login redirect destination
+        $webResponse = $this->post('/login', [
+            'email' => 'librarian@example.com',
+            'password' => 'password123',
+        ]);
+        $webResponse->assertRedirect(route('librarian.dashboard'));
+    }
+
+    // AC-07
+    public function test_member_redirects_to_member_dashboard_after_login(): void
+    {
+        $member = User::factory()->member()->create(['email' => 'member@example.com', 'password' => 'password123']);
+
+        // Test API login redirect field
+        $apiResponse = $this->postJson('/api/v1/login', [
+            'email' => 'member@example.com',
+            'password' => 'password123',
+        ]);
+        $apiResponse->assertOk()->assertJsonPath('redirect', 'member.dashboard');
+
+        // Test Web login redirect destination
+        $webResponse = $this->post('/login', [
+            'email' => 'member@example.com',
+            'password' => 'password123',
+        ]);
+        $webResponse->assertRedirect(route('member.dashboard'));
+    }
+
+    public function test_pages_have_correct_title_format(): void
+    {
+        $response = $this->get('/login');
+        $response->assertOk();
+        $response->assertSee('<title>AdaptiveLibrary | Sign in</title>', false);
+    }
 }
+

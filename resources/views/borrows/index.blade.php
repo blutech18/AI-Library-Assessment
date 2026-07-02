@@ -28,10 +28,6 @@
                 <p class="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Returned</p>
                 <p class="text-lg font-bold text-slate-700 dark:text-slate-300 mt-0.5">{{ $counts['returned'] }}</p>
             </div>
-            <button @click="document.getElementById('member-select')?.focus()"
-                    class="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary/90">
-                <x-icon name="plus" class="h-4 w-4" /> New Transaction
-            </button>
         </div>
     </div>
 

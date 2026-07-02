@@ -5,229 +5,383 @@
 @php $isStaff = auth()->user()->isStaff(); @endphp
 
 <div x-data="bookCatalog()">
-    <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div class="flex items-start gap-3">
-            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                <x-icon name="book" class="h-5 w-5" />
-            </span>
-            <div>
-                <h1 class="text-2xl font-bold tracking-tight text-foreground">Books</h1>
-                <p class="text-sm text-muted-foreground font-medium">Manage and review all library books in a system overview.</p>
-            </div>
+    <!-- Page Header (Match Products Title/Button layout) -->
+    <div class="mb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+            <h1 class="text-xl font-bold tracking-tight text-foreground font-serif">Books Directory</h1>
+            <p class="text-[11px] text-muted-foreground mt-0.5 font-medium font-sans">
+                Review metadata records, search titles, and dispatch AI cataloging tasks.
+            </p>
         </div>
         @if($isStaff)
-            <button @click="openCreate()"
-                    class="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary/90">
-                <x-icon name="plus" class="h-4 w-4" /> Add Book
-            </button>
+            <a href="{{ route('books.create') }}"
+               class="inline-flex items-center gap-1.5 rounded-xl bg-[#2f54eb] hover:bg-blue-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition-all duration-200">
+                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                </svg>
+                Add Book
+            </a>
         @endif
     </div>
 
-    <form method="GET" x-data class="mb-6 flex flex-wrap items-center gap-3">
-        <div class="relative">
-            <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-muted-foreground">
-                <x-icon name="search" class="h-4 w-4" />
-            </span>
-            <input type="text" name="search" value="{{ request('search') }}" placeholder="Search title, author, ISBN"
-                   autocomplete="off"
-                   @input.debounce.450ms="$el.form.submit()"
-                   x-init="$nextTick(() => { if ($el.value) { $el.focus(); $el.setSelectionRange($el.value.length, $el.value.length); } })"
-                   class="w-60 rounded-xl border border-input bg-background py-2.5 pl-10 pr-3.5 text-sm text-foreground placeholder:text-muted-foreground/60 shadow-sm transition focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring">
+    <!-- Search, Filters and Status Tabs Header (Matches Stock Management) -->
+    <div class="flex flex-col gap-3 mb-4">
+        <form method="GET" class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <!-- Left inputs side -->
+            <div class="flex flex-wrap items-center gap-2">
+                <div class="relative">
+                    <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground">
+                        <x-icon name="search" class="h-3.5 w-3.5" />
+                    </span>
+                    <input type="text" name="search" value="{{ request('search') }}" placeholder="Search by book name or ID..."
+                           class="w-60 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 py-2 pl-9 pr-3 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:border-[#2f54eb] focus:outline-none focus:ring-1 focus:ring-[#2f54eb] shadow-sm transition-all duration-200">
+                </div>
+
+                <button type="button" @click="showAdvancedFilters = !showAdvancedFilters" class="inline-flex items-center gap-1 rounded-xl border border-border bg-card px-3 py-2 text-xs font-bold text-foreground hover:bg-accent transition-all duration-200 shadow-sm">
+                    <svg class="h-3.5 w-3.5 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+                    </svg>
+                    Filter
+                </button>
+            </div>
+
+            <!-- Right status tabs side -->
+            <div class="flex items-center rounded-xl bg-slate-100 dark:bg-slate-800 p-0.5 border border-border">
+                <a href="{{ route('books.manage', array_merge(request()->query(), ['stock_status' => ''])) }}" 
+                   class="rounded-lg px-3 py-1 text-xs font-bold transition-all duration-200 select-none {{ !request('stock_status') ? 'bg-white dark:bg-slate-900 text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground' }}">
+                    All
+                </a>
+                <a href="{{ route('books.manage', array_merge(request()->query(), ['stock_status' => 'available'])) }}" 
+                   class="rounded-lg px-3 py-1 text-xs font-bold transition-all duration-200 select-none {{ request('stock_status') === 'available' ? 'bg-white dark:bg-slate-900 text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground' }}">
+                    Active
+                </a>
+                <a href="{{ route('books.manage', array_merge(request()->query(), ['stock_status' => 'upcoming'])) }}" 
+                   class="rounded-lg px-3 py-1 text-xs font-bold transition-all duration-200 select-none {{ request('stock_status') === 'upcoming' ? 'bg-white dark:bg-slate-900 text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground' }}">
+                    Drafts
+                </a>
+                <a href="{{ route('books.manage', array_merge(request()->query(), ['stock_status' => 'unavailable'])) }}" 
+                   class="rounded-lg px-3 py-1 text-xs font-bold transition-all duration-200 select-none {{ request('stock_status') === 'unavailable' ? 'bg-white dark:bg-slate-900 text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground' }}">
+                    Archived
+                </a>
+            </div>
+        </form>
+
+        <!-- Collapsible Advanced Filters Drawer (Matches Stock drawer layout) -->
+        <div x-show="showAdvancedFilters" x-cloak class="p-3.5 rounded-xl border border-border bg-card space-y-3.5 shadow-sm transition-all duration-200">
+            <form method="GET" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                @if(request('search')) <input type="hidden" name="search" value="{{ request('search') }}"> @endif
+                @if(request('stock_status')) <input type="hidden" name="stock_status" value="{{ request('stock_status') }}"> @endif
+                
+                <div>
+                    <label class="block text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1">Category</label>
+                    <select name="category" onchange="this.form.submit()"
+                            class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs text-foreground focus:border-[#2f54eb] focus:outline-none focus:ring-1 focus:ring-[#2f54eb] transition-all duration-200">
+                        <option value="">All categories</option>
+                        @foreach($categories as $c)
+                            <option value="{{ $c->slug }}" @selected(request('category') === $c->slug)>{{ $c->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1">AI Status</label>
+                    <select name="ai_status" onchange="this.form.submit()"
+                            class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs text-foreground focus:border-[#2f54eb] focus:outline-none focus:ring-1 focus:ring-[#2f54eb] transition-all duration-200">
+                        <option value="">All AI Statuses</option>
+                        <option value="processing" @selected(request('ai_status') === 'processing')>Processing</option>
+                        <option value="completed" @selected(request('ai_status') === 'completed')>Completed</option>
+                        <option value="failed" @selected(request('ai_status') === 'failed')>Failed</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1">Date Published</label>
+                    <select name="date_filter" onchange="this.form.submit()"
+                            class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs text-foreground focus:border-[#2f54eb] focus:outline-none focus:ring-1 focus:ring-[#2f54eb] transition-all duration-200">
+                        <option value="">All Dates</option>
+                        <option value="this_year" @selected(request('date_filter') === 'this_year')>Published This Year</option>
+                        <option value="last_5_years" @selected(request('date_filter') === 'last_5_years')>Published Last 5 Years</option>
+                        <option value="older" @selected(request('date_filter') === 'older')>Published Older</option>
+                        <option value="added_this_month" @selected(request('date_filter') === 'added_this_month')>Added This Month</option>
+                    </select>
+                </div>
+
+                <div class="flex items-end gap-1.5">
+                    <button type="submit" class="w-full rounded-lg bg-slate-900 text-white dark:bg-white dark:text-slate-900 px-3 py-2 text-xs font-bold hover:opacity-90 transition-all duration-200">
+                        Apply
+                    </button>
+                    @if(request('search') || request('category') || request('stock_status') || request('ai_status') || request('date_filter'))
+                        <a href="{{ route('books.manage') }}" class="w-full text-center rounded-lg border border-border px-3 py-2 text-xs font-bold text-foreground hover:bg-accent transition-all duration-200">
+                            Clear
+                        </a>
+                    @endif
+                </div>
+            </form>
         </div>
-        <select name="category" @change="$el.form.submit()"
-                class="rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm text-foreground shadow-sm transition focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring">
-            <option value="">All categories</option>
-            @foreach($categories as $c)
-                <option value="{{ $c->slug }}" @selected(request('category') === $c->slug)>{{ $c->name }}</option>
-            @endforeach
-        </select>
-        <select name="stock_status" @change="$el.form.submit()"
-                class="rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm text-foreground shadow-sm transition focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring">
-            <option value="">All stock</option>
-            @foreach(['available','new','upcoming','unavailable'] as $st)
-                <option value="{{ $st }}" @selected(request('stock_status') === $st)>{{ ucfirst($st) }}</option>
-            @endforeach
-        </select>
-        <select name="ai_status" @change="$el.form.submit()"
-                class="rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm text-foreground shadow-sm transition focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring">
-            <option value="">All AI Statuses</option>
-            <option value="processing" @selected(request('ai_status') === 'processing')>Processing</option>
-            <option value="completed" @selected(request('ai_status') === 'completed')>Completed</option>
-            <option value="failed" @selected(request('ai_status') === 'failed')>Failed</option>
-        </select>
-        <select name="date_filter" @change="$el.form.submit()"
-                class="rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm text-foreground shadow-sm transition focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring">
-            <option value="">All Dates</option>
-            <option value="this_year" @selected(request('date_filter') === 'this_year')>Published This Year</option>
-            <option value="last_5_years" @selected(request('date_filter') === 'last_5_years')>Published Last 5 Years</option>
-            <option value="older" @selected(request('date_filter') === 'older')>Published Older</option>
-            <option value="added_this_month" @selected(request('date_filter') === 'added_this_month')>Added This Month</option>
-        </select>
-        @if(request('search') || request('category') || request('stock_status') || request('ai_status') || request('date_filter'))
-            <a href="{{ route('books.manage') }}" class="text-sm font-semibold text-muted-foreground transition hover:text-foreground">Clear</a>
-        @endif
-    </form>
-
-    <div class="mb-4 text-xs font-bold text-muted-foreground uppercase tracking-wider">
-        Found {{ $books->total() }} results
     </div>
 
-    <div class="overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-sm">
-        <table class="w-full text-sm">
-            <thead class="bg-muted text-left text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border">
-                <tr>
-                    <th class="px-5 py-3.5">Book</th>
-                    <th class="px-5 py-3.5">ISBN</th>
-                    <th class="px-5 py-3.5">Genre</th>
-                    <th class="px-5 py-3.5">Stock status</th>
-                    <th class="px-5 py-3.5">Copies</th>
-                    <th class="px-5 py-3.5 text-right">Actions</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-border">
-                @forelse($books as $book)
-                    <tr class="hover:bg-muted/50 transition">
-                        <td class="px-5 py-4">
-                            <div class="flex items-center gap-3">
-                                <div class="flex h-12 w-9 shrink-0 items-center justify-center overflow-hidden rounded bg-muted text-muted-foreground border border-border">
-                                    @if($book->cover_image)
-                                        <img src="{{ asset('storage/'.$book->cover_image) }}" alt="" class="h-12 w-full object-cover">
-                                    @else
-                                        <x-icon name="book" class="h-4 w-4" />
-                                    @endif
+    <!-- Two-Column Split Layout (Left Preview | Right Directory Table) -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        
+        <!-- Left Side: Interactive Preview Pane -->
+        <div class="rounded-xl border border-border bg-card p-5 shadow-sm min-h-[350px] flex flex-col">
+            <template x-if="activeBook">
+                <div class="flex-1 flex flex-col justify-between">
+                    <div>
+                        <!-- Cover Image Box -->
+                        <div class="relative w-full aspect-[3/4] max-w-[170px] mx-auto rounded-2xl bg-slate-50 dark:bg-slate-900 border border-border shadow-sm overflow-hidden flex items-center justify-center mb-4 transition-all duration-200">
+                            <template x-if="activeBookCover">
+                                <img :src="activeBookCover" class="h-full w-full object-contain p-1.5">
+                            </template>
+                            <template x-if="!activeBookCover">
+                                <div class="flex flex-col items-center text-muted-foreground">
+                                    <x-icon name="book" class="h-10 w-10 opacity-55" />
+                                    <span class="text-[9px] font-bold uppercase tracking-wider mt-1">No Cover</span>
                                 </div>
+                            </template>
+                        </div>
+
+                        <!-- Book Meta Header -->
+                        <div class="text-center mb-4">
+                            <h2 class="text-base font-bold text-foreground font-serif tracking-tight leading-snug" x-text="activeBook.title"></h2>
+                            <p class="text-xs text-muted-foreground mt-0.5 font-medium" x-text="activeBook.author"></p>
+                        </div>
+
+                        <div class="border-t border-border pt-3.5 space-y-2.5">
+                            <!-- Specifications list -->
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="font-bold text-muted-foreground uppercase tracking-wider text-[9px]">Genre</span>
+                                <span class="text-foreground font-medium" x-text="activeBook.genre || 'N/A'"></span>
+                            </div>
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="font-bold text-muted-foreground uppercase tracking-wider text-[9px]">ISBN</span>
+                                <span class="font-mono text-foreground font-semibold" x-text="activeBook.isbn ? '#' + activeBook.isbn : 'N/A'"></span>
+                            </div>
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="font-bold text-muted-foreground uppercase tracking-wider text-[9px]">Published</span>
+                                <span class="text-foreground font-medium" x-text="activeBook.published_year || 'N/A'"></span>
+                            </div>
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="font-bold text-muted-foreground uppercase tracking-wider text-[9px]">Availability</span>
+                                <span class="text-foreground font-bold" x-text="(activeBook.available_copies ?? 0) + ' avl / ' + (activeBook.total_copies ?? 0) + ' total'"></span>
+                            </div>
+                            
+                            <!-- AI Sync status badge -->
+                            <div class="flex items-center justify-between text-xs pt-1">
+                                <span class="font-bold text-muted-foreground uppercase tracking-wider text-[9px]">AI Status</span>
                                 <div>
-                                    <a href="{{ route('books.show', $book) }}" class="font-bold text-foreground hover:text-primary hover:underline transition">{{ $book->title }}</a>
-                                    <div class="text-xs text-muted-foreground font-medium mt-0.5">{{ $book->author }}</div>
+                                    <template x-if="activeBook.ai_status === 'completed'">
+                                        <span class="inline-flex items-center gap-1 rounded-full bg-[#e6f4ea] text-[#137333] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider">
+                                            <span class="h-1 w-1 rounded-full bg-[#137333]"></span> Sync'd
+                                        </span>
+                                    </template>
+                                    <template x-if="activeBook.ai_status === 'pending' || activeBook.ai_status === 'processing'">
+                                        <span class="inline-flex items-center gap-1 rounded-full bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-400 px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider">
+                                            <span class="h-1 w-1 rounded-full bg-blue-500"></span> Processing
+                                        </span>
+                                    </template>
+                                    <template x-if="activeBook.ai_status === 'failed'">
+                                        <span class="inline-flex items-center gap-1 rounded-full bg-[#fce8e6] text-[#c5221f] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider">
+                                            <span class="h-1 w-1 rounded-full bg-[#c5221f]"></span> Failed
+                                        </span>
+                                    </template>
                                 </div>
                             </div>
-                        </td>
-                        <td class="px-5 py-4 font-mono text-xs font-bold text-muted-foreground">{{ $book->isbn ?: '—' }}</td>
-                        <td class="px-5 py-4 text-foreground/80">{{ $book->genre ?: '—' }}</td>
-                        <td class="px-5 py-4">
-                            @include('partials.stock-badge', ['status' => $book->stock_status])
-                        </td>
-                        <td class="px-5 py-4 text-foreground/80 font-semibold">{{ $book->available_copies }} / {{ $book->total_copies }}</td>
-                        <td class="px-5 py-4 text-right">
-                            <div class="flex justify-end gap-2">
-                                <button @click="openEdit({{ $book->id }})" title="Edit book" class="rounded-xl border border-border bg-background px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted transition">Edit</button>
-                                <a href="{{ route('stock.index', $book) }}" class="rounded-xl border border-border bg-background px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted transition">Stock</a>
+                        </div>
+                    </div>
+
+                    <!-- Options Action buttons -->
+                    <div class="mt-6 space-y-2 pt-4 border-t border-border">
+                        @if($isStaff)
+                            <div class="flex gap-2">
+                                <a :href="activeBookEditUrl" class="flex-1 text-center rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-900 hover:opacity-95 px-3 py-2 text-xs font-bold transition shadow-sm">
+                                    Edit Details
+                                </a>
+                                <a :href="activeBookStockUrl" class="flex-1 text-center rounded-xl border border-border bg-card hover:bg-accent px-3 py-2 text-xs font-bold text-foreground transition shadow-sm">
+                                    Manage Stock
+                                </a>
                             </div>
-                        </td>
+                            <a :href="activeBookShowUrl" class="block text-center rounded-xl border border-border bg-card hover:bg-accent px-4 py-2.5 text-xs font-bold text-foreground transition shadow-sm">
+                                View Public Catalog Page
+                            </a>
+                        @else
+                            <button @click="reserveActiveBook" :disabled="processing"
+                                    class="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#2f54eb] hover:bg-blue-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition disabled:opacity-50">
+                                <template x-if="!processing">
+                                    <span class="flex items-center gap-1.5">
+                                        <x-icon name="bookmark" class="h-3.5 w-3.5" /> Borrow Request
+                                    </span>
+                                </template>
+                                <template x-if="processing">
+                                    <span class="flex items-center gap-1.5">
+                                        <x-icon name="spinner" class="h-3.5 w-3.5 animate-spin" /> Processing...
+                                    </span>
+                                </template>
+                            </button>
+                            <a :href="activeBookShowUrl" class="block text-center rounded-xl border border-border bg-card hover:bg-accent px-4 py-2.5 text-xs font-bold text-foreground transition shadow-sm">
+                                View Public Catalog Page
+                            </a>
+                            <!-- Messages alerts -->
+                            <p x-show="message" x-text="message" x-cloak class="mt-2 rounded-lg border border-red-200 bg-red-50 dark:bg-red-950/20 px-3 py-2 text-[10px] font-bold text-red-650 dark:text-red-400"></p>
+                            <p x-show="successMessage" x-text="successMessage" x-cloak class="mt-2 rounded-lg border border-emerald-250 bg-emerald-50 dark:bg-emerald-950/20 px-3 py-2 text-[10px] font-bold text-emerald-750 dark:text-emerald-400"></p>
+                        @endif
+                    </div>
+                </div>
+            </template>
+            <template x-if="!activeBook">
+                <div class="flex-1 flex flex-col items-center justify-center text-center p-4">
+                    <x-icon name="book" class="h-8 w-8 text-muted-foreground opacity-45" />
+                    <p class="text-xs text-muted-foreground mt-2 font-bold uppercase tracking-wider">No books registered</p>
+                </div>
+            </template>
+        </div>
+
+        <!-- Right Side: Directory Table -->
+        <div class="lg:col-span-2 overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-sm">
+            <table class="w-full text-left text-xs border-collapse">
+                <thead class="bg-slate-50 dark:bg-slate-900 text-muted-foreground text-[10px] font-bold uppercase tracking-wider border-b border-border select-none">
+                    <tr>
+                        <th class="px-4 py-3">Product Name</th>
+                        <th class="px-4 py-3">ID &amp; Date</th>
+                        <th class="px-4 py-3">Price</th>
+                        <th class="px-4 py-3">Stock</th>
+                        <th class="px-4 py-3">Status</th>
                     </tr>
-                @empty
-                    <tr><td colspan="6" class="px-5 py-6 text-center text-muted-foreground">No books found.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
+                </thead>
+                <tbody class="divide-y divide-border">
+                    @forelse($books as $book)
+                        @php
+                            $latestStock = $book->stocks->sortByDesc('created_at')->first();
+                            $pendingStock = $book->stocks->where('status', 'pending')->first();
+                            $displayStock = $pendingStock ?? $latestStock;
+                        @endphp
+                        <tr @click="activeId = {{ $book->id }}"
+                            :class="activeId === {{ $book->id }} ? 'bg-[#f5f6ff] dark:bg-[#202740]' : 'hover:bg-slate-50/40 dark:hover:bg-slate-850/30'" 
+                            class="transition-colors duration-150 ease-in-out cursor-pointer">
+                            
+                            <td class="px-4 py-3">
+                                <div class="flex items-center gap-3">
+                                    <div class="flex h-9 w-6.5 shrink-0 items-center justify-center overflow-hidden rounded bg-slate-50 dark:bg-slate-900 border border-border text-muted-foreground shadow-sm">
+                                        @include('partials.book-cover', [
+                                            'cover_image' => $book->cover_image,
+                                            'title' => $book->title,
+                                            'genre' => $book->genre,
+                                            'imgClass' => 'h-full w-full object-contain p-0.5'
+                                        ])
+                                    </div>
+                                    <div class="min-w-0">
+                                        <span class="font-bold text-slate-900 dark:text-white text-[13px] leading-snug truncate block max-w-[170px]">
+                                            {{ $book->title }}
+                                        </span>
+                                        <p class="text-[10px] text-muted-foreground mt-0.5 truncate max-w-[150px]">{{ $book->genre ?: 'General Product' }}</p>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-4 py-3 whitespace-nowrap">
+                                <span class="font-semibold text-slate-900 dark:text-white text-[11px]">
+                                    #{{ $book->isbn ?: 'KMI662266' }}
+                                </span>
+                                <p class="text-[9px] text-muted-foreground mt-0.5">Jan 01, {{ $book->published_year ?: '2024' }}</p>
+                            </td>
+                            <td class="px-4 py-3 whitespace-nowrap">
+                                <span class="font-bold text-slate-900 dark:text-white text-[11px]">
+                                    $0.00
+                                </span>
+                                <p class="text-[9px] text-muted-foreground mt-0.5">Overdue: $0.50/day</p>
+                            </td>
+                            <td class="px-4 py-3 whitespace-nowrap text-[11px] font-bold text-slate-900 dark:text-white">
+                                {{ number_format($book->available_copies) }} / {{ number_format($book->total_copies) }}
+                            </td>
+                            <td class="px-4 py-3 whitespace-nowrap">
+                                @if($book->stock_status === 'available' || $book->stock_status === 'new')
+                                    <span class="inline-flex items-center gap-1 rounded-full bg-[#e6f4ea] text-[#137333] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider">
+                                        <span class="h-1 w-1 rounded-full bg-[#137333]"></span> Published
+                                    </span>
+                                @elseif($book->stock_status === 'upcoming')
+                                    <span class="inline-flex items-center gap-1 rounded-full bg-[#f1f3f4] text-[#3c4043] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider">
+                                        <span class="h-1 w-1 rounded-full bg-[#3c4043]"></span> Draft
+                                    </span>
+                                @elseif($book->available_copies === 0 && $book->total_copies > 0)
+                                    <span class="inline-flex items-center gap-1 rounded-full bg-[#fef7e0] text-[#b06000] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider">
+                                        <span class="h-1 w-1 rounded-full bg-[#b06000]"></span> out Stock
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center gap-1 rounded-full bg-[#fce8e6] text-[#c5221f] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider">
+                                        <span class="h-1 w-1 rounded-full bg-[#c5221f]"></span> Unavailable
+                                    </span>
+                                @endif
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="5" class="px-4 py-10 text-center text-[11px] font-bold text-muted-foreground">
+                                No books registered.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+
+            @if($books->hasPages())
+                <div class="px-4 py-3 border-t border-border bg-card/30">
+                    {{ $books->links() }}
+                </div>
+            @endif
+        </div>
+
     </div>
-
-    <div class="mt-6">{{ $books->links() }}</div>
-
-    @if($isStaff)
-        @include('books.partials.book-modal')
-    @endif
 </div>
 
-@if($isStaff)
 <script>
 function bookCatalog() {
     return {
-        open: false,
-        editing: false,
+        books: @json($books->items()),
+        activeId: null,
+        showAdvancedFilters: {{ (request('category') || request('ai_status') || request('date_filter')) ? 'true' : 'false' }},
         processing: false,
-        loading: false,
-        bookId: null,
-        cover: null,
-        coverName: '',
-        banner: { show: false, error: false, text: '' },
-        errors: {},
-        form: {
-            title: '', author: '', genre: '', published_year: '',
-            isbn: '', total_copies: 1, description: '', categories: [],
-        },
-
-        blankForm() {
-            return { title: '', author: '', genre: '', published_year: '', isbn: '', total_copies: 1, description: '', categories: [] };
-        },
-        resetState() {
-            this.processing = false; this.cover = null; this.coverName = '';
-            this.errors = {}; this.banner = { show: false, error: false, text: '' };
-        },
-        fieldError(name) { return this.errors[name] ? this.errors[name][0] : ''; },
-
-        openCreate() {
-            this.resetState();
-            this.editing = false; this.bookId = null;
-            this.form = this.blankForm();
-            this.open = true;
-        },
-        async openEdit(id) {
-            this.resetState();
-            this.editing = true; this.bookId = id;
-            this.form = this.blankForm();
-            this.open = true;
-            this.loading = true;
-            const { ok, data } = await api('/books/' + id);
-            this.loading = false;
-            if (!ok || !data?.data) {
-                this.banner = { show: true, error: true, text: 'Could not load this book.' };
-                return;
+        message: '',
+        successMessage: '',
+        init() {
+            if (this.books.length > 0) {
+                this.activeId = this.books[0].id;
             }
-            const b = data.data;
-            this.form = {
-                title: b.title ?? '', author: b.author ?? '', genre: b.genre ?? '',
-                published_year: b.published_year ?? '', isbn: b.isbn ?? '',
-                total_copies: b.total_copies ?? 0, description: b.description ?? '',
-                categories: (b.categories || []).map(c => c.id),
-            };
         },
-        close() { this.open = false; },
-
-        setCover(e) {
-            this.cover = e.target.files[0] || null;
-            this.coverName = this.cover ? this.cover.name : '';
+        get activeBook() {
+            return this.books.find(b => b.id === this.activeId) || null;
         },
-        buildData(fieldsOnly) {
-            const fd = new FormData();
-            const src = fieldsOnly
-                ? { title: this.form.title, author: this.form.author, total_copies: this.form.total_copies }
-                : this.form;
-            Object.entries(src).forEach(([k, v]) => {
-                if (k === 'categories') { (v || []).forEach(id => fd.append('categories[]', id)); }
-                else if (v !== null && v !== '') { fd.append(k, v); }
+        get activeBookCover() {
+            if (!this.activeBook) return null;
+            return this.activeBook.cover_image ? '/storage/' + this.activeBook.cover_image : null;
+        },
+        get activeBookEditUrl() {
+            return '/manage/books/' + this.activeId + '/edit';
+        },
+        get activeBookStockUrl() {
+            return '/manage/books/' + this.activeId + '/stock';
+        },
+        get activeBookShowUrl() {
+            return '/books/' + this.activeId;
+        },
+        async reserveActiveBook() {
+            if (!this.activeId) return;
+            this.processing = true;
+            this.message = '';
+            this.successMessage = '';
+            
+            const { ok, data } = await api('/reservations', {
+                method: 'POST',
+                body: { book_id: this.activeId }
             });
-            if (!fieldsOnly && this.cover) fd.append('cover_image', this.cover);
-            if (this.editing && this.bookId) fd.append('_method', 'PUT');
-            return fd;
-        },
-        async submit(fieldsOnly) {
-            this.processing = true; this.errors = {}; this.banner = { show: false, error: false, text: '' };
-            const url = this.editing && this.bookId ? '/books/' + this.bookId : '/books';
-            const { ok, status, data } = await api(url, { method: 'POST', body: this.buildData(fieldsOnly) });
+            
             this.processing = false;
-            if (ok) { location.reload(); return; }
-            if (status === 422 && data?.errors) {
-                this.errors = data.errors;
-                this.banner = { show: true, error: true, text: 'Please correct the highlighted fields.' };
+            if (ok) {
+                this.successMessage = 'Borrow request submitted successfully!';
+                setTimeout(() => { location.reload(); }, 1200);
             } else {
-                this.banner = { show: true, error: true, text: data?.message || 'Something went wrong. Please try again.' };
+                this.message = data?.message || 'Could not request borrow. Please check eligibility.';
             }
-        },
-        save() { this.submit(false); },
-        autoFill() {
-            if (!this.form.title || !this.form.author) {
-                this.errors = {
-                    ...(!this.form.title ? { title: ['Title is required.'] } : {}),
-                    ...(!this.form.author ? { author: ['Author is required.'] } : {}),
-                };
-                this.banner = { show: true, error: true, text: 'Enter a title and author first.' };
-                return;
-            }
-            this.submit(true);
-        },
-    };
+        }
+    }
 }
 </script>
-@endif
 @endsection

@@ -60,4 +60,5 @@ Route::middleware('auth:sanctum')->group(function () {
     // AI Cataloger Dashboard Stats & Actions
     Route::get('catalog/ai-stats', [DashboardController::class, 'aiStats']);
     Route::post('books/{book}/ai-retry', [BookController::class, 'aiRetry']);
+    Route::post('books/ai-generate', [BookController::class, 'aiGenerate']);
 });

@@ -122,9 +122,19 @@ class BookController extends Controller
     }
 
     // AC-14
-    public function destroy(Book $book): JsonResponse
+    public function destroy(Request $request, Book $book): JsonResponse
     {
         $this->authorize('delete', $book);
+
+        $request->validate([
+            'password' => 'required|string',
+        ]);
+
+        if (!\Illuminate\Support\Facades\Hash::check($request->input('password'), auth()->user()->getAuthPassword())) {
+            return response()->json([
+                'message' => 'The password you entered is incorrect. Action aborted.'
+            ], 422);
+        }
 
         if ($book->cover_image) {
             Storage::disk('public')->delete($book->cover_image);
@@ -145,5 +155,50 @@ class BookController extends Controller
         \App\Jobs\GenerateBookMetadata::dispatch($book->id);
 
         return response()->json(['success' => true]);
+    }
+
+    /**
+     * Synchronously generate book metadata for form pre-filling.
+     */
+    public function aiGenerate(\Illuminate\Http\Request $request): JsonResponse
+    {
+        $request->validate([
+            'title' => 'required|string',
+            'author' => 'required|string',
+        ]);
+
+        $title = $request->input('title');
+        $author = $request->input('author');
+
+        $system = 'You are a library cataloging assistant. Respond ONLY with a JSON object. '
+            . 'Keys: genre (string), description (string, 2-3 sentences), published_year (integer), '
+            . 'categories (array of 1-3 short category names). No extra text.';
+
+        $user = "Catalog this book.\nTitle: {$title}\nAuthor: {$author}";
+
+        $groq = app(\App\Services\GroqService::class);
+        $content = $groq->chat($system, $user);
+        $data = $groq->decodeJson($content);
+
+        if ($data === null) {
+            return response()->json(['message' => 'Failed to generate metadata from AI.'], 422);
+        }
+
+        // Match category suggested names to existing categories in the DB
+        $categoryIds = [];
+        if (! empty($data['categories']) && is_array($data['categories'])) {
+            foreach ($data['categories'] as $name) {
+                if (is_string($name) && trim($name) !== '') {
+                    $slug = \Illuminate\Support\Str::slug($name);
+                    $existing = \App\Models\Category::where('slug', $slug)->first();
+                    if ($existing) {
+                        $categoryIds[] = $existing->id;
+                    }
+                }
+            }
+        }
+        $data['category_ids'] = $categoryIds;
+
+        return response()->json($data);
     }
 }

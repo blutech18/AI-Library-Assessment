@@ -43,6 +43,13 @@ class BorrowService
             $book->decrement('available_copies');
             $book->refresh()->refreshStockStatus();
 
+            $member->user->notify(new \App\Notifications\GenericNotification(
+                "Borrowed '" . $book->title . "'",
+                $book->title,
+                url('/catalog'),
+                'borrow_issued',
+            ));
+
             return $borrow;
         });
     }
@@ -73,6 +80,13 @@ class BorrowService
             $book->refresh()->refreshStockStatus();
 
             $borrow->member->recalculateFineTotal();
+
+            $borrow->member->user->notify(new \App\Notifications\GenericNotification(
+                "Returned '" . $borrow->book->title . "'",
+                $borrow->book->title,
+                url('/catalog'),
+                'borrow_returned',
+            ));
 
             // Notify the first pending reservation (AC-49).
             event(new BookReturned($borrow->fresh('book')));

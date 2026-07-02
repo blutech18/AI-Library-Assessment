@@ -18,9 +18,13 @@ class ReservationController extends Controller
         $member = $request->user()->member;
         $book = Book::findOrFail($request->book_id);
 
-        // AC-48: only reservable when no copies are available.
-        if ($book->available_copies > 0) {
-            throw new BusinessRuleException('This book is available to borrow and cannot be reserved.');
+        // Only block if they already have an active/overdue borrow of this book
+        $hasBorrowed = \App\Models\Borrow::where('member_id', $member->id)
+            ->where('book_id', $book->id)
+            ->whereIn('status', [\App\Models\Borrow::STATUS_ACTIVE, \App\Models\Borrow::STATUS_OVERDUE])
+            ->exists();
+        if ($hasBorrowed) {
+            throw new BusinessRuleException('You already have an active borrow of this book.');
         }
 
         // AC-52: no duplicate pending reservation for the same book.
@@ -40,6 +44,25 @@ class ReservationController extends Controller
             'reserved_at' => now(),
         ]);
 
+        // Notify member — links to their reservations page
+        $member->user->notify(new \App\Notifications\GenericNotification(
+            "Your borrow request for '" . $book->title . "' has been received.",
+            $book->title,
+            url('/reservations'),
+            'reservation_pending',
+        ));
+
+        // Notify all staff — links to their reservations queue
+        $staff = \App\Models\User::whereIn('role', [\App\Models\User::ROLE_ADMIN, \App\Models\User::ROLE_LIBRARIAN])->get();
+        foreach ($staff as $s) {
+            $s->notify(new \App\Notifications\GenericNotification(
+                "Borrow request received: " . $member->user->name . " requested '" . $book->title . "'.",
+                $book->title,
+                url('/reservations'),
+                'reservation_pending',
+            ));
+        }
+
         return (new ReservationResource($reservation->load('book')))
             ->response()
             ->setStatusCode(201);
@@ -51,6 +74,25 @@ class ReservationController extends Controller
         $this->authorize('delete', $reservation);
 
         $reservation->update(['status' => Reservation::STATUS_CANCELLED]);
+
+        // Notify member
+        $reservation->member->user->notify(new \App\Notifications\GenericNotification(
+            "Your borrow request for '" . ($reservation->book->title ?? 'Book') . "' was cancelled.",
+            $reservation->book->title ?? null,
+            url('/reservations'),
+            'reservation_cancelled',
+        ));
+
+        // Notify all staff
+        $staff = \App\Models\User::whereIn('role', [\App\Models\User::ROLE_ADMIN, \App\Models\User::ROLE_LIBRARIAN])->get();
+        foreach ($staff as $s) {
+            $s->notify(new \App\Notifications\GenericNotification(
+                "Borrow request for '" . ($reservation->book->title ?? 'Book') . "' by " . ($reservation->member->user->name ?? 'Member') . " was cancelled.",
+                $reservation->book->title ?? null,
+                url('/reservations'),
+                'reservation_cancelled',
+            ));
+        }
 
         return response()->json(['message' => 'Reservation cancelled.']);
     }

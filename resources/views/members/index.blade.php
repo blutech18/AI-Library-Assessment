@@ -29,7 +29,12 @@
                 <tr class="hover:bg-muted/50 transition">
                     <td class="px-5 py-4 font-mono text-xs font-bold text-muted-foreground">{{ $member->member_code }}</td>
                     <td class="px-5 py-4">
-                        <a href="{{ route('members.show', $member) }}" class="font-bold text-foreground hover:text-[#2f54eb] hover:underline transition">{{ $member->user->name }}</a>
+                        @if($member->member_code === 'STAFF')
+                            <span class="font-bold text-foreground">{{ $member->user->name }}</span>
+                            <span class="inline-flex rounded-full bg-purple-50 dark:bg-purple-950/40 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-purple-700 dark:text-purple-400 border border-purple-200 dark:border-purple-900/50 ml-2">Librarian</span>
+                        @else
+                            <a href="{{ route('members.show', $member) }}" class="font-bold text-foreground hover:text-[#2f54eb] hover:underline transition">{{ $member->user->name }}</a>
+                        @endif
                         <div class="text-xs text-muted-foreground font-medium mt-0.5">{{ $member->user->email }}</div>
                     </td>
                     <td class="px-5 py-4 text-foreground/80 font-semibold">{{ $member->active_borrows_count }}</td>
