@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>AdaptiveLibrary{{ View::hasSection('title') ? ' | ' . View::yieldContent('title') : '' }}</title>
+    <title>AdaptiveLibrary</title>
     <script>
         if (localStorage.getItem('darkMode') === 'true') {
             document.documentElement.classList.add('dark');
