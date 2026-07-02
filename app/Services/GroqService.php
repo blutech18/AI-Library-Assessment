@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\User;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -12,12 +13,32 @@ use Illuminate\Support\Facades\Log;
 class GroqService
 {
     /**
+     * @var \App\Models\User|null
+     */
+    protected ?User $userContext = null;
+
+    /**
+     * Set the user context for resolving API keys and logging usage.
+     */
+    public function setUserContext(?User $user): self
+    {
+        $this->userContext = $user;
+        return $this;
+    }
+
+    /**
      * Send a chat completion request and return the raw assistant content string.
      * Returns null on any failure so callers can gracefully skip (AC-59).
      */
     public function chat(string $systemPrompt, string $userPrompt, bool $jsonMode = true): ?string
     {
-        $apiKey = config('groq.api_key');
+        $user = $this->userContext ?? auth()->user();
+
+        if ($user) {
+            $user->increment('groq_usage_count');
+        }
+
+        $apiKey = $user?->groq_api_key ?? config('groq.api_key');
 
         if (empty($apiKey)) {
             Log::info('GroqService: GROQ_API_KEY is not configured; using local mock fallback.');

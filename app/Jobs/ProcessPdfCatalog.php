@@ -28,12 +28,20 @@ class ProcessPdfCatalog implements ShouldQueue
 
     public function __construct(
         public string $importId,
-        public string $storedPath
+        public string $storedPath,
+        public ?int $userId = null
     ) {
     }
 
     public function handle(GroqService $groq): void
     {
+        if ($this->userId) {
+            $user = \App\Models\User::find($this->userId);
+            if ($user) {
+                $groq->setUserContext($user);
+            }
+        }
+
         $cacheKey = "pdf_import:{$this->importId}";
 
         try {

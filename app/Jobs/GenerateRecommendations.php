@@ -38,6 +38,10 @@ class GenerateRecommendations implements ShouldQueue
             return;
         }
 
+        if ($member->user) {
+            $groq->setUserContext($member->user);
+        }
+
         $history = $member->borrows()->with('book')->latest()->take(10)->get()
             ->map(fn ($b) => $b->book?->title . ' by ' . $b->book?->author)
             ->filter()

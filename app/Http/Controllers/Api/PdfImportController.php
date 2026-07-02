@@ -22,7 +22,7 @@ class PdfImportController extends Controller
         Cache::put("pdf_import:{$importId}", ['status' => 'processing', 'books' => [], 'error' => null], now()->addHour());
 
         // AC-85: parsing + AI extraction happens in a queued job.
-        ProcessPdfCatalog::dispatch($importId, $path);
+        ProcessPdfCatalog::dispatch($importId, $path, auth()->id());
 
         return response()->json([
             'import_id' => $importId,
