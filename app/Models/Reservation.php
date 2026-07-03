@@ -22,11 +22,14 @@ class Reservation extends Model
         'status',
         'reserved_at',
         'expires_at',
+        'approved_by',
+        'approved_at',
     ];
 
     protected $casts = [
         'reserved_at' => 'datetime',
         'expires_at' => 'datetime',
+        'approved_at' => 'datetime',
     ];
 
     public function book(): BelongsTo
@@ -37,5 +40,10 @@ class Reservation extends Model
     public function member(): BelongsTo
     {
         return $this->belongsTo(Member::class);
+    }
+
+    public function approver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by');
     }
 }

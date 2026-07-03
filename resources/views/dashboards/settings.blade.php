@@ -120,7 +120,8 @@
 
 </div>
 
-<!-- System Health Row (Bottom) -->
+<!-- System Health Row (Bottom) - Admin/Librarian Only -->
+@if(auth()->user()->isStaff())
 <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
     
     <!-- AI Provider Card -->
@@ -134,14 +135,30 @@
                 Healthy
             </span>
         </div>
-        <div class="flex items-center gap-2.5">
-            <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400">
-                <x-icon name="sparkles" class="h-4.5 w-4.5" />
+        <div class="space-y-3.5">
+            <div class="flex items-center gap-2.5">
+                <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400">
+                    <x-icon name="sparkles" class="h-4.5 w-4.5" />
+                </div>
+                <div>
+                    <p class="text-xs font-bold text-foreground">Groq &middot; {{ str_replace('llama3-70b-8192', 'llama-3.1', $currentModel) }}</p>
+                    <p class="text-[10px] text-muted-foreground font-medium mt-0.5">4.2s avg response time</p>
+                </div>
             </div>
-            <div>
-                <p class="text-xs font-bold text-foreground">Groq &middot; {{ str_replace('llama3-70b-8192', 'llama-3.1', config('groq.model')) }}</p>
-                <p class="text-[10px] text-muted-foreground font-medium mt-0.5">4.2s avg response time</p>
-            </div>
+            
+            <!-- Model Selector -->
+            <form method="POST" action="{{ route('system.settings.ai-model') }}" class="pt-2 border-t border-border">
+                @csrf
+                <label class="block text-[9px] font-bold text-muted-foreground uppercase tracking-wider mb-2">Switch Model</label>
+                <div class="flex gap-2">
+                    <select name="ai_model" class="flex-1 rounded-lg border border-input bg-background text-foreground text-xs px-2.5 py-1.5 shadow-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
+                        @foreach($availableModels as $key => $label)
+                            <option value="{{ $key }}" @selected($key === $currentModel)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                    <button type="submit" class="rounded-lg bg-primary text-primary-foreground text-xs font-bold px-3 py-1.5 hover:bg-primary/90 transition">Update</button>
+                </div>
+            </form>
         </div>
     </div>
 
@@ -196,4 +213,5 @@
     </div>
 
 </div>
+@endif
 @endsection

@@ -119,6 +119,20 @@ class Book extends Model
         return self::STATUS_AVAILABLE;
     }
 
+    public function hasIncomingStock(): bool
+    {
+        return $this->stocks()
+            ->where('status', BookStock::STATUS_PENDING)
+            ->whereNotNull('expected_date')
+            ->whereDate('expected_date', '>=', now()->toDateString())
+            ->exists();
+    }
+
+    public function canAcceptReservations(): bool
+    {
+        return $this->total_copies > 0 || $this->hasIncomingStock();
+    }
+
     /**
      * Recompute and persist the stored stock_status column.
      */

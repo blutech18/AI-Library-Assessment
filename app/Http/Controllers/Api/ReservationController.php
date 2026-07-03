@@ -18,6 +18,10 @@ class ReservationController extends Controller
         $member = $request->user()->member;
         $book = Book::findOrFail($request->book_id);
 
+        if (! $book->canAcceptReservations()) {
+            throw new BusinessRuleException('This book cannot be reserved until stock is added or scheduled.');
+        }
+
         // Only block if they already have an active/overdue borrow of this book
         $hasBorrowed = \App\Models\Borrow::where('member_id', $member->id)
             ->where('book_id', $book->id)
@@ -72,6 +76,10 @@ class ReservationController extends Controller
     public function destroy(Reservation $reservation): JsonResponse
     {
         $this->authorize('delete', $reservation);
+
+        if ($reservation->status !== Reservation::STATUS_PENDING) {
+            throw new BusinessRuleException('Only pending reservations can be cancelled.');
+        }
 
         $reservation->update(['status' => Reservation::STATUS_CANCELLED]);
 

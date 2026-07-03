@@ -10,10 +10,23 @@ class AuthTest extends TestCase
 {
     use RefreshDatabase;
 
+    private function assertNoStoreHeaders(\Illuminate\Testing\TestResponse $response): void
+    {
+        $cacheControl = $response->headers->get('Cache-Control', '');
+
+        $this->assertStringContainsString('no-store', $cacheControl);
+        $this->assertStringContainsString('no-cache', $cacheControl);
+        $this->assertStringContainsString('must-revalidate', $cacheControl);
+        $this->assertStringContainsString('max-age=0', $cacheControl);
+    }
+
     // TC-01
     public function test_guest_cannot_access_dashboard_and_is_redirected_to_login(): void
     {
-        $this->get('/dashboard')->assertRedirect('/login');
+        $response = $this->get('/dashboard')
+            ->assertRedirect('/login');
+
+        $this->assertNoStoreHeaders($response);
     }
 
     // AC-01
@@ -150,7 +163,39 @@ class AuthTest extends TestCase
     {
         $response = $this->get('/login');
         $response->assertOk();
-        $response->assertSee('<title>AdaptiveLibrary | Sign in</title>', false);
+        $response->assertSee('<title>Adaptive Library</title>', false);
+    }
+
+    public function test_authenticated_user_cannot_access_login_area(): void
+    {
+        $user = User::factory()->member()->create();
+
+        $loginResponse = $this->actingAs($user)
+            ->get('/login')
+            ->assertRedirect('/dashboard');
+
+        $registerResponse = $this->actingAs($user)
+            ->get('/register')
+            ->assertRedirect('/dashboard');
+
+        $this->assertNoStoreHeaders($loginResponse);
+        $this->assertNoStoreHeaders($registerResponse);
+    }
+
+    public function test_auth_sensitive_pages_are_not_cached(): void
+    {
+        $loginResponse = $this->get('/login')
+            ->assertOk()
+            ->assertHeader('Pragma', 'no-cache');
+
+        $user = User::factory()->member()->create();
+
+        $dashboardResponse = $this->actingAs($user)
+            ->get('/member/dashboard')
+            ->assertOk()
+            ->assertHeader('Pragma', 'no-cache');
+
+        $this->assertNoStoreHeaders($loginResponse);
+        $this->assertNoStoreHeaders($dashboardResponse);
     }
 }
-

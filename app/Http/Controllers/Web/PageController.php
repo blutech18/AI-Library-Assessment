@@ -414,6 +414,9 @@ class PageController extends Controller
         if ($reservation->status !== \App\Models\Reservation::STATUS_PENDING) {
             return redirect()->back()->with('error', 'Reservation is not pending.');
         }
+        if ($reservation->book->available_copies <= 0) {
+            return redirect()->back()->with('error', 'A copy must be available before this reservation can be approved.');
+        }
 
         $reservation->update([
             'status' => \App\Models\Reservation::STATUS_FULFILLED,
@@ -497,6 +500,7 @@ class PageController extends Controller
                     ? "Returned '" . ($b->book->title ?? 'Untitled') . "'" 
                     : "Borrowed '" . ($b->book->title ?? 'Untitled') . "'",
                 'user' => $b->member->user->name ?? 'Member',
+                'user_role' => $b->member->user->role ?? 'member',
                 'time' => $b->updated_at ?? $b->created_at,
                 'color' => $b->status === 'returned' ? 'bg-slate-500' : 'bg-green-500',
                 'status' => 'Success'
@@ -504,20 +508,39 @@ class PageController extends Controller
         }
 
         // 2. Reservations
-        $reservations = \App\Models\Reservation::with(['book', 'member.user'])->latest()->limit(30)->get();
+        $reservations = \App\Models\Reservation::with(['book', 'member.user', 'approver'])->latest()->limit(30)->get();
         foreach ($reservations as $r) {
-            $activities->push([
-                'type' => 'reservation',
-                'title' => $r->status === 'fulfilled'
-                    ? "Approved reservation for '" . ($r->book->title ?? 'Untitled') . "'"
-                    : ($r->status === 'cancelled'
-                        ? "Denied/Cancelled reservation for '" . ($r->book->title ?? 'Untitled') . "'"
-                        : "Reserved '" . ($r->book->title ?? 'Untitled') . "'"),
-                'user' => $r->member->user->name ?? 'Member',
-                'time' => $r->updated_at ?? $r->created_at,
-                'color' => $r->status === 'fulfilled' ? 'bg-emerald-500' : ($r->status === 'cancelled' ? 'bg-rose-500' : 'bg-blue-500'),
-                'status' => $r->status === 'cancelled' ? 'Warning' : 'Success'
-            ]);
+            if ($r->status === 'fulfilled') {
+                $activities->push([
+                    'type' => 'reservation',
+                    'title' => "Approved reservation for '" . ($r->book->title ?? 'Untitled') . "'",
+                    'user' => $r->approver->name ?? 'Staff',
+                    'user_role' => $r->approver->role ?? 'unknown',
+                    'time' => $r->approved_at ?? $r->updated_at ?? $r->created_at,
+                    'color' => 'bg-emerald-500',
+                    'status' => 'Success'
+                ]);
+            } elseif ($r->status === 'cancelled') {
+                $activities->push([
+                    'type' => 'reservation',
+                    'title' => "Denied/Cancelled reservation for '" . ($r->book->title ?? 'Untitled') . "'",
+                    'user' => $r->approver->name ?? 'System',
+                    'user_role' => $r->approver->role ?? 'system',
+                    'time' => $r->approved_at ?? $r->updated_at ?? $r->created_at,
+                    'color' => 'bg-rose-500',
+                    'status' => 'Warning'
+                ]);
+            } else {
+                $activities->push([
+                    'type' => 'reservation',
+                    'title' => "Reserved '" . ($r->book->title ?? 'Untitled') . "'",
+                    'user' => $r->member->user->name ?? 'Member',
+                    'user_role' => $r->member->user->role ?? 'member',
+                    'time' => $r->updated_at ?? $r->created_at,
+                    'color' => 'bg-blue-500',
+                    'status' => 'Info'
+                ]);
+            }
         }
 
         // 3. Reviews
@@ -527,6 +550,7 @@ class PageController extends Controller
                 'type' => 'review',
                 'title' => "Reviewed '" . ($rv->book->title ?? 'Untitled') . "' — " . $rv->rating . " stars",
                 'user' => $rv->member->user->name ?? 'Member',
+                'user_role' => $rv->member->user->role ?? 'member',
                 'time' => $rv->created_at,
                 'color' => 'bg-amber-500',
                 'status' => 'Success'
@@ -542,6 +566,7 @@ class PageController extends Controller
                     ? "Received " . $s->quantity . " copies of '" . ($s->book->title ?? 'Untitled') . "'"
                     : "Requested " . $s->quantity . " copies of '" . ($s->book->title ?? 'Untitled') . "'",
                 'user' => 'Librarian',
+                'user_role' => 'librarian',
                 'time' => $s->updated_at ?? $s->created_at,
                 'color' => 'bg-indigo-500',
                 'status' => 'Success'
@@ -555,6 +580,7 @@ class PageController extends Controller
                 'type' => 'report',
                 'title' => "Reported '" . ($rep->book->title ?? 'Untitled') . "' for " . $rep->reason,
                 'user' => $rep->user->name ?? 'User',
+                'user_role' => $rep->user->role ?? 'member',
                 'time' => $rep->created_at,
                 'color' => 'bg-rose-500',
                 'status' => 'Warning'
@@ -580,7 +606,16 @@ class PageController extends Controller
         
         $failedJobsCount = \Illuminate\Support\Facades\DB::table('failed_jobs')->count();
         
-        return view('dashboards.settings', compact('user', 'apiKeyStatus', 'apiKeyMasked', 'failedJobsCount'));
+        // Available Groq models for staff to select
+        $availableModels = [
+            'llama-3.3-70b' => 'Llama 3.3 70B (Recommended)',
+            'mixtral-8x7b-32768' => 'Mixtral 8x7B 32K (Faster)',
+            'gemma2-9b-it' => 'Gemma 2 9B (Instruction-tuned)',
+        ];
+        
+        $currentModel = $user->preferred_ai_model ?? config('groq.model');
+        
+        return view('dashboards.settings', compact('user', 'apiKeyStatus', 'apiKeyMasked', 'failedJobsCount', 'availableModels', 'currentModel'));
     }
 
     public function saveSettings(Request $request)
@@ -596,6 +631,23 @@ class PageController extends Controller
         $user->update($validated);
 
         return redirect()->back()->with('success', 'Profile updated successfully.');
+    }
+
+    public function saveAiModel(Request $request)
+    {
+        // Staff only (admin/librarian)
+        if (!auth()->user()->isStaff()) {
+            return redirect()->back()->with('error', 'Unauthorized.');
+        }
+
+        $validated = $request->validate([
+            'ai_model' => 'required|string|in:llama-3.3-70b,mixtral-8x7b-32768,gemma2-9b-it',
+        ]);
+
+        // Store in user record
+        auth()->user()->update(['preferred_ai_model' => $validated['ai_model']]);
+
+        return redirect()->back()->with('success', 'AI model updated to ' . $validated['ai_model'] . '.');
     }
 
     public function reportBook(Request $request, Book $book)

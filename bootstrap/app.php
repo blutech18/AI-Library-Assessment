@@ -17,6 +17,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         // Allow first-party Blade pages to call the API using session cookies.
         $middleware->statefulApi();
+        $middleware->web(prepend: [
+            \App\Http\Middleware\PreventBackHistory::class,
+        ]);
 
         $middleware->alias([
             'role' => \App\Http\Middleware\EnsureUserHasRole::class,
