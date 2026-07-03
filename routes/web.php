@@ -49,6 +49,9 @@ Route::middleware('auth')->group(function () {
     // Settings (any authenticated user)
     Route::get('/settings', [PageController::class, 'settings'])->name('system.settings');
     Route::post('/settings', [PageController::class, 'saveSettings'])->name('system.settings.save');
+    
+    // AI Model selection (admin/librarian only)
+    Route::post('/settings/ai-model', [PageController::class, 'saveAiModel'])->name('system.settings.ai-model');
 
     // Notifications mark as read (all + individual)
     Route::post('/notifications/read', function () {

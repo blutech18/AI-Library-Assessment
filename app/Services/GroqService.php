@@ -26,8 +26,14 @@ class GroqService
         }
 
         try {
+            // Use user's preferred model if authenticated, otherwise use config
+            $model = config('groq.model');
+            if (auth()->check()) {
+                $model = auth()->user()->preferred_ai_model ?? $model;
+            }
+            
             $payload = [
-                'model' => config('groq.model'),
+                'model' => $model,
                 'messages' => [
                     ['role' => 'system', 'content' => $systemPrompt],
                     ['role' => 'user', 'content' => $userPrompt],

@@ -13,7 +13,7 @@ A full-stack **Laravel 11** library management system with a **Blade + Alpine.js
 | Database | MySQL 8 / MariaDB 10.4 (XAMPP or Laragon); SQLite for tests |
 | Frontend | Blade templates + Alpine.js + Tailwind CSS (CDN) |
 | Queue | Database driver |
-| AI | Groq API (free tier, `llama-3.3-70b-versatile`) via Guzzle |
+| AI | Groq API (free tier, `llama-3.3-70b`) via Guzzle |
 | PDF parsing | `smalot/pdfparser` |
 
 ---
