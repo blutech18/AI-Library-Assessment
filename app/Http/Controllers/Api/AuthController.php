@@ -4,12 +4,16 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Http\Requests\Auth\LogoutRequest;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Http\Requests\Auth\UpdateProfileRequest;
+use App\Http\Resources\ApiResponseResource;
+use App\Http\Resources\AuthTokenResource;
 use App\Http\Resources\UserResource;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -37,10 +41,10 @@ class AuthController extends Controller
 
         $token = $user->createToken('api')->plainTextToken;
 
-        return response()->json([
-            'user' => new UserResource($user),
+        return (new AuthTokenResource([
+            'user' => $user,
             'token' => $token,
-        ], 201);
+        ]))->response()->setStatusCode(201);
     }
 
     // AC-02
@@ -56,19 +60,19 @@ class AuthController extends Controller
 
         $token = $user->createToken('api')->plainTextToken;
 
-        return response()->json([
-            'user' => new UserResource($user),
+        return (new AuthTokenResource([
+            'user' => $user,
             'token' => $token,
             'redirect' => $user->dashboardRoute(),
-        ]);
+        ]))->response();
     }
 
     // AC-03
-    public function logout(Request $request): JsonResponse
+    public function logout(LogoutRequest $request): JsonResponse
     {
         $request->user()->currentAccessToken()->delete();
 
-        return response()->json(['message' => 'Logged out successfully.']);
+        return (new ApiResponseResource(['message' => 'Logged out successfully.']))->response();
     }
 
     public function me(Request $request): UserResource
@@ -79,7 +83,7 @@ class AuthController extends Controller
     /**
      * Update authenticated user's profile information and optional picture.
      */
-    public function updateProfile(UpdateProfileRequest $request): JsonResponse
+    public function updateProfile(UpdateProfileRequest $request): JsonResource
     {
         $user = $request->user();
         $updates = [];
@@ -113,7 +117,7 @@ class AuthController extends Controller
             $user->update($updates);
         }
 
-        return response()->json([
+        return new ApiResponseResource([
             'message' => 'Profile updated successfully.',
             'user' => new UserResource($user->fresh()),
         ]);

@@ -137,7 +137,11 @@
                             ->whereIn('status', [\App\Models\Borrow::STATUS_ACTIVE, \App\Models\Borrow::STATUS_OVERDUE])
                             ->exists();
                     @endphp
-                    @if(!$hasActiveBorrow)
+                    @if($member && $member->hasExpiredMembership())
+                        <span class="rounded-xl bg-red-50 dark:bg-red-950/40 px-4 py-2.5 text-xs font-bold text-red-700 dark:text-red-400 border border-red-200 dark:border-red-900/50">
+                            Membership expired
+                        </span>
+                    @elseif(!$hasActiveBorrow)
                         <button @click="reserve" class="rounded-xl bg-[#2f54eb] hover:bg-blue-600 px-6 py-2.5 text-xs font-bold text-white shadow-sm transition">
                             Borrow Request
                         </button>

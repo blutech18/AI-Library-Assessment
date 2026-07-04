@@ -17,12 +17,38 @@
         </span>
         <h1 class="text-xl font-bold text-foreground dark:text-slate-100 tracking-tight">{{ $member->user->name }}</h1>
         <p class="text-sm text-muted-foreground mt-0.5">{{ $member->user->email }}</p>
+
+        @if($member->user->role === 'member')
+            @php
+                $membershipStatus = $member->membership_expires_at === null
+                    ? 'No expiry date'
+                    : ($member->hasExpiredMembership() ? 'Expired' : 'Active');
+                $membershipStatusClass = $member->membership_expires_at === null
+                    ? 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                    : ($member->hasExpiredMembership()
+                        ? 'bg-red-50 text-red-700 border border-red-200 dark:bg-red-950/40 dark:text-red-400 dark:border-red-900/50'
+                        : 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-900/50');
+            @endphp
+        @endif
         
         <dl class="mt-5 space-y-3.5 text-sm border-t border-border pt-5">
             <div class="flex justify-between">
                 <dt class="text-muted-foreground dark:text-muted-foreground font-medium">Member code</dt>
                 <dd class="font-mono font-bold text-foreground dark:text-slate-200">{{ $member->member_code }}</dd>
             </div>
+            @if($member->user->role === 'member')
+                <div class="flex justify-between items-center gap-3">
+                    <dt class="text-muted-foreground dark:text-muted-foreground font-medium">Membership status</dt>
+                    <dd class="inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider {{ $membershipStatusClass }}">
+                        {{ $membershipStatus }}
+                    </dd>
+                </div>
+            @else
+                <div class="flex justify-between">
+                    <dt class="text-muted-foreground dark:text-muted-foreground font-medium">Account role</dt>
+                    <dd class="font-bold text-foreground dark:text-slate-200">{{ ucfirst($member->user->role) }}</dd>
+                </div>
+            @endif
             <div class="flex justify-between">
                 <dt class="text-muted-foreground dark:text-muted-foreground font-medium">Active borrows</dt>
                 <dd class="font-bold text-foreground dark:text-slate-200">{{ $member->active_borrows_count }}</dd>
@@ -31,10 +57,12 @@
                 <dt class="text-muted-foreground dark:text-muted-foreground font-medium">Outstanding fine</dt>
                 <dd class="font-bold text-red-650 dark:text-red-400">${{ number_format($member->fine_total, 2) }}</dd>
             </div>
-            <div class="flex justify-between">
-                <dt class="text-muted-foreground dark:text-muted-foreground font-medium">Expires</dt>
-                <dd class="font-semibold text-slate-700 dark:text-slate-300">{{ optional($member->membership_expires_at)->format('M j, Y') ?? '—' }}</dd>
-            </div>
+            @if($member->user->role === 'member')
+                <div class="flex justify-between">
+                    <dt class="text-muted-foreground dark:text-muted-foreground font-medium">Expires</dt>
+                    <dd class="font-semibold text-slate-700 dark:text-slate-300">{{ optional($member->membership_expires_at)->format('M j, Y') ?? '—' }}</dd>
+                </div>
+            @endif
         </dl>
     </div>
 

@@ -100,4 +100,24 @@ class BorrowTest extends TestCase
 
         $this->assertEquals(2.50, (float) $returned->fine_amount);
     }
+
+    public function test_returning_with_a_future_return_date_records_overdue_fine_and_status(): void
+    {
+        $member = Member::factory()->create();
+        $book = Book::factory()->create(['total_copies' => 1, 'available_copies' => 0]);
+
+        $borrow = Borrow::factory()->create([
+            'book_id' => $book->id,
+            'member_id' => $member->id,
+            'borrowed_at' => now()->subDays(19),
+            'due_date' => now()->subDays(5),
+            'status' => Borrow::STATUS_ACTIVE,
+        ]);
+
+        $returned = app(BorrowService::class)->return($borrow, now()->addDays(2)->toDateString());
+
+        $this->assertEquals(Borrow::STATUS_RETURNED, $returned->fresh()->status);
+        $this->assertEquals(3.50, (float) $returned->fresh()->fine_amount);
+        $this->assertEquals(Borrow::STATUS_OVERDUE, $returned->fresh()->display_status);
+    }
 }

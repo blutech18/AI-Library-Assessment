@@ -17,7 +17,7 @@ class DemoAndFilterTest extends TestCase
     {
         $admin = User::factory()->admin()->create();
         // Create a member so switching to member finds one
-        Member::create([
+        $member = Member::create([
             'user_id' => User::factory()->create()->id,
             'member_code' => 'MB-99999',
             'membership_status' => 'active',
@@ -37,6 +37,8 @@ class DemoAndFilterTest extends TestCase
 
         $response->assertRedirect(route('member.dashboard'));
         $this->assertEquals('member', session('demo_role'));
+        $this->assertEquals($member->id, session('demo_member_id'));
+        $this->assertEquals($member->id, session('demo_member_id'));
     }
 
     public function test_non_admin_cannot_switch_roles_in_session(): void
@@ -46,7 +48,7 @@ class DemoAndFilterTest extends TestCase
         $response = $this->actingAs($librarian)
             ->post('/demo/switch-role', ['role' => 'member']);
 
-        $response->assertRedirect(); // redirects back
+        $response->assertForbidden(); // non-admins are not allowed to switch demo role
         $this->assertNull(session('demo_role'));
     }
 

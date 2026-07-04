@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -69,6 +70,42 @@ class User extends Authenticatable
         return in_array($this->role, [self::ROLE_ADMIN, self::ROLE_LIBRARIAN], true);
     }
 
+    public function hasRole(string $role): bool
+    {
+        return $this->role === $role;
+    }
+
+    public function scopeStaff(Builder $query): Builder
+    {
+        return $query->whereIn('role', [self::ROLE_ADMIN, self::ROLE_LIBRARIAN]);
+    }
+
+    public function scopeAdmins(Builder $query): Builder
+    {
+        return $query->where('role', self::ROLE_ADMIN);
+    }
+
+    public function scopeLibrarians(Builder $query): Builder
+    {
+        return $query->where('role', self::ROLE_LIBRARIAN);
+    }
+
+    public function syncMemberProfileForRole(string $role): void
+    {
+        if ($role === self::ROLE_MEMBER && ! $this->member) {
+            \App\Models\Member::create([
+                'user_id' => $this->id,
+                'membership_expires_at' => null,
+            ]);
+
+            return;
+        }
+
+        if ($role !== self::ROLE_MEMBER && $this->member) {
+            $this->member->update(['membership_expires_at' => null]);
+        }
+    }
+
     /**
      * Dashboard route name based on role (AC-07).
      */
@@ -98,9 +135,15 @@ class User extends Authenticatable
     public function getMemberAttribute($value)
     {
         if (isset($this->attributes['role']) && $this->attributes['role'] === self::ROLE_ADMIN && session('demo_role') === self::ROLE_MEMBER) {
+            $demoMemberId = session('demo_member_id');
+
+            if ($demoMemberId) {
+                return \App\Models\Member::find($demoMemberId) ?? \App\Models\Member::first() ?? new \App\Models\Member();
+            }
+
             return \App\Models\Member::first() ?? new \App\Models\Member();
         }
+
         return $this->getRelationValue('member');
     }
 }
-

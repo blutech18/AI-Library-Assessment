@@ -3,7 +3,15 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Book\ReportBookRequest;
 use App\Http\Requests\Member\StoreMemberRequest;
+use App\Http\Requests\Reservation\ApproveReservationRequest;
+use App\Http\Requests\Reservation\CancelReservationRequest;
+use App\Http\Requests\Reservation\DenyReservationRequest;
+use App\Http\Requests\Settings\SaveAiModelRequest;
+use App\Http\Requests\Settings\SaveSettingsRequest;
+use App\Http\Requests\User\UpdateMemberRoleRequest;
+use App\Http\Resources\ApiResponseResource;
 use App\Models\Book;
 use App\Models\Borrow;
 use App\Models\Category;
@@ -100,8 +108,8 @@ class PageController extends Controller
     public function adminDashboard(): View
     {
         $stats = $this->staffStats();
-        $stats['admins'] = \App\Models\User::where('role', \App\Models\User::ROLE_ADMIN)->count();
-        $stats['librarians'] = \App\Models\User::where('role', \App\Models\User::ROLE_LIBRARIAN)->count();
+        $stats['admins'] = User::admins()->count();
+        $stats['librarians'] = User::librarians()->count();
 
         return view('dashboards.admin', compact('stats'));
     }
@@ -118,8 +126,8 @@ class PageController extends Controller
     public function analytics(): View
     {
         $stats = $this->staffStats();
-        $stats['admins'] = \App\Models\User::where('role', \App\Models\User::ROLE_ADMIN)->count();
-        $stats['librarians'] = \App\Models\User::where('role', \App\Models\User::ROLE_LIBRARIAN)->count();
+        $stats['admins'] = User::admins()->count();
+        $stats['librarians'] = User::librarians()->count();
 
         return view('dashboards.analytics', compact('stats'));
     }
@@ -144,6 +152,8 @@ class PageController extends Controller
 
         $stats = [
             'member_code' => $member ? $member->member_code : 'N/A',
+            'membership_expires_at' => $member ? $member->membership_expires_at : null,
+            'membership_expired' => $member ? $member->hasExpiredMembership() : false,
             'active_borrows' => $activeBorrows->count(),
             'outstanding_fine' => $member ? $member->live_fine_total : 0.00,
             'active_reservations' => $member ? \App\Models\Reservation::where('member_id', $member->id)->where('status', 'pending')->count() : 0,
@@ -187,26 +197,14 @@ class PageController extends Controller
         $shelfBorrows = collect();
         $preferredTopRatedBooks = collect();
         $user = auth()->user();
-        if ($user && !$user->isStaff() && $user->member) {
+        if ($user && $user->cannot('isStaff', User::class) && $user->member) {
             $shelfBorrows = $user->member->borrows()
                 ->with(['book.categories'])
                 ->currentlyActive()
                 ->orderBy('due_date', 'asc')
                 ->get();
 
-            $preferredGenres = $this->preferredGenresForMember($user->member);
-
-            if ($preferredGenres->isNotEmpty()) {
-                $preferredTopRatedBooks = Book::with('categories')
-                    ->withAvg('reviews', 'rating')
-                    ->withCount('reviews')
-                    ->whereIn('genre', $preferredGenres)
-                    ->whereHas('reviews', fn ($q) => $q->where('rating', '>=', 4))
-                    ->orderByDesc('reviews_avg_rating')
-                    ->orderByDesc('reviews_count')
-                    ->limit(5)
-                    ->get();
-            }
+            $preferredTopRatedBooks = $this->topRatedPreferredBooksForMember($user->member);
         }
 
         return view('books.index', compact('books', 'categories', 'shelfBorrows', 'preferredTopRatedBooks'));
@@ -232,6 +230,33 @@ class PageController extends Controller
             ->countBy()
             ->sortDesc()
             ->keys()
+            ->take(5)
+            ->values();
+    }
+
+    private function topRatedPreferredBooksForMember(Member $member)
+    {
+        $preferredGenres = $this->preferredGenresForMember($member);
+
+        if ($preferredGenres->isEmpty()) {
+            return collect();
+        }
+
+        $knownBookIds = $member->borrows()
+            ->pluck('book_id')
+            ->merge($member->reviews()->pluck('book_id'))
+            ->filter()
+            ->unique()
+            ->values();
+
+        return Book::with('categories')
+            ->withAvg('reviews', 'rating')
+            ->withCount('reviews')
+            ->whereIn('genre', $preferredGenres)
+            ->when($knownBookIds->isNotEmpty(), fn ($query) => $query->whereNotIn('id', $knownBookIds))
+            ->get()
+            ->filter(fn (Book $book) => (float) ($book->reviews_avg_rating ?? 0) >= 4)
+            ->sortByDesc(fn (Book $book) => ((float) $book->reviews_avg_rating * 10) + min((int) $book->reviews_count, 50))
             ->take(5)
             ->values();
     }
@@ -271,10 +296,10 @@ class PageController extends Controller
             'expiry' => (string) $request->query('expiry', 'all'),
         ];
 
-        if ($user && $user->role === \App\Models\User::ROLE_ADMIN) {
+        if ($user && $user->can('isAdmin', User::class)) {
             $membersList = Member::with('user')->withCount('activeBorrows')->latest()->get();
             
-            $librarians = \App\Models\User::where('role', \App\Models\User::ROLE_LIBRARIAN)->get();
+            $librarians = User::librarians()->get();
             foreach ($librarians as $lib) {
                 if (!$membersList->contains('user_id', $lib->id)) {
                     $newMember = new Member([
@@ -297,7 +322,7 @@ class PageController extends Controller
                     || str_contains(strtolower($member->member_code ?? ''), strtolower($filters['search']));
 
                 $matchesRole = $filters['role'] === 'all'
-                    || ($member->user && $member->user->role === $filters['role']);
+                    || ($member->user && $member->user->hasRole($filters['role']));
 
                 $matchesRisk = $filters['risk'] === 'all'
                     || (($member->risk_level ?? 'none') === $filters['risk']);
@@ -386,7 +411,7 @@ class PageController extends Controller
     {
         $this->authorize('delete', $member);
 
-        if ($member->user->role !== User::ROLE_MEMBER) {
+        if (auth()->user()->cannot('deleteFromMembersPage', $member)) {
             return back()->withErrors(['member' => 'Only member accounts can be deleted from this page.']);
         }
 
@@ -397,32 +422,17 @@ class PageController extends Controller
         return redirect()->route('members.index')->with('status', 'Member account deleted successfully. Borrow history and related records were removed with it.');
     }
 
-    public function updateMemberRole(Request $request, User $user): RedirectResponse
+    public function updateMemberRole(UpdateMemberRoleRequest $request, User $user): RedirectResponse
     {
-        if (! auth()->user()->isAdmin()) {
-            abort(403);
-        }
-
-        if ($user->id === auth()->id()) {
-            return back()->withErrors(['role' => 'You cannot change your own role from this page.']);
-        }
-
-        if ($user->role === User::ROLE_ADMIN) {
+        if (auth()->user()->cannot('reassignFromMembersPage', $user)) {
             return back()->withErrors(['role' => 'Admin accounts cannot be reassigned from this page.']);
         }
 
-        $validated = $request->validate([
-            'role' => ['required', 'in:' . User::ROLE_LIBRARIAN . ',' . User::ROLE_MEMBER],
-        ]);
+        $validated = $request->validated();
 
         $user->update(['role' => $validated['role']]);
 
-        if ($validated['role'] === User::ROLE_MEMBER && ! $user->member) {
-            Member::create([
-                'user_id' => $user->id,
-                'membership_expires_at' => null,
-            ]);
-        }
+        $user->syncMemberProfileForRole($validated['role']);
 
         return back()->with('status', 'Account role updated to ' . ucfirst($validated['role']) . '.');
     }
@@ -464,19 +474,7 @@ class PageController extends Controller
         $user = auth()->user();
 
         if ($user && $user->member) {
-            $preferredGenres = $this->preferredGenresForMember($user->member);
-
-            if ($preferredGenres->isNotEmpty()) {
-                $preferredTopRatedBooks = Book::with('categories')
-                    ->withAvg('reviews', 'rating')
-                    ->withCount('reviews')
-                    ->whereIn('genre', $preferredGenres)
-                    ->whereHas('reviews', fn ($q) => $q->where('rating', '>=', 4))
-                    ->orderByDesc('reviews_avg_rating')
-                    ->orderByDesc('reviews_count')
-                    ->limit(5)
-                    ->get();
-            }
+            $preferredTopRatedBooks = $this->topRatedPreferredBooksForMember($user->member);
         }
 
         return view('recommendations.index', compact('preferredTopRatedBooks'));
@@ -590,18 +588,15 @@ class PageController extends Controller
     public function reservations(): View
     {
         $query = \App\Models\Reservation::with(['book', 'member.user']);
-        if (!auth()->user()->isStaff()) {
+        if (auth()->user()->cannot('viewAny', \App\Models\Reservation::class)) {
             $query->where('member_id', auth()->user()->member->id ?? 0);
         }
         $reservations = $query->latest()->paginate(15);
         return view('reservations.index', compact('reservations'));
     }
 
-    public function approveReservation(\App\Models\Reservation $reservation)
+    public function approveReservation(ApproveReservationRequest $request, \App\Models\Reservation $reservation)
     {
-        if (!auth()->user()->isStaff()) {
-            abort(403);
-        }
         if ($reservation->status !== \App\Models\Reservation::STATUS_PENDING) {
             return redirect()->back()->with('error', 'Reservation is not pending.');
         }
@@ -625,7 +620,7 @@ class PageController extends Controller
         ]);
 
         // Notify staff
-        $staff = \App\Models\User::whereIn('role', [\App\Models\User::ROLE_ADMIN, \App\Models\User::ROLE_LIBRARIAN])->get();
+        $staff = User::staff()->get();
         foreach ($staff as $s) {
             $s->notify(new \App\Notifications\GenericNotification(
                 "Borrow request for '" . ($reservation->book->title ?? 'Book') . "' by " . ($reservation->member->user->name ?? 'Member') . " was approved and issued.",
@@ -638,11 +633,8 @@ class PageController extends Controller
         return redirect()->back()->with('success', 'Reservation approved — book issued to member successfully.');
     }
 
-    public function denyReservation(\App\Models\Reservation $reservation)
+    public function denyReservation(DenyReservationRequest $request, \App\Models\Reservation $reservation)
     {
-        if (!auth()->user()->isStaff()) {
-            abort(403);
-        }
         if ($reservation->status !== \App\Models\Reservation::STATUS_PENDING) {
             return redirect()->back()->with('error', 'Reservation is not pending.');
         }
@@ -661,7 +653,7 @@ class PageController extends Controller
         );
 
         // Notify staff
-        $staff = \App\Models\User::whereIn('role', [\App\Models\User::ROLE_ADMIN, \App\Models\User::ROLE_LIBRARIAN])->get();
+        $staff = User::staff()->get();
         foreach ($staff as $s) {
             $s->notify(new \App\Notifications\GenericNotification(
                 "Borrow request for '" . ($reservation->book->title ?? 'Book') . "' by " . ($reservation->member->user->name ?? 'Member') . " was denied.",
@@ -674,14 +666,10 @@ class PageController extends Controller
         return redirect()->back()->with('success', 'Reservation denied successfully.');
     }
 
-    public function cancelReservation(\App\Models\Reservation $reservation)
+    public function cancelReservation(CancelReservationRequest $request, \App\Models\Reservation $reservation)
     {
         if ($reservation->status !== \App\Models\Reservation::STATUS_PENDING) {
             return redirect()->back()->with('error', 'Only pending reservations can be cancelled.');
-        }
-
-        if (! auth()->user()->isStaff() && $reservation->member_id !== (auth()->user()->member->id ?? 0)) {
-            abort(403);
         }
 
         $reservation->update([
@@ -697,7 +685,7 @@ class PageController extends Controller
             )
         );
 
-        $staff = \App\Models\User::whereIn('role', [\App\Models\User::ROLE_ADMIN, \App\Models\User::ROLE_LIBRARIAN])->get();
+        $staff = User::staff()->get();
         foreach ($staff as $staffUser) {
             $staffUser->notify(new \App\Notifications\GenericNotification(
                 "Borrow request for '" . ($reservation->book->title ?? 'Book') . "' by " . ($reservation->member->user->name ?? 'Member') . " was cancelled.",
@@ -713,7 +701,7 @@ class PageController extends Controller
     public function reviews(): View
     {
         $query = \App\Models\Review::with(['book', 'member.user']);
-        if (!auth()->user()->isStaff()) {
+        if (auth()->user()->cannot('viewAny', \App\Models\Review::class)) {
             $query->where('member_id', auth()->user()->member->id ?? 0);
         }
         $reviews = $query->latest()->paginate(15);
@@ -852,22 +840,10 @@ class PageController extends Controller
         return view('dashboards.settings', compact('user', 'apiKeyStatus', 'apiKeyMasked', 'failedJobsCount', 'availableModels', 'currentModel', 'finePerDay'));
     }
 
-    public function saveSettings(Request $request)
+    public function saveSettings(SaveSettingsRequest $request)
     {
         $user = Auth::user();
-        $rules = [
-            'name' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users,email,' . $user->id,
-            'phone' => 'nullable|string|max:20',
-            'department' => 'nullable|string|max:255',
-        ];
-
-        if ($user->isStaff()) {
-            $rules['groq_api_key'] = 'nullable|string|max:255';
-            $rules['fine_per_day'] = 'nullable|numeric|min:0|max:100';
-        }
-
-        $validated = $request->validate($rules);
+        $validated = $request->validated();
 
         $settings = [];
         if (array_key_exists('fine_per_day', $validated)) {
@@ -877,23 +853,16 @@ class PageController extends Controller
 
         $user->update($validated);
 
-        if ($user->isStaff() && array_key_exists('fine_per_day', $settings)) {
+        if ($user->can('manageSystemSettings', User::class) && array_key_exists('fine_per_day', $settings)) {
             app(\App\Services\LibrarySettings::class)->setFinePerDay($settings['fine_per_day']);
         }
 
         return redirect()->back()->with('success', 'Profile updated successfully.');
     }
 
-    public function saveAiModel(Request $request)
+    public function saveAiModel(SaveAiModelRequest $request)
     {
-        // Staff only (admin/librarian)
-        if (!auth()->user()->isStaff()) {
-            return redirect()->back()->with('error', 'Unauthorized.');
-        }
-
-        $validated = $request->validate([
-            'ai_model' => 'required|string|in:llama-3.3-70b,mixtral-8x7b-32768,gemma2-9b-it',
-        ]);
+        $validated = $request->validated();
 
         // Store in user record
         auth()->user()->update(['preferred_ai_model' => $validated['ai_model']]);
@@ -901,13 +870,8 @@ class PageController extends Controller
         return redirect()->back()->with('success', 'AI model updated to ' . $validated['ai_model'] . '.');
     }
 
-    public function reportBook(Request $request, Book $book)
+    public function reportBook(ReportBookRequest $request, Book $book)
     {
-        $request->validate([
-            'reason' => 'required|string|max:255',
-            'details' => 'nullable|string|max:1000',
-        ]);
-
         $report = \App\Models\BookReport::create([
             'book_id' => $book->id,
             'user_id' => auth()->id(),
@@ -916,7 +880,7 @@ class PageController extends Controller
         ]);
 
         // Send notification to staff
-        $staff = \App\Models\User::whereIn('role', [\App\Models\User::ROLE_ADMIN, \App\Models\User::ROLE_LIBRARIAN])->get();
+        $staff = User::staff()->get();
         foreach ($staff as $s) {
             $s->notify(new \App\Notifications\GenericNotification(
                 "Book reported: '" . $book->title . "' was flagged for " . $request->reason,
@@ -924,7 +888,7 @@ class PageController extends Controller
             ));
         }
 
-        return response()->json([
+        return new ApiResponseResource([
             'message' => 'Book reported successfully. Thank you!',
         ]);
     }

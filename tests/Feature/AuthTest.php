@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class AuthTest extends TestCase
@@ -55,9 +56,46 @@ class AuthTest extends TestCase
     }
 
     // AC-04
-    public function test_protected_route_rejects_request_without_token(): void
+    public function test_protected_routes_reject_requests_without_token(): void
     {
-        $this->getJson('/api/v1/me')->assertUnauthorized();
+        $protectedRoutes = [
+            ['POST', '/api/v1/logout'],
+            ['GET', '/api/v1/me'],
+            ['GET', '/api/v1/dashboard/stats'],
+            ['GET', '/api/v1/books'],
+            ['POST', '/api/v1/books'],
+            ['GET', '/api/v1/books/1'],
+            ['PUT', '/api/v1/books/1'],
+            ['DELETE', '/api/v1/books/1'],
+            ['GET', '/api/v1/books/1/stocks'],
+            ['POST', '/api/v1/books/1/stocks'],
+            ['PUT', '/api/v1/stocks/1/receive'],
+            ['GET', '/api/v1/members'],
+            ['POST', '/api/v1/members'],
+            ['GET', '/api/v1/members/1'],
+            ['PUT', '/api/v1/members/1'],
+            ['PATCH', '/api/v1/members/1'],
+            ['DELETE', '/api/v1/members/1'],
+            ['GET', '/api/v1/members/1/borrows'],
+            ['GET', '/api/v1/borrows'],
+            ['POST', '/api/v1/borrows'],
+            ['PUT', '/api/v1/borrows/1/return'],
+            ['GET', '/api/v1/borrows/1/fine-preview'],
+            ['POST', '/api/v1/reservations'],
+            ['DELETE', '/api/v1/reservations/1'],
+            ['POST', '/api/v1/reviews'],
+            ['POST', '/api/v1/catalog/upload'],
+            ['GET', '/api/v1/catalog/status/test-import-id'],
+            ['POST', '/api/v1/catalog/confirm'],
+            ['GET', '/api/v1/recommendations'],
+            ['GET', '/api/v1/catalog/ai-stats'],
+            ['POST', '/api/v1/books/1/ai-retry'],
+            ['POST', '/api/v1/books/ai-generate'],
+        ];
+
+        foreach ($protectedRoutes as [$method, $uri]) {
+            $this->json($method, $uri)->assertUnauthorized();
+        }
     }
 
     // AC-03
@@ -80,6 +118,8 @@ class AuthTest extends TestCase
 
         $this->assertNotEquals('secret123', $user->password);
         $this->assertStringStartsWith('$2y$', $user->password);
+        $this->assertTrue(Hash::check('secret123', $user->password));
+        $this->assertDatabaseMissing('users', ['password' => 'secret123']);
     }
 
     // AC-06
@@ -97,6 +137,10 @@ class AuthTest extends TestCase
         $this->assertEquals('admin', $admin->role);
         $this->assertEquals('librarian', $librarian->role);
         $this->assertEquals('member', $member->role);
+
+        $this->assertDatabaseHas('users', ['id' => $admin->id, 'role' => 'admin']);
+        $this->assertDatabaseHas('users', ['id' => $librarian->id, 'role' => 'librarian']);
+        $this->assertDatabaseHas('users', ['id' => $member->id, 'role' => 'member']);
     }
 
     // AC-07

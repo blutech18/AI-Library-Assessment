@@ -93,10 +93,11 @@
             </div>
             <div class="flex items-center gap-2">
                 <button @click="reset" class="rounded-xl border border-border px-3.5 py-2 text-sm font-semibold text-foreground/80 hover:bg-muted transition">Start over</button>
-                <button @click="confirm" :disabled="busy || selectedCount === 0"
+                <button @click="openReview" :disabled="busy || selectedCount === 0"
                         class="flex items-center gap-2 rounded-xl bg-success px-4 py-2.5 text-sm font-semibold text-success-foreground hover:bg-success/90 transition shadow-sm disabled:opacity-50">
-                    <x-icon name="spinner" x-show="busy" x-cloak class="h-4 w-4 animate-spin" />
-                    <span x-text="busy ? 'Importing…' : 'Import selected'"></span>
+                    <span>Review selected</span>
+                    <x-icon name="spinner" x-show="busy" x-cloak class="hidden h-4 w-4 animate-spin" />
+                    <span class="hidden" x-text="busy ? 'Importing…' : 'Import selected'"></span>
                 </button>
             </div>
         </div>
@@ -127,6 +128,68 @@
         </div>
     </div>
 
+    {{-- Editable AI review modal --}}
+    <div x-show="reviewOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4" x-transition.opacity>
+        <div class="absolute inset-0 bg-slate-900/60" @click="reviewOpen = false"></div>
+        <div class="relative flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-xl" x-transition @keydown.escape.window="reviewOpen = false">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/30 px-5 py-4">
+                <div>
+                    <h2 class="text-base font-bold text-foreground">Review AI-suggested values</h2>
+                    <p class="mt-0.5 text-xs text-muted-foreground">Edit title, author, ISBN, description, and published year before accepting the import.</p>
+                </div>
+                <button type="button" @click="reviewOpen = false" class="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground" title="Close">
+                    <x-icon name="plus" class="h-4 w-4 rotate-45" />
+                </button>
+            </div>
+
+            <div class="overflow-y-auto p-5 space-y-4">
+                <template x-for="(row, i) in selectedRows" :key="row._key">
+                    <div class="rounded-xl border border-border bg-background p-4 shadow-sm">
+                        <div class="mb-3 flex items-center justify-between gap-3">
+                            <h3 class="text-sm font-bold text-foreground">Book <span x-text="i + 1"></span></h3>
+                            <button type="button" @click="row._selected = false" class="text-xs font-bold text-destructive hover:underline">Remove from import</button>
+                        </div>
+
+                        <div class="grid gap-3 md:grid-cols-2">
+                            <div>
+                                <label class="block text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Title</label>
+                                <input x-model="row.title" type="text" class="mt-1 block w-full rounded-lg border border-input bg-card px-3 py-2 text-sm text-foreground shadow-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Author</label>
+                                <input x-model="row.author" type="text" class="mt-1 block w-full rounded-lg border border-input bg-card px-3 py-2 text-sm text-foreground shadow-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold uppercase tracking-wider text-muted-foreground">ISBN</label>
+                                <input x-model="row.isbn" type="text" class="mt-1 block w-full rounded-lg border border-input bg-card px-3 py-2 text-sm text-foreground shadow-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Published Year</label>
+                                <input x-model="row.published_year" type="number" min="0" max="{{ now()->addYear()->year }}" class="mt-1 block w-full rounded-lg border border-input bg-card px-3 py-2 text-sm text-foreground shadow-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Description</label>
+                                <textarea x-model="row.description" rows="3" class="mt-1 block w-full rounded-lg border border-input bg-card px-3 py-2 text-sm text-foreground shadow-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-muted/20 px-5 py-4">
+                <p class="text-xs font-semibold text-muted-foreground"><span x-text="selectedCount"></span> row(s) ready to import</p>
+                <div class="flex items-center gap-2">
+                    <button @click="reviewOpen = false" class="rounded-xl border border-border px-3.5 py-2 text-sm font-semibold text-foreground/80 hover:bg-muted transition">Back to preview</button>
+                    <button @click="confirm" :disabled="busy || selectedCount === 0"
+                            class="flex items-center gap-2 rounded-xl bg-success px-4 py-2.5 text-sm font-semibold text-success-foreground hover:bg-success/90 transition shadow-sm disabled:opacity-50">
+                        <x-icon name="spinner" x-show="busy" x-cloak class="h-4 w-4 animate-spin" />
+                        <span x-text="busy ? 'Importing…' : 'Accept & Import'"></span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     {{-- Step 3: Done --}}
     <div x-show="step === 'done'" x-cloak class="rounded-2xl border border-border bg-card text-card-foreground p-8 text-center shadow-sm">
         <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-success/10 text-success ring-4 ring-success/20">
@@ -144,12 +207,13 @@
 <script>
 function pdfImport() {
     return {
-        step: 'upload', file: null, busy: false, dragging: false,
+        step: 'upload', file: null, busy: false, dragging: false, reviewOpen: false,
         rows: [], importId: null, message: '', error: false, summary: '', poll: null,
 
         get stepIndex() { return { upload: 0, preview: 1, done: 2 }[this.step]; },
         get selectedCount() { return this.rows.filter(r => r._selected).length; },
         get allSelected() { return this.rows.length > 0 && this.selectedCount === this.rows.length; },
+        get selectedRows() { return this.rows.filter(r => r._selected); },
 
         prettySize(bytes) {
             if (bytes < 1024) return bytes + ' B';
@@ -181,7 +245,17 @@ function pdfImport() {
             if (!data) return;
             if (data.status === 'completed') {
                 clearInterval(this.poll); this.busy = false;
-                this.rows = (data.books || []).map(b => ({ ...b, _selected: true }));
+                this.rows = (data.books || []).map((b, i) => ({
+                    title: b.title || '',
+                    author: b.author || '',
+                    isbn: b.isbn || '',
+                    genre: b.genre || '',
+                    description: b.description || '',
+                    published_year: b.published_year || '',
+                    categories: b.categories || [],
+                    _selected: true,
+                    _key: `${this.importId}-${i}`,
+                }));
                 if (this.rows.length) { this.step = 'preview'; this.message = ''; }
                 else { this.flash('No books could be extracted from this PDF.', true); }
             } else if (data.status === 'failed') {
@@ -190,19 +264,27 @@ function pdfImport() {
             }
         },
         toggleAll(e) { this.rows.forEach(r => r._selected = e.target.checked); },
+        openReview() {
+            if (!this.selectedCount) return;
+            this.message = '';
+            this.reviewOpen = true;
+        },
         async confirm() {
-            const selected = this.rows.filter(r => r._selected).map(({ _selected, ...b }) => b);
+            const selected = this.rows.filter(r => r._selected).map(({ _selected, _key, ...b }) => ({
+                ...b,
+                published_year: b.published_year === '' ? null : Number(b.published_year),
+            }));
             if (!selected.length) return;
             this.busy = true;
             const { ok, data } = await api('/catalog/confirm', { method: 'POST', body: { books: selected } });
             this.busy = false;
             if (ok) {
                 this.summary = `Imported ${data.imported} book(s)` + (data.skipped ? `, skipped ${data.skipped} duplicate(s).` : '.');
-                this.step = 'done'; this.message = '';
-            } else { this.flash('Import failed. Please try again.', true); }
+                this.reviewOpen = false; this.step = 'done'; this.message = '';
+            } else { this.flash(data?.message || 'Import failed. Please review the edited rows and try again.', true); }
         },
         reset() {
-            this.step = 'upload'; this.rows = []; this.file = null;
+            this.step = 'upload'; this.rows = []; this.file = null; this.reviewOpen = false;
             this.importId = null; this.message = ''; this.error = false; this.summary = '';
             if (this.$refs.file) this.$refs.file.value = '';
         }

@@ -57,9 +57,21 @@ class Borrow extends Model
             && now()->gt($this->due_date);
     }
 
+    public function wasReturnedLate(): bool
+    {
+        return $this->status === self::STATUS_RETURNED
+            && $this->due_date !== null
+            && $this->returned_at !== null
+            && $this->returned_at->gt($this->due_date);
+    }
+
     public function getDisplayStatusAttribute(): string
     {
-        return $this->isLiveOverdue() ? self::STATUS_OVERDUE : $this->status;
+        if ($this->isLiveOverdue() || $this->wasReturnedLate()) {
+            return self::STATUS_OVERDUE;
+        }
+
+        return $this->status;
     }
 
     public function getLiveFineAmountAttribute(): float

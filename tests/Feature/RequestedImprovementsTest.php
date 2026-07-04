@@ -33,6 +33,10 @@ class RequestedImprovementsTest extends TestCase
             'title' => 'Highly Rated Fantasy',
             'genre' => 'Fantasy',
         ]);
+        $lowRatedBook = Book::factory()->create([
+            'title' => 'Low Rated Fantasy',
+            'genre' => 'Fantasy',
+        ]);
 
         Borrow::factory()->returned()->create([
             'member_id' => $member->id,
@@ -50,12 +54,27 @@ class RequestedImprovementsTest extends TestCase
             'rating' => 5,
             'comment' => 'Excellent.',
         ]);
+        Review::create([
+            'member_id' => Member::factory()->create()->id,
+            'book_id' => $preferredBook->id,
+            'rating' => 4,
+            'comment' => 'Popular and strong.',
+        ]);
+        Review::create([
+            'member_id' => Member::factory()->create()->id,
+            'book_id' => $lowRatedBook->id,
+            'rating' => 3,
+            'comment' => 'Not quite.',
+        ]);
 
         $this->actingAs($member->user)
             ->get('/catalog')
             ->assertOk()
             ->assertSee('Returned Fantasy')
-            ->assertDontSee('Highly Rated For You');
+            ->assertSee('Highly Rated For You')
+            ->assertSee('Highly Rated Fantasy')
+            ->assertSee('2 ratings')
+            ->assertDontSee('Low Rated Fantasy');
 
         $this->actingAs($member->user)
             ->get('/recommendations')
@@ -84,11 +103,61 @@ class RequestedImprovementsTest extends TestCase
         $this->assertEquals(1.50, $member->fresh()->live_fine_total);
     }
 
+    public function test_returned_late_borrow_displays_overdue_with_calculated_fine(): void
+    {
+        $member = Member::factory()->create();
+        $book = Book::factory()->create();
+        $borrow = Borrow::factory()->create([
+            'member_id' => $member->id,
+            'book_id' => $book->id,
+            'status' => Borrow::STATUS_RETURNED,
+            'due_date' => now()->subDays(5),
+            'returned_at' => now(),
+            'fine_amount' => 2.50,
+        ]);
+
+        $resource = (new BorrowResource($borrow->fresh(['book', 'member'])))->resolve();
+
+        $this->assertSame(Borrow::STATUS_OVERDUE, $resource['status']);
+        $this->assertSame(Borrow::STATUS_RETURNED, $resource['stored_status']);
+        $this->assertEquals(2.50, $resource['fine_amount']);
+    }
+
+    public function test_borrow_and_return_page_displays_date_today_for_staff(): void
+    {
+        $staff = User::factory()->librarian()->create();
+
+        $this->actingAs($staff)
+            ->get('/borrow')
+            ->assertOk()
+            ->assertSee('Date Today')
+            ->assertSee(now()->format('M j, Y'));
+    }
+
+    public function test_pdf_import_review_modal_exposes_editable_ai_suggested_fields(): void
+    {
+        $staff = User::factory()->librarian()->create();
+
+        $this->actingAs($staff)
+            ->get('/pdf-import')
+            ->assertOk()
+            ->assertSee('Review selected')
+            ->assertSee('Review AI-suggested values')
+            ->assertSee('Title')
+            ->assertSee('Author')
+            ->assertSee('ISBN')
+            ->assertSee('Description')
+            ->assertSee('Published Year')
+            ->assertSee('Accept & Import', false);
+    }
+
     public function test_recommendations_use_borrowed_and_reviewed_genres_and_skip_borrowed_books(): void
     {
         $member = Member::factory()->create();
         $borrowed = Book::factory()->create(['title' => 'Borrowed History', 'genre' => 'History']);
         $recommended = Book::factory()->create(['title' => 'Recommended History', 'genre' => 'History']);
+        $reviewedOnly = Book::factory()->create(['title' => 'Reviewed Space Opera', 'genre' => 'Science Fiction']);
+        $reviewGenreRecommendation = Book::factory()->create(['title' => 'Recommended Space Opera', 'genre' => 'Science Fiction']);
         $unrelated = Book::factory()->create(['title' => 'Unrelated Romance', 'genre' => 'Romance']);
 
         Borrow::factory()->returned()->create([
@@ -102,10 +171,22 @@ class RequestedImprovementsTest extends TestCase
             'comment' => 'More like this.',
         ]);
         Review::create([
+            'member_id' => $member->id,
+            'book_id' => $reviewedOnly->id,
+            'rating' => 5,
+            'comment' => 'Recommend this genre too.',
+        ]);
+        Review::create([
             'member_id' => Member::factory()->create()->id,
             'book_id' => $recommended->id,
             'rating' => 5,
             'comment' => 'Strong pick.',
+        ]);
+        Review::create([
+            'member_id' => Member::factory()->create()->id,
+            'book_id' => $reviewGenreRecommendation->id,
+            'rating' => 5,
+            'comment' => 'Strong reviewed-genre pick.',
         ]);
         Review::create([
             'member_id' => Member::factory()->create()->id,
@@ -119,6 +200,7 @@ class RequestedImprovementsTest extends TestCase
         $ids = Cache::get(GenerateRecommendations::cacheKey($member->id));
 
         $this->assertContains($recommended->id, $ids);
+        $this->assertContains($reviewGenreRecommendation->id, $ids);
         $this->assertNotContains($borrowed->id, $ids);
     }
 

@@ -12,7 +12,7 @@ class StoreStaffRequest extends FormRequest
     public function authorize(): bool
     {
         // Admin-only: managing staff accounts is not a librarian capability.
-        return $this->user()?->isAdmin() ?? false;
+        return $this->user()?->can('isAdmin', User::class) ?? false;
     }
 
     public function rules(): array

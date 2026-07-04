@@ -29,4 +29,31 @@ class UserPolicy
     {
         return $user->isAdmin();
     }
+
+    public function isStaff(User $user): bool
+    {
+        return $user->isStaff();
+    }
+
+    public function manageSystemSettings(User $user): bool
+    {
+        return $user->isStaff();
+    }
+
+    public function reassignFromMembersPage(User $user, User $target): bool
+    {
+        return $user->isAdmin()
+            && $user->id !== $target->id
+            && ! $target->isAdmin();
+    }
+
+    public function changeRole(User $user, User $target): bool
+    {
+        return $user->isAdmin() && $user->id !== $target->id;
+    }
+
+    public function switchDemoRole(User $user): bool
+    {
+        return $user->getRawOriginal('role') === User::ROLE_ADMIN;
+    }
 }

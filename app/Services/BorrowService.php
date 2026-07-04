@@ -59,14 +59,14 @@ class BorrowService
      *
      * @throws BusinessRuleException
      */
-    public function return(Borrow $borrow): Borrow
+    public function return(Borrow $borrow, ?string $returnDate = null): Borrow
     {
         if ($borrow->status === Borrow::STATUS_RETURNED) {
             throw new BusinessRuleException('This book has already been returned.');
         }
 
-        return DB::transaction(function () use ($borrow) {
-            $returnedAt = now();
+        return DB::transaction(function () use ($borrow, $returnDate) {
+            $returnedAt = $returnDate ? \Illuminate\Support\Carbon::parse($returnDate) : now();
             $fine = Borrow::calculateFine($borrow->due_date, $returnedAt);
 
             $borrow->update([

@@ -11,6 +11,7 @@ use App\Models\Member;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 
 class MemberController extends Controller
@@ -68,7 +69,7 @@ class MemberController extends Controller
     }
 
     // AC-37
-    public function destroy(Member $member): JsonResponse
+    public function destroy(Member $member): Response
     {
         $this->authorize('delete', $member);
 
@@ -76,7 +77,7 @@ class MemberController extends Controller
             $member->user()->delete(); // cascades member -> borrows/reservations/reviews via FKs
         });
 
-        return response()->json(null, 204);
+        return response()->noContent();
     }
 
     // AC-35: borrow history + active borrows

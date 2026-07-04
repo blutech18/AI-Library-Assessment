@@ -13,6 +13,8 @@ class ReturnBorrowRequest extends FormRequest
 
     public function rules(): array
     {
-        return [];
+        return [
+            'return_date' => ['nullable', 'date'],
+        ];
     }
 }

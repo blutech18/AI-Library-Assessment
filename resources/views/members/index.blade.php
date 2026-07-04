@@ -135,7 +135,24 @@
                                     <span class="text-xs text-muted-foreground">—</span>
                                 @endif
                             </td>
-                            <td class="px-5 py-4 text-foreground/80 font-mono text-xs">{{ optional($member->membership_expires_at)->format('M j, Y') ?? '—' }}</td>
+                            <td class="px-5 py-4 text-foreground/80 font-mono text-xs">
+                                @if($member->user->role === 'member')
+                                    <div class="space-y-1">
+                                        <span>{{ optional($member->membership_expires_at)->format('M j, Y') ?? '—' }}</span>
+                                        @if($member->hasExpiredMembership())
+                                            <span class="inline-flex rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-red-700">
+                                                Expired
+                                            </span>
+                                        @elseif($member->membership_expires_at)
+                                            <span class="inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-emerald-700">
+                                                Active
+                                            </span>
+                                        @endif
+                                    </div>
+                                @else
+                                    <span class="text-muted-foreground">—</span>
+                                @endif
+                            </td>
                             <td class="px-5 py-4">
                                 @if($member->user->role === 'member')
                                     <form method="POST" action="{{ route('members.destroy', $member) }}" onsubmit="return confirm('Delete this member account? Their borrows, reservations, and reviews will be removed as well.');">

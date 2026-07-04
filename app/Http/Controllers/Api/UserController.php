@@ -3,86 +3,59 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\User\ChangeUserRoleRequest;
+use App\Http\Resources\ApiResponseResource;
+use App\Http\Resources\UserResource;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Resources\Json\JsonResource;
 
 class UserController extends Controller
 {
     /**
      * Get all users (admin only).
      */
-    public function index(Request $request): JsonResponse
+    public function index(Request $request): AnonymousResourceCollection
     {
         $this->authorize('viewAny', User::class);
 
         $users = User::paginate(15);
 
-        return response()->json([
-            'data' => $users->items(),
-            'pagination' => [
-                'total' => $users->total(),
-                'per_page' => $users->perPage(),
-                'current_page' => $users->currentPage(),
-                'last_page' => $users->lastPage(),
-            ],
-        ]);
+        return UserResource::collection($users);
     }
 
     /**
      * Get a single user (admin only or self).
      */
-    public function show(User $user): JsonResponse
+    public function show(User $user): UserResource|JsonResponse
     {
-        if (auth()->id() !== $user->id && !auth()->user()->isAdmin()) {
-            return response()->json(['message' => 'Unauthorized'], 403);
-        }
+        $this->authorize('view', $user);
 
-        return response()->json([
-            'id' => $user->id,
-            'name' => $user->name,
-            'email' => $user->email,
-            'role' => $user->role,
-            'phone' => $user->phone,
-            'department' => $user->department,
-            'profile_picture' => $user->profile_picture ? asset('storage/' . $user->profile_picture) : null,
-            'created_at' => $user->created_at,
-        ]);
+        return new UserResource($user);
     }
 
     /**
      * Change user role (admin only).
      */
-    public function changeRole(Request $request, User $user): JsonResponse
+    public function changeRole(ChangeUserRoleRequest $request, User $user): JsonResource|JsonResponse
     {
-        $this->authorize('isAdmin');
+        $validated = $request->validated();
 
-        $validated = $request->validate([
-            'role' => ['required', 'string', Rule::in([
-                User::ROLE_ADMIN,
-                User::ROLE_LIBRARIAN,
-                User::ROLE_MEMBER,
-            ])],
-        ]);
-
-        // Prevent changing own role
-        if (auth()->id() === $user->id) {
-            return response()->json([
+        if (auth()->user()->cannot('changeRole', $user)) {
+            return (new ApiResponseResource([
                 'message' => 'Cannot change your own role.',
-            ], 422);
+            ]))->response()->setStatusCode(422);
         }
 
         $user->update(['role' => $validated['role']]);
 
-        return response()->json([
+        $user->syncMemberProfileForRole($validated['role']);
+
+        return new ApiResponseResource([
             'message' => 'User role updated successfully.',
-            'user' => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email,
-                'role' => $user->role,
-            ],
+            'user' => new UserResource($user->fresh()),
         ]);
     }
 }
