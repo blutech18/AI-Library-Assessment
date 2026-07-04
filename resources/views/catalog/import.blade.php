@@ -37,8 +37,9 @@
 
     {{-- Step 1: Upload --}}
     <div x-show="step === 'upload'" class="rounded-2xl border border-border bg-card text-card-foreground p-6 shadow-sm">
-        <div class="rounded-xl border-2 border-dashed border-input p-8 text-center transition duration-200"
+        <div class="group cursor-pointer rounded-xl border-2 border-dashed border-input p-8 text-center transition duration-200"
              :class="dragging ? 'border-primary bg-primary/10' : 'border-input'"
+             @click="$refs.file.click()"
              @dragover.prevent="dragging = true" @dragleave.prevent="dragging = false"
              @drop.prevent="handleDrop($event)">
 
@@ -49,7 +50,7 @@
                     </span>
                     <p class="mt-3 text-sm font-medium text-foreground">
                         Drag &amp; drop your PDF here, or
-                        <button type="button" @click="$refs.file.click()" class="text-primary font-semibold underline underline-offset-2 hover:text-primary/90 transition">browse files</button>
+                        <button type="button" @click="$refs.file.click()" class="text-primary font-semibold hover:text-primary/90 transition">browse files</button>
                     </p>
                     <p class="mt-1.5 text-xs text-muted-foreground">PDF only · up to 10 MB</p>
                 </div>
