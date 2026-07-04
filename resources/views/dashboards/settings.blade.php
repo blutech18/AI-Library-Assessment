@@ -89,6 +89,14 @@
                         <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
                     @enderror
                 </div>
+                <div>
+                    <label class="block text-xs font-bold text-muted-foreground uppercase tracking-wide">Fine Per Overdue Day</label>
+                    <input type="number" name="fine_per_day" value="{{ old('fine_per_day', number_format($finePerDay, 2, '.', '')) }}" min="0" max="100" step="0.01"
+                           class="mt-1.5 block w-full rounded-xl border border-input bg-background text-foreground px-3.5 py-2.5 text-sm placeholder:text-muted-foreground shadow-sm transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary @error('fine_per_day') border-red-500 @enderror">
+                    @error('fine_per_day')
+                        <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
+                    @enderror
+                </div>
             </div>
             @endif
 
@@ -111,7 +119,7 @@
             <div class="divide-y divide-border">
                 <div class="flex items-center justify-between py-3.5 text-sm">
                     <span class="text-muted-foreground font-medium">Fine rate</span>
-                    <span class="font-bold text-foreground font-mono">$0.50 / overdue day</span>
+                    <span class="font-bold text-foreground font-mono">${{ number_format($finePerDay, 2) }} / overdue day</span>
                 </div>
                 <div class="flex items-center justify-between py-3.5 text-sm">
                     <span class="text-muted-foreground font-medium">Borrow limit</span>

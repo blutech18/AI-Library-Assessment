@@ -4,25 +4,33 @@
 @section('content')
 <div x-data="borrowManager()">
 
-    {{-- Header --}}
-    <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
-        <div class="flex items-start gap-3">
-            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                <x-icon name="borrows" class="h-5 w-5" />
-            </span>
-            <div>
-                <h1 class="text-2xl font-bold tracking-tight text-foreground">Borrow &amp; Return</h1>
-                <p class="text-sm text-muted-foreground">Issue books to members and process returns with live fine calculation.</p>
+    {{-- Enhanced Header with Gradient --}}
+    <div class="mb-6 -mx-4 sm:-mx-6 -mt-4 px-4 sm:px-6 py-8 rounded-b-2xl" style="background: linear-gradient(145deg, hsl(228,100%,59%) 0%, hsl(228,80%,42%) 45%, hsl(228,72%,22%) 100%);">
+        <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-6">
+            <div class="flex items-start gap-3">
+                <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/20 text-white">
+                    <x-icon name="borrows" class="h-6 w-6" />
+                </span>
+                <div>
+                    <h1 class="text-3xl font-bold tracking-tight text-white">Borrow &amp; Return</h1>
+                    <p class="text-sm text-white/80 mt-1">Issue books to members and process returns with live fine calculation.</p>
+                </div>
             </div>
         </div>
-        <div class="flex flex-wrap items-center gap-3">
-            <div class="rounded-xl border border-border bg-card text-card-foreground px-4 py-2.5 text-center shadow-sm">
-                <p class="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Active</p>
-                <p class="text-lg font-bold text-blue-600 dark:text-blue-400 mt-0.5">{{ $counts['active'] }}</p>
+        
+        {{-- Stats Row --}}
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="rounded-xl bg-white/10 backdrop-blur-sm px-4 py-3 border border-white/20">
+                <p class="text-[10px] font-bold text-white/70 uppercase tracking-wider">Today</p>
+                <p class="text-lg font-bold text-white mt-0.5">{{ now()->format('M j') }}</p>
             </div>
-            <div class="rounded-xl border border-border bg-card text-card-foreground px-4 py-2.5 text-center shadow-sm">
-                <p class="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Overdue</p>
-                <p class="text-lg font-bold text-red-600 dark:text-red-400 mt-0.5">{{ $counts['overdue'] }}</p>
+            <div class="rounded-xl bg-white/10 backdrop-blur-sm px-4 py-3 border border-white/20">
+                <p class="text-[10px] font-bold text-white/70 uppercase tracking-wider">Active</p>
+                <p class="text-lg font-bold text-white mt-0.5">{{ $counts['active'] }}</p>
+            </div>
+            <div class="rounded-xl bg-red-500/20 backdrop-blur-sm px-4 py-3 border border-red-400/30">
+                <p class="text-[10px] font-bold text-red-200 uppercase tracking-wider">Overdue</p>
+                <p class="text-lg font-bold text-red-100 mt-0.5">{{ $counts['overdue'] }}</p>
             </div>
             <div class="rounded-xl border border-border bg-card text-card-foreground px-4 py-2.5 text-center shadow-sm">
                 <p class="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Returned</p>
@@ -35,9 +43,9 @@
         {{-- Issue form --}}
         <div class="lg:col-span-1">
             <div class="rounded-2xl border border-border bg-card text-card-foreground shadow-sm overflow-hidden">
-                <div class="flex items-center gap-2 border-b border-border px-5 py-4 bg-muted">
-                    <x-icon name="plus" class="h-4 w-4 text-muted-foreground" />
-                    <h2 class="font-bold text-foreground text-sm">Issue a Book</h2>
+                <div class="flex items-center gap-2 border-b border-border px-5 py-4" style="background: linear-gradient(145deg, hsl(228,100%,59%) 0%, hsl(228,80%,42%) 45%, hsl(228,72%,22%) 100%);">
+                    <x-icon name="plus" class="h-4 w-4 text-white" />
+                    <h2 class="font-bold text-white text-sm">Issue a Book</h2>
                 </div>
                 <div class="p-5">
                     <div x-show="message" x-cloak class="mb-4 rounded-xl px-3 py-2.5 text-sm font-semibold"
@@ -72,8 +80,8 @@
         {{-- Borrow list --}}
         <div class="lg:col-span-2">
             <div class="overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-sm">
-                <div class="border-b border-border px-5 py-4 bg-muted">
-                    <h2 class="font-bold text-foreground text-sm">All Borrows</h2>
+                <div class="border-b border-border px-5 py-4" style="background: linear-gradient(145deg, hsl(228,100%,59%) 0%, hsl(228,80%,42%) 45%, hsl(228,72%,22%) 100%);">
+                    <h2 class="font-bold text-white text-sm">All Borrows</h2>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-sm">
@@ -89,18 +97,27 @@
                         </thead>
                         <tbody class="divide-y divide-border">
                             @forelse($borrows as $b)
+                                @php
+                                    $displayStatus = $b->display_status;
+                                    $displayFine = $b->live_fine_amount;
+                                @endphp
                                 <tr class="hover:bg-muted/50 transition">
                                     <td class="px-5 py-4 font-semibold text-foreground max-w-[200px] truncate">{{ $b->book->title ?? '—' }}</td>
                                     <td class="px-3 py-4 text-foreground/80">{{ $b->member->user->name ?? '—' }}</td>
-                                    <td class="px-3 py-4 text-foreground/80 font-mono text-xs">{{ optional($b->due_date)->format('M j, Y') }}</td>
+                                    <td class="px-3 py-4 text-foreground/80 font-mono text-xs">
+                                        {{ optional($b->due_date)->format('M j, Y') }}
+                                        @if($displayStatus === 'overdue' && $b->status !== 'returned')
+                                            <span class="block text-[10px] font-bold text-destructive">{{ now()->startOfDay()->diffInDays($b->due_date->copy()->startOfDay()) }}d late</span>
+                                        @endif
+                                    </td>
                                     <td class="px-3 py-4">
                                         @php
-                                            $cls = $b->status === 'returned' ? 'bg-muted text-foreground/85 border border-border'
-                                                : ($b->status === 'overdue' ? 'bg-destructive/10 text-destructive font-bold' : 'bg-primary/10 text-primary font-bold');
+                                            $cls = $displayStatus === 'returned' ? 'bg-muted text-foreground/85 border border-border'
+                                                : ($displayStatus === 'overdue' ? 'bg-destructive/10 text-destructive font-bold' : 'bg-primary/10 text-primary font-bold');
                                         @endphp
-                                        <span class="inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider {{ $cls }}">{{ $b->status }}</span>
+                                        <span class="inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider {{ $cls }}">{{ $displayStatus }}</span>
                                     </td>
-                                    <td class="px-3 py-4 {{ $b->fine_amount > 0 ? 'font-bold text-destructive' : 'text-muted-foreground' }}">${{ number_format($b->fine_amount, 2) }}</td>
+                                    <td class="px-3 py-4 {{ $displayFine > 0 ? 'font-bold text-destructive' : 'text-muted-foreground' }}">${{ number_format($displayFine, 2) }}</td>
                                     <td class="px-5 py-4 text-right">
                                         @if($b->status !== 'returned')
                                             @php $payload = ['id' => $b->id, 'book' => $b->book->title ?? '—', 'member' => $b->member->user->name ?? '—', 'due' => optional($b->due_date)->format('M j, Y')]; @endphp

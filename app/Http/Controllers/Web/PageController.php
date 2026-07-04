@@ -3,13 +3,17 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Member\StoreMemberRequest;
 use App\Models\Book;
 use App\Models\Borrow;
 use App\Models\Category;
 use App\Models\Member;
+use App\Models\User;
 use App\Services\BorrowService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class PageController extends Controller
@@ -63,8 +67,8 @@ class PageController extends Controller
 
         return [
             'total_books' => Book::count(),
-            'active_borrows' => Borrow::whereIn('status', ['active', 'overdue'])->count(),
-            'overdue_count' => Borrow::where('status', 'overdue')->count(),
+            'active_borrows' => Borrow::currentlyActive()->count(),
+            'overdue_count' => Borrow::liveOverdue()->count(),
             'members' => Member::count(),
             'top_genres' => Book::selectRaw('genre, COUNT(*) as count')
                 ->whereNotNull('genre')->groupBy('genre')
@@ -81,11 +85,11 @@ class PageController extends Controller
                 'failed' => Book::where('ai_status', 'failed')->count(),
             ],
             'reservation_queue' => \App\Models\Reservation::with(['book', 'member.user'])->latest()->limit(4)->get(),
-            'overdue_alerts' => Borrow::with(['book', 'member.user'])->where('status', 'overdue')->latest()->limit(4)->get(),
+            'overdue_alerts' => Borrow::with(['book', 'member.user'])->liveOverdue()->latest()->limit(4)->get(),
             'borrow_health' => [
-                'active' => Borrow::where('status', 'active')->count(),
-                'due_soon' => Borrow::where('status', 'active')->where('due_date', '<=', now()->addHours(48))->count(),
-                'overdue' => Borrow::where('status', 'overdue')->count(),
+                'active' => Borrow::currentlyActive()->where('due_date', '>=', now())->count(),
+                'due_soon' => Borrow::currentlyActive()->whereBetween('due_date', [now(), now()->addHours(48)])->count(),
+                'overdue' => Borrow::liveOverdue()->count(),
                 'avg_return_time' => number_format($avgReturnDays, 1),
             ],
             'recent_activity' => $recentActivity,
@@ -127,7 +131,7 @@ class PageController extends Controller
         $member = $user->member;
 
         $activeBorrows = $member
-            ? $member->borrows()->with('book')->whereIn('status', ['active', 'overdue'])->latest()->get()
+            ? $member->borrows()->with('book')->currentlyActive()->latest()->get()
             : collect();
 
         $reservations = $member
@@ -141,7 +145,7 @@ class PageController extends Controller
         $stats = [
             'member_code' => $member ? $member->member_code : 'N/A',
             'active_borrows' => $activeBorrows->count(),
-            'outstanding_fine' => $member ? $member->fine_total : 0.00,
+            'outstanding_fine' => $member ? $member->live_fine_total : 0.00,
             'active_reservations' => $member ? \App\Models\Reservation::where('member_id', $member->id)->where('status', 'pending')->count() : 0,
         ];
 
@@ -181,16 +185,55 @@ class PageController extends Controller
 
         // Shelf: active/overdue borrows for the current member only
         $shelfBorrows = collect();
+        $preferredTopRatedBooks = collect();
         $user = auth()->user();
         if ($user && !$user->isStaff() && $user->member) {
             $shelfBorrows = $user->member->borrows()
                 ->with(['book.categories'])
-                ->whereIn('status', [Borrow::STATUS_ACTIVE, Borrow::STATUS_OVERDUE])
+                ->currentlyActive()
                 ->orderBy('due_date', 'asc')
                 ->get();
+
+            $preferredGenres = $this->preferredGenresForMember($user->member);
+
+            if ($preferredGenres->isNotEmpty()) {
+                $preferredTopRatedBooks = Book::with('categories')
+                    ->withAvg('reviews', 'rating')
+                    ->withCount('reviews')
+                    ->whereIn('genre', $preferredGenres)
+                    ->whereHas('reviews', fn ($q) => $q->where('rating', '>=', 4))
+                    ->orderByDesc('reviews_avg_rating')
+                    ->orderByDesc('reviews_count')
+                    ->limit(5)
+                    ->get();
+            }
         }
 
-        return view('books.index', compact('books', 'categories', 'shelfBorrows'));
+        return view('books.index', compact('books', 'categories', 'shelfBorrows', 'preferredTopRatedBooks'));
+    }
+
+    private function preferredGenresForMember(Member $member)
+    {
+        $borrowGenres = $member->borrows()
+            ->join('books', 'borrows.book_id', '=', 'books.id')
+            ->whereNotNull('books.genre')
+            ->pluck('books.genre');
+
+        $reviewGenres = $member->reviews()
+            ->join('books', 'reviews.book_id', '=', 'books.id')
+            ->where('reviews.rating', '>=', 4)
+            ->whereNotNull('books.genre')
+            ->pluck('books.genre');
+
+        return $borrowGenres
+            ->merge($reviewGenres)
+            ->map(fn ($genre) => trim((string) $genre))
+            ->filter()
+            ->countBy()
+            ->sortDesc()
+            ->keys()
+            ->take(5)
+            ->values();
     }
 
     // AC-73
@@ -204,8 +247,9 @@ class PageController extends Controller
     public function bookForm(?Book $book = null): View
     {
         $categories = Category::orderBy('name')->get();
+        $genreOptions = app(\App\Services\BookGenreService::class)->options();
 
-        return view('books.form', compact('book', 'categories'));
+        return view('books.form', compact('book', 'categories', 'genreOptions'));
     }
 
     // AC-75
@@ -217,9 +261,16 @@ class PageController extends Controller
     }
 
     // AC-77
-    public function members(): View
+    public function members(Request $request): View
     {
         $user = auth()->user();
+        $filters = [
+            'search' => trim((string) $request->query('search', '')),
+            'role' => (string) $request->query('role', 'all'),
+            'risk' => (string) $request->query('risk', 'all'),
+            'expiry' => (string) $request->query('expiry', 'all'),
+        ];
+
         if ($user && $user->role === \App\Models\User::ROLE_ADMIN) {
             $membersList = Member::with('user')->withCount('activeBorrows')->latest()->get();
             
@@ -239,6 +290,28 @@ class PageController extends Controller
                 }
             }
 
+            $membersList = $membersList->filter(function (Member $member) use ($filters) {
+                $matchesSearch = $filters['search'] === ''
+                    || str_contains(strtolower($member->user->name ?? ''), strtolower($filters['search']))
+                    || str_contains(strtolower($member->user->email ?? ''), strtolower($filters['search']))
+                    || str_contains(strtolower($member->member_code ?? ''), strtolower($filters['search']));
+
+                $matchesRole = $filters['role'] === 'all'
+                    || ($member->user && $member->user->role === $filters['role']);
+
+                $matchesRisk = $filters['risk'] === 'all'
+                    || (($member->risk_level ?? 'none') === $filters['risk']);
+
+                $matchesExpiry = match ($filters['expiry']) {
+                    'expired' => $member->hasExpiredMembership(),
+                    'active' => $member->membership_expires_at !== null && ! $member->hasExpiredMembership(),
+                    'none' => $member->membership_expires_at === null,
+                    default => true,
+                };
+
+                return $matchesSearch && $matchesRole && $matchesRisk && $matchesExpiry;
+            })->values();
+
             $page = request()->get('page', 1);
             $perPage = 15;
             $paginated = new \Illuminate\Pagination\LengthAwarePaginator(
@@ -249,11 +322,109 @@ class PageController extends Controller
                 ['path' => request()->url(), 'query' => request()->query()]
             );
 
-            return view('members.index', ['members' => $paginated]);
+            return view('members.index', ['members' => $paginated, 'filters' => $filters]);
         } else {
-            $members = Member::with('user')->withCount('activeBorrows')->latest()->paginate(15);
-            return view('members.index', compact('members'));
+            $members = Member::with('user')
+                ->withCount('activeBorrows')
+                ->when($filters['search'] !== '', function ($query) use ($filters) {
+                    $query->where(function ($memberQuery) use ($filters) {
+                        $memberQuery->where('member_code', 'like', '%' . $filters['search'] . '%')
+                            ->orWhereHas('user', function ($userQuery) use ($filters) {
+                                $userQuery->where('name', 'like', '%' . $filters['search'] . '%')
+                                    ->orWhere('email', 'like', '%' . $filters['search'] . '%');
+                            });
+                    });
+                })
+                ->when($filters['risk'] !== 'all', function ($query) use ($filters) {
+                    if ($filters['risk'] === 'none') {
+                        $query->whereNull('risk_level');
+                    } else {
+                        $query->where('risk_level', $filters['risk']);
+                    }
+                })
+                ->when($filters['expiry'] !== 'all', function ($query) use ($filters) {
+                    match ($filters['expiry']) {
+                        'expired' => $query->whereDate('membership_expires_at', '<', now()->toDateString()),
+                        'active' => $query->whereDate('membership_expires_at', '>=', now()->toDateString()),
+                        'none' => $query->whereNull('membership_expires_at'),
+                        default => $query,
+                    };
+                })
+                ->latest()
+                ->paginate(15)
+                ->withQueryString();
+
+            return view('members.index', compact('members', 'filters'));
         }
+    }
+
+    public function storeMember(StoreMemberRequest $request): RedirectResponse
+    {
+        DB::transaction(function () use ($request) {
+            $user = User::create([
+                'name' => $request->name,
+                'email' => $request->email,
+                'password' => $request->password,
+                'role' => User::ROLE_MEMBER,
+            ]);
+
+            Member::create([
+                'user_id' => $user->id,
+                'membership_expires_at' => $request->membership_expires_at,
+            ]);
+        });
+
+        return redirect()->route('members.index')->with('status', 'Member account created. The user can now sign in.');
+    }
+
+    public function memberCreate(): View
+    {
+        return view('members.create');
+    }
+
+    public function destroyMember(Member $member): RedirectResponse
+    {
+        $this->authorize('delete', $member);
+
+        if ($member->user->role !== User::ROLE_MEMBER) {
+            return back()->withErrors(['member' => 'Only member accounts can be deleted from this page.']);
+        }
+
+        DB::transaction(function () use ($member) {
+            $member->user()->delete();
+        });
+
+        return redirect()->route('members.index')->with('status', 'Member account deleted successfully. Borrow history and related records were removed with it.');
+    }
+
+    public function updateMemberRole(Request $request, User $user): RedirectResponse
+    {
+        if (! auth()->user()->isAdmin()) {
+            abort(403);
+        }
+
+        if ($user->id === auth()->id()) {
+            return back()->withErrors(['role' => 'You cannot change your own role from this page.']);
+        }
+
+        if ($user->role === User::ROLE_ADMIN) {
+            return back()->withErrors(['role' => 'Admin accounts cannot be reassigned from this page.']);
+        }
+
+        $validated = $request->validate([
+            'role' => ['required', 'in:' . User::ROLE_LIBRARIAN . ',' . User::ROLE_MEMBER],
+        ]);
+
+        $user->update(['role' => $validated['role']]);
+
+        if ($validated['role'] === User::ROLE_MEMBER && ! $user->member) {
+            Member::create([
+                'user_id' => $user->id,
+                'membership_expires_at' => null,
+            ]);
+        }
+
+        return back()->with('status', 'Account role updated to ' . ucfirst($validated['role']) . '.');
     }
 
     // AC-78
@@ -272,8 +443,8 @@ class PageController extends Controller
         $members = Member::with('user')->get();
 
         $counts = [
-            'active' => Borrow::where('status', 'active')->count(),
-            'overdue' => Borrow::where('status', 'overdue')->count(),
+            'active' => Borrow::currentlyActive()->where('due_date', '>=', now())->count(),
+            'overdue' => Borrow::liveOverdue()->count(),
             'returned' => Borrow::where('status', 'returned')->count(),
         ];
 
@@ -289,7 +460,26 @@ class PageController extends Controller
     // AC-80
     public function recommendations(): View
     {
-        return view('recommendations.index');
+        $preferredTopRatedBooks = collect();
+        $user = auth()->user();
+
+        if ($user && $user->member) {
+            $preferredGenres = $this->preferredGenresForMember($user->member);
+
+            if ($preferredGenres->isNotEmpty()) {
+                $preferredTopRatedBooks = Book::with('categories')
+                    ->withAvg('reviews', 'rating')
+                    ->withCount('reviews')
+                    ->whereIn('genre', $preferredGenres)
+                    ->whereHas('reviews', fn ($q) => $q->where('rating', '>=', 4))
+                    ->orderByDesc('reviews_avg_rating')
+                    ->orderByDesc('reviews_count')
+                    ->limit(5)
+                    ->get();
+            }
+        }
+
+        return view('recommendations.index', compact('preferredTopRatedBooks'));
     }
 
     public function booksManage(Request $request): View
@@ -430,7 +620,7 @@ class PageController extends Controller
 
         // Mark the reservation as fulfilled now that a borrow has been created
         $reservation->update([
-            'status'     => \App\Models\Reservation::STATUS_FULFILLED,
+            'status'     => \App\Models\Reservation::STATUS_BORROWED,
             'expires_at' => now(),
         ]);
 
@@ -482,6 +672,42 @@ class PageController extends Controller
         }
 
         return redirect()->back()->with('success', 'Reservation denied successfully.');
+    }
+
+    public function cancelReservation(\App\Models\Reservation $reservation)
+    {
+        if ($reservation->status !== \App\Models\Reservation::STATUS_PENDING) {
+            return redirect()->back()->with('error', 'Only pending reservations can be cancelled.');
+        }
+
+        if (! auth()->user()->isStaff() && $reservation->member_id !== (auth()->user()->member->id ?? 0)) {
+            abort(403);
+        }
+
+        $reservation->update([
+            'status' => \App\Models\Reservation::STATUS_CANCELLED,
+        ]);
+
+        $reservation->member->user->notify(
+            new \App\Notifications\GenericNotification(
+                "Your borrow request for '" . ($reservation->book->title ?? 'Book') . "' was cancelled.",
+                $reservation->book->title ?? null,
+                url('/reservations'),
+                'reservation_cancelled',
+            )
+        );
+
+        $staff = \App\Models\User::whereIn('role', [\App\Models\User::ROLE_ADMIN, \App\Models\User::ROLE_LIBRARIAN])->get();
+        foreach ($staff as $staffUser) {
+            $staffUser->notify(new \App\Notifications\GenericNotification(
+                "Borrow request for '" . ($reservation->book->title ?? 'Book') . "' by " . ($reservation->member->user->name ?? 'Member') . " was cancelled.",
+                $reservation->book->title ?? null,
+                url('/reservations'),
+                'reservation_cancelled',
+            ));
+        }
+
+        return redirect()->back()->with('success', 'Reservation cancelled successfully.');
     }
 
     public function reviews(): View
@@ -621,8 +847,9 @@ class PageController extends Controller
         ];
         
         $currentModel = $user->preferred_ai_model ?? config('groq.model');
+        $finePerDay = app(\App\Services\LibrarySettings::class)->finePerDay();
         
-        return view('dashboards.settings', compact('user', 'apiKeyStatus', 'apiKeyMasked', 'failedJobsCount', 'availableModels', 'currentModel'));
+        return view('dashboards.settings', compact('user', 'apiKeyStatus', 'apiKeyMasked', 'failedJobsCount', 'availableModels', 'currentModel', 'finePerDay'));
     }
 
     public function saveSettings(Request $request)
@@ -637,11 +864,22 @@ class PageController extends Controller
 
         if ($user->isStaff()) {
             $rules['groq_api_key'] = 'nullable|string|max:255';
+            $rules['fine_per_day'] = 'nullable|numeric|min:0|max:100';
         }
 
         $validated = $request->validate($rules);
 
+        $settings = [];
+        if (array_key_exists('fine_per_day', $validated)) {
+            $settings['fine_per_day'] = (float) $validated['fine_per_day'];
+            unset($validated['fine_per_day']);
+        }
+
         $user->update($validated);
+
+        if ($user->isStaff() && array_key_exists('fine_per_day', $settings)) {
+            app(\App\Services\LibrarySettings::class)->setFinePerDay($settings['fine_per_day']);
+        }
 
         return redirect()->back()->with('success', 'Profile updated successfully.');
     }

@@ -123,10 +123,10 @@
         <p class="text-[9px] text-slate-500 dark:text-slate-400 font-semibold mt-0.5">No copies on shelf</p>
     </div>
 
-    <!-- Card 8: AI Queue -->
+    <!-- Card 8: AI Cataloging -->
     <div class="rounded-xl border border-border bg-card p-3 shadow-sm transition hover:shadow-md duration-150">
         <div class="flex items-center justify-between">
-            <p class="text-[9px] font-bold text-muted-foreground uppercase tracking-wider">AI Queue</p>
+            <p class="text-[9px] font-bold text-muted-foreground uppercase tracking-wider">AI Cataloging</p>
             <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400">
                 <x-icon name="sparkles" class="h-3.5 w-3.5" />
             </span>
@@ -270,7 +270,7 @@
                     </div>
                     @php
                         $resBadge = $res->status === 'notified' ? 'bg-blue-50 text-blue-750 ring-blue-600/10'
-                                  : ($res->status === 'fulfilled' ? 'bg-green-55 text-green-750 ring-green-600/10'
+                                  : ($res->status === 'borrowed' ? 'bg-green-55 text-green-750 ring-green-600/10'
                                   : ($res->status === 'cancelled' || $res->status === 'expired' ? 'bg-red-50 text-red-750 ring-red-600/10' : 'bg-amber-50 text-amber-700 ring-amber-600/10'));
                     @endphp
                     <span class="inline-flex items-center rounded-md px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wider ring-1 ring-inset {{ $resBadge }} shrink-0">{{ $res->status }}</span>
@@ -290,19 +290,21 @@
             </div>
             <a href="{{ route('borrows.index') }}" class="text-xs font-bold text-[#2f54eb] hover:underline">Full log</a>
         </div>
-        <div class="flow-root">
-            <ul role="list" class="-mb-8">
-                @forelse($stats['recent_activity'] as $act)
+        <div class="flow-root pt-1 pl-1">
+            <ul role="list" class="space-y-0 pb-1">
+                @forelse(collect($stats['recent_activity'])->take(5) as $act)
                     <li>
-                        <div class="relative pb-5">
-                            <span class="absolute top-4 left-2 -ml-px h-full w-0.5 bg-slate-50 dark:bg-slate-755" aria-hidden="true"></span>
+                        <div class="relative {{ $loop->last ? 'pb-0' : 'pb-5' }}">
+                            @unless($loop->last)
+                                <span class="absolute top-4 left-2 -ml-px h-full w-0.5 bg-slate-50 dark:bg-slate-755" aria-hidden="true"></span>
+                            @endunless
                             <div class="relative flex space-x-3">
                                 <div>
                                     <span class="h-4 w-4 rounded-full flex items-center justify-center ring-4 ring-white dark:ring-slate-800 {{ $act['color'] }}"></span>
                                 </div>
-                                <div class="flex-1 min-w-0 pt-0">
-                                    <p class="text-xs font-bold text-foreground dark:text-slate-200 leading-tight">{{ $act['title'] }}</p>
-                                    <p class="text-[9px] text-slate-450 mt-0.5 leading-none">{{ $act['user'] }} &bull; {{ \Carbon\Carbon::parse($act['time'])->diffForHumans(null, true) }}</p>
+                                <div class="flex-1 min-w-0 pt-0 overflow-hidden">
+                                    <p class="text-xs font-bold text-foreground dark:text-slate-200 leading-tight break-words line-clamp-2">{{ $act['title'] }}</p>
+                                    <p class="text-[9px] text-slate-450 mt-0.5 leading-none truncate">{{ $act['user'] }} &bull; {{ \Carbon\Carbon::parse($act['time'])->diffForHumans(null, true) }}</p>
                                 </div>
                             </div>
                         </div>

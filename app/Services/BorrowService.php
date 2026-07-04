@@ -116,7 +116,7 @@ class BorrowService
             throw new BusinessRuleException('Member already has the maximum of ' . self::MAX_ACTIVE_BORROWS . ' active borrows.');
         }
 
-        if ((float) $member->fine_total > self::FINE_BLOCK_THRESHOLD) {
+        if ((float) $member->live_fine_total > self::FINE_BLOCK_THRESHOLD) {
             throw new BusinessRuleException('Member has an outstanding fine over $' . number_format(self::FINE_BLOCK_THRESHOLD, 2) . '. Please settle before borrowing.');
         }
 

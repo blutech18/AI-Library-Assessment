@@ -192,7 +192,7 @@
                     <div class="absolute top-2.5 left-2.5">
                         @if($book->stock_status === 'available' || $book->stock_status === 'new')
                             <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 border border-emerald-200/50 dark:border-emerald-850/50">
-                                Published
+                                Available
                             </span>
                         @elseif($book->stock_status === 'upcoming')
                             <span class="inline-flex items-center gap-1 rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-350 border border-slate-200/50 dark:border-slate-750">

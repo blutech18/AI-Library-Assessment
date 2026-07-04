@@ -2,19 +2,22 @@
 @section('title', 'Reviews')
 
 @section('content')
-<div class="mb-6 flex items-start gap-3">
-    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-        <x-icon name="star" class="h-5 w-5" />
-    </span>
-    <div>
-        <h1 class="text-2xl font-bold tracking-tight text-foreground">Reviews</h1>
-        <p class="text-sm text-muted-foreground font-medium font-sans">Manage reader reviews, ratings, and catalog comments.</p>
+{{-- Enhanced Header with Gradient --}}
+<div class="mb-6 -mx-4 sm:-mx-6 -mt-4 px-4 sm:px-6 py-8 rounded-b-2xl" style="background: linear-gradient(145deg, hsl(228,100%,59%) 0%, hsl(228,80%,42%) 45%, hsl(228,72%,22%) 100%);">
+    <div class="flex items-start gap-3">
+        <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/20">
+            <x-icon name="star" class="h-6 w-6 text-white" />
+        </span>
+        <div>
+            <h1 class="text-3xl font-bold tracking-tight text-white">Reviews</h1>
+            <p class="text-sm text-white/80 font-medium font-sans mt-1">Manage reader reviews, ratings, and catalog comments.</p>
+        </div>
     </div>
 </div>
 
 <div class="overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-sm">
     <table class="w-full text-sm">
-        <thead class="bg-muted text-left text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border">
+        <thead style="background: linear-gradient(145deg, hsl(228,100%,59%) 0%, hsl(228,80%,42%) 45%, hsl(228,72%,22%) 100%);" class="text-left text-xs font-bold uppercase tracking-wider text-white border-b border-border">
             <tr>
                 <th class="px-5 py-3.5">Book</th>
                 <th class="px-5 py-3.5">Member</th>

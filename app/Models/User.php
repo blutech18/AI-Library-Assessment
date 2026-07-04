@@ -25,6 +25,7 @@ class User extends Authenticatable
         'department',
         'groq_api_key',
         'groq_usage_count',
+        'profile_picture',
     ];
 
     protected $hidden = [

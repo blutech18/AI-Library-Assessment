@@ -27,7 +27,7 @@ class GenerateRecommendations implements ShouldQueue
 
     public static function cacheKey(int $memberId): string
     {
-        return "recommendations:member:{$memberId}";
+        return "recommendations:v2:member:{$memberId}";
     }
 
     public function handle(GroqService $groq): void
@@ -42,30 +42,79 @@ class GenerateRecommendations implements ShouldQueue
             $groq->setUserContext($member->user);
         }
 
-        $history = $member->borrows()->with('book')->latest()->take(10)->get()
-            ->map(fn ($b) => $b->book?->title . ' by ' . $b->book?->author)
-            ->filter()
-            ->implode('; ');
-
-        $catalog = Book::query()
-            ->select('id', 'title', 'author', 'genre')
-            ->get()
-            ->map(fn ($b) => "#{$b->id}: {$b->title} by {$b->author} ({$b->genre})")
-            ->implode("\n");
-
-        $system = 'You are a book recommender. From the provided catalog, choose 5 book IDs '
-            . 'the member is most likely to enjoy. Respond ONLY as JSON: {"ids":[int,int,...]}.';
-
-        $user = "Borrow history: " . ($history ?: 'none') . "\n\nCatalog:\n" . $catalog;
-
-        $data = $groq->decodeJson($groq->chat($system, $user));
-        $ids = array_slice(array_filter((array) ($data['ids'] ?? []), 'is_numeric'), 0, 5);
+        $ids = $this->recommendedIdsFor($member);
 
         if (empty($ids)) {
-            // Fallback: top-rated / newest books so the page is never empty.
-            $ids = Book::latest()->take(5)->pluck('id')->all();
+            $ids = Book::withAvg('reviews', 'rating')
+                ->withCount('reviews')
+                ->orderByDesc('reviews_avg_rating')
+                ->orderByDesc('reviews_count')
+                ->latest()
+                ->take(5)
+                ->pluck('id')
+                ->all();
         }
 
         Cache::put(self::cacheKey($this->memberId), $ids, now()->addDay());
+    }
+
+    /**
+     * Score catalog books from genres found in borrowed books and 4+ star reviews.
+     *
+     * @return array<int, int>
+     */
+    protected function recommendedIdsFor(Member $member): array
+    {
+        $borrowedBookIds = $member->borrows()->pluck('book_id')->filter()->unique();
+
+        $borrowGenreWeights = $member->borrows()
+            ->join('books', 'borrows.book_id', '=', 'books.id')
+            ->whereNotNull('books.genre')
+            ->pluck('books.genre')
+            ->map(fn ($genre) => str($genre)->trim()->lower()->toString())
+            ->filter()
+            ->countBy();
+
+        $reviewGenreWeights = $member->reviews()
+            ->join('books', 'reviews.book_id', '=', 'books.id')
+            ->whereNotNull('books.genre')
+            ->where('reviews.rating', '>=', 4)
+            ->get(['books.genre', 'reviews.rating'])
+            ->groupBy(fn ($row) => str($row->genre)->trim()->lower()->toString())
+            ->map(fn ($rows) => $rows->sum('rating'));
+
+        $genreWeights = $borrowGenreWeights
+            ->merge($reviewGenreWeights)
+            ->map(fn ($weight, $genre) => ((int) ($borrowGenreWeights[$genre] ?? 0) * 2) + (int) ($reviewGenreWeights[$genre] ?? 0))
+            ->sortDesc();
+
+        if ($genreWeights->isEmpty()) {
+            return [];
+        }
+
+        return Book::query()
+            ->withAvg('reviews', 'rating')
+            ->withCount('reviews')
+            ->whereIn(\Illuminate\Support\Facades\DB::raw('LOWER(TRIM(genre))'), $genreWeights->keys()->all())
+            ->whereNotIn('id', $borrowedBookIds)
+            ->get()
+            ->map(function (Book $book) use ($genreWeights) {
+                $rating = (float) ($book->reviews_avg_rating ?? 0);
+                $ratingBonus = $rating >= 4 ? $rating * 3 : $rating;
+                $reviewCountBonus = min((int) $book->reviews_count, 10) / 2;
+
+                return [
+                    'id' => $book->id,
+                    'score' => ((int) ($genreWeights[str($book->genre)->trim()->lower()->toString()] ?? 0) * 10)
+                        + $ratingBonus
+                        + $reviewCountBonus
+                        + $book->created_at->timestamp / 1000000000,
+                ];
+            })
+            ->sortByDesc('score')
+            ->pluck('id')
+            ->take(5)
+            ->values()
+            ->all();
     }
 }

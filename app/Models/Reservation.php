@@ -11,7 +11,7 @@ class Reservation extends Model
     use HasFactory;
 
     public const STATUS_PENDING = 'pending';
-    public const STATUS_FULFILLED = 'fulfilled';
+    public const STATUS_BORROWED = 'borrowed';
     public const STATUS_CANCELLED = 'cancelled';
 
     public const HOLD_HOURS = 48;

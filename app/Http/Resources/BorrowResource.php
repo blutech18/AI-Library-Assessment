@@ -11,11 +11,12 @@ class BorrowResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'status' => $this->status,
+            'status' => $this->display_status,
+            'stored_status' => $this->status,
             'borrowed_at' => optional($this->borrowed_at)->toDateTimeString(),
             'due_date' => optional($this->due_date)->toDateTimeString(),
             'returned_at' => optional($this->returned_at)->toDateTimeString(),
-            'fine_amount' => (float) $this->fine_amount,
+            'fine_amount' => (float) $this->live_fine_amount,
             'book' => new BookResource($this->whenLoaded('book')),
             'member' => new MemberResource($this->whenLoaded('member')),
         ];

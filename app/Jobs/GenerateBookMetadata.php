@@ -115,6 +115,8 @@ class GenerateBookMetadata implements ShouldQueue
             }
         }
 
+        app(\App\Services\BookGenreService::class)->syncGenreCategory($book);
+
         $book->refresh()->refreshStockStatus();
     }
 

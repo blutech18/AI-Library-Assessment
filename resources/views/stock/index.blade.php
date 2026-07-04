@@ -63,8 +63,12 @@
                                           x-text="s.status"></span>
                                 </td>
                                 <td class="px-4 py-4 text-right">
-                                    <button x-show="s.status==='pending'" @click="receive(s.id)"
-                                            class="inline-flex items-center rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 transition">Mark received</button>
+                                    <div class="inline-flex items-center gap-2">
+                                        <button x-show="s.status==='pending'" @click="receive(s.id)"
+                                                class="inline-flex items-center rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 transition">Mark received</button>
+                                        <button @click="removeStock(s.id)"
+                                                class="inline-flex items-center rounded-xl border border-red-200 bg-red-50 px-3.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100 transition">Delete</button>
+                                    </div>
                                 </td>
                             </tr>
                         </template>
@@ -97,6 +101,16 @@ function stockManager(bookId) {
             const { ok, data } = await api('/stocks/' + id + '/receive', { method: 'PUT' });
             this.error = !ok;
             this.message = ok ? 'Stock received; copies updated.' : (data?.message || 'Could not receive stock.');
+            if (ok) { this.load(); }
+        },
+        async removeStock(id) {
+            if (!confirm('Delete this stock entry? Received entries can only be removed when their copies are still fully available.')) {
+                return;
+            }
+
+            const { ok, data } = await api('/stocks/' + id, { method: 'DELETE' });
+            this.error = !ok;
+            this.message = ok ? 'Stock entry deleted.' : (data?.message || 'Could not delete stock entry.');
             if (ok) { this.load(); }
         }
     };

@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\PdfImportController;
 use App\Http\Controllers\Api\RecommendationController;
 use App\Http\Controllers\Api\ReservationController;
 use App\Http\Controllers\Api\ReviewController;
+use App\Http\Controllers\Api\UserController;
 use Illuminate\Support\Facades\Route;
 
 // Public auth endpoints (AC-01, AC-02)
@@ -20,6 +21,7 @@ Route::post('/login', [AuthController::class, 'login']);
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/me', [AuthController::class, 'me']);
+    Route::put('/profile', [AuthController::class, 'updateProfile']);
 
     Route::get('/dashboard/stats', [DashboardController::class, 'stats']);
 
@@ -30,11 +32,17 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('books/{book}/stocks', [BookStockController::class, 'index']);
     Route::post('books/{book}/stocks', [BookStockController::class, 'store']);
     Route::put('stocks/{stock}/receive', [BookStockController::class, 'receive']);
+    Route::delete('stocks/{stock}', [BookStockController::class, 'destroy']);
 
     // Members (AC-32..AC-38)
     Route::apiResource('members', MemberController::class)->except(['update']);
     Route::match(['put', 'patch'], 'members/{member}', [MemberController::class, 'update']);
     Route::get('members/{member}/borrows', [MemberController::class, 'borrows']);
+
+    // Users (admin role management)
+    Route::get('users', [UserController::class, 'index']);
+    Route::get('users/{user}', [UserController::class, 'show']);
+    Route::put('users/{user}/role', [UserController::class, 'changeRole']);
 
     // Borrows (AC-39..AC-47)
     Route::get('borrows', [BorrowController::class, 'index']);

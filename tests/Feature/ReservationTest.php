@@ -125,7 +125,7 @@ class ReservationTest extends TestCase
             ->assertRedirect();
 
         // Reservation is fulfilled
-        $this->assertEquals(Reservation::STATUS_FULFILLED, $reservation->fresh()->status);
+        $this->assertEquals(Reservation::STATUS_BORROWED, $reservation->fresh()->status);
 
         // A borrow record was created for the member
         $this->assertDatabaseHas('borrows', [

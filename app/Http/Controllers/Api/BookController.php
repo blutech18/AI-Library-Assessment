@@ -56,6 +56,8 @@ class BookController extends Controller
             $book->categories()->sync($request->input('categories'));
         }
 
+        app(\App\Services\BookGenreService::class)->syncGenreCategory($book);
+
         $book->refreshStockStatus();
 
         // AC-58: dispatch AI cataloger via event, never synchronously.
@@ -111,6 +113,8 @@ class BookController extends Controller
         if ($request->has('categories')) {
             $book->categories()->sync($request->input('categories', []));
         }
+
+        app(\App\Services\BookGenreService::class)->syncGenreCategory($book);
 
         $book->refresh()->refreshStockStatus();
 
