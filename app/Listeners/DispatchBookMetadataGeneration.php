@@ -12,6 +12,6 @@ class DispatchBookMetadataGeneration
      */
     public function handle(BookCreated $event): void
     {
-        GenerateBookMetadata::dispatch($event->book->id);
+        GenerateBookMetadata::dispatch($event->book->id, auth()->id());
     }
 }

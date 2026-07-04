@@ -8,6 +8,73 @@
     $isStaff = $user && $user->isStaff();
 @endphp
 
+{{-- My Shelf: Member-only active borrows strip --}}
+@if($isMember && $shelfBorrows->isNotEmpty())
+<div class="mb-8">
+    <div class="mb-3 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+            <svg class="h-4 w-4 text-[#2f54eb]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+            </svg>
+            <h2 class="text-sm font-bold text-foreground font-serif tracking-tight">My Shelf</h2>
+            <span class="inline-flex items-center rounded-full bg-[#2f54eb]/10 px-2 py-0.5 text-[10px] font-bold text-[#2f54eb]">
+                {{ $shelfBorrows->count() }} {{ Str::plural('book', $shelfBorrows->count()) }} checked out
+            </span>
+        </div>
+        <a href="{{ route('borrows.index') }}" class="text-[11px] font-bold text-muted-foreground hover:text-foreground transition">
+            View all borrows →
+        </a>
+    </div>
+
+    <div class="flex gap-4 overflow-x-auto pb-2 snap-x snap-mandatory scrollbar-hide" style="scrollbar-width: none;">
+        @foreach($shelfBorrows as $borrow)
+        @php
+            $isOverdue = $borrow->status === 'overdue' || (now()->gt($borrow->due_date) && $borrow->status === 'active');
+            $daysLeft = now()->startOfDay()->diffInDays($borrow->due_date->startOfDay(), false);
+        @endphp
+        <a href="{{ route('books.show', $borrow->book) }}"
+           class="group relative flex-shrink-0 snap-start w-[130px] rounded-xl border {{ $isOverdue ? 'border-red-300 dark:border-red-800' : 'border-border' }} bg-card shadow-sm hover:shadow-md transition-all duration-200 overflow-hidden hover:-translate-y-0.5">
+            {{-- Book Cover --}}
+            <div class="relative w-full aspect-[2/3] bg-slate-50 dark:bg-slate-900 overflow-hidden">
+                @include('partials.book-cover', [
+                    'cover_image' => $borrow->book->cover_image,
+                    'title'       => $borrow->book->title,
+                    'genre'       => $borrow->book->genre,
+                    'imgClass'    => 'h-full w-full object-cover group-hover:scale-105 transition duration-300',
+                ])
+                {{-- Overdue / due-soon ribbon --}}
+                @if($isOverdue)
+                <div class="absolute top-0 left-0 right-0 bg-red-500/90 text-white text-[9px] font-bold uppercase tracking-wider text-center py-0.5">
+                    Overdue
+                </div>
+                @elseif($daysLeft <= 2)
+                <div class="absolute top-0 left-0 right-0 bg-amber-400/90 text-amber-900 text-[9px] font-bold uppercase tracking-wider text-center py-0.5">
+                    Due soon
+                </div>
+                @endif
+            </div>
+            {{-- Info --}}
+            <div class="p-2">
+                <p class="text-[11px] font-bold text-foreground leading-tight line-clamp-2 font-serif" title="{{ $borrow->book->title }}">
+                    {{ $borrow->book->title }}
+                </p>
+                <p class="mt-1 text-[9px] font-semibold {{ $isOverdue ? 'text-red-500' : 'text-muted-foreground' }}">
+                    @if($isOverdue)
+                        {{ abs($daysLeft) }}d overdue
+                    @elseif($daysLeft === 0)
+                        Due today
+                    @else
+                        {{ $daysLeft }}d left
+                    @endif
+                </p>
+            </div>
+        </a>
+        @endforeach
+    </div>
+</div>
+<hr class="border-border mb-6">
+@endif
+
 <div x-data="{ showAdvancedFilters: {{ request('category') ? 'true' : 'false' }} }">
     <!-- Page Header (Matches Products Title/Button layout) -->
     <div class="mb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -53,8 +120,12 @@
             <div class="flex items-center rounded-xl bg-slate-100 dark:bg-slate-800 p-0.5 border border-border">
                 @if($isMember)
                     <a href="{{ route('books.index', array_merge(request()->query(), ['sort' => 'borrowed'])) }}" 
-                       class="rounded-lg px-3 py-1 text-xs font-bold transition-all duration-200 select-none {{ request('sort') !== 'name' ? 'bg-white dark:bg-slate-900 text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground' }}">
+                       class="rounded-lg px-3 py-1 text-xs font-bold transition-all duration-200 select-none {{ request('sort', 'borrowed') === 'borrowed' ? 'bg-white dark:bg-slate-900 text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground' }}">
                         Last Borrowed
+                    </a>
+                    <a href="{{ route('books.index', array_merge(request()->query(), ['sort' => 'latest'])) }}"
+                       class="rounded-lg px-3 py-1 text-xs font-bold transition-all duration-200 select-none {{ request('sort') === 'latest' ? 'bg-white dark:bg-slate-900 text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground' }}">
+                        Latest
                     </a>
                     <a href="{{ route('books.index', array_merge(request()->query(), ['sort' => 'name'])) }}" 
                        class="rounded-lg px-3 py-1 text-xs font-bold transition-all duration-200 select-none {{ request('sort') === 'name' ? 'bg-white dark:bg-slate-900 text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground' }}">

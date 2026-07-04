@@ -23,6 +23,8 @@ class User extends Authenticatable
         'role',
         'phone',
         'department',
+        'groq_api_key',
+        'groq_usage_count',
     ];
 
     protected $hidden = [

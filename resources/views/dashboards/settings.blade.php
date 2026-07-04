@@ -19,7 +19,7 @@
 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-6">
     
     <!-- Profile Card (Left) -->
-    <div class="lg:col-span-7 rounded-2xl border border-border bg-card text-card-foreground p-6 shadow-sm">
+    <div class="{{ $user->isStaff() ? 'lg:col-span-7' : 'lg:col-span-12' }} rounded-2xl border border-border bg-card text-card-foreground p-6 shadow-sm">
         <h2 class="text-base font-bold text-foreground font-serif mb-6">Profile</h2>
         
         <div class="flex items-center gap-4 mb-6">
@@ -78,6 +78,20 @@
                 </div>
             </div>
 
+            @if($user->isStaff())
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-bold text-muted-foreground uppercase tracking-wide">Groq API Key</label>
+                    <input type="password" name="groq_api_key" value="{{ old('groq_api_key', $user->groq_api_key) }}" placeholder="gsk_••••••••••••••••••••••••"
+                           class="mt-1.5 block w-full rounded-xl border border-input bg-background text-foreground px-3.5 py-2.5 text-sm placeholder:text-muted-foreground shadow-sm transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary @error('groq_api_key') border-red-500 @enderror">
+                    <p class="text-[10px] text-muted-foreground mt-1">Provide a custom key to override the system key. Fallback will be used if left blank.</p>
+                    @error('groq_api_key')
+                        <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
+                    @enderror
+                </div>
+            </div>
+            @endif
+
             <div class="pt-2">
                 <button type="submit"
                         class="inline-flex items-center rounded-xl bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 px-5 py-2.5 text-sm font-bold shadow-sm hover:bg-slate-800 dark:hover:bg-slate-200 transition">
@@ -88,6 +102,7 @@
     </div>
 
     <!-- Library Rules Card (Right) -->
+    @if($user->isStaff())
     <div class="lg:col-span-5 rounded-2xl border border-border bg-card text-card-foreground p-6 shadow-sm flex flex-col justify-between">
         <div>
             <h2 class="text-base font-bold text-foreground font-serif">Library rules</h2>
@@ -117,11 +132,12 @@
             </div>
         </div>
     </div>
+    @endif
 
 </div>
 
 <!-- System Health Row (Bottom) - Admin/Librarian Only -->
-@if(auth()->user()->isStaff())
+@if($user->isStaff())
 <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
     
     <!-- AI Provider Card -->
@@ -207,11 +223,10 @@
             </div>
             <div>
                 <p class="text-xs font-bold text-foreground font-mono">{{ $apiKeyMasked }}</p>
-                <p class="text-[10px] text-muted-foreground font-medium mt-0.5">Authorization header valid</p>
+                <p class="text-[10px] text-muted-foreground font-medium mt-0.5">{{ $user->groq_usage_count ?? 0 }} API calls recorded</p>
             </div>
         </div>
     </div>
-
 </div>
 @endif
 @endsection

@@ -7,6 +7,7 @@ use App\Models\Book;
 use App\Models\Borrow;
 use App\Models\Category;
 use App\Models\Member;
+use App\Services\BorrowService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
@@ -156,32 +157,21 @@ class PageController extends Controller
             ->stockStatus($request->query('stock_status'));
 
         $memberId = auth()->user() && auth()->user()->member ? auth()->user()->member->id : null;
+        $sort = $request->query('sort', 'latest');
 
-        if (auth()->user() && !auth()->user()->isStaff() && $memberId) {
-            $query->whereHas('borrows', function ($q) use ($memberId) {
-                $q->where('member_id', $memberId)
-                  ->whereIn('status', ['active', 'overdue']);
-            })->with(['borrows' => function ($q) use ($memberId) {
-                $q->where('member_id', $memberId)
-                  ->whereIn('status', ['active', 'overdue']);
-            }]);
-
-            if ($request->query('sort') === 'name') {
-                $query->orderBy('books.title', 'asc');
-            } else {
-                // Default: sort by last borrowed date (latest borrow record)
-                $query->select('books.*')
-                    ->join('borrows', 'books.id', '=', 'borrows.book_id')
-                    ->where('borrows.member_id', $memberId)
-                    ->whereIn('borrows.status', ['active', 'overdue'])
-                    ->orderBy('borrows.borrowed_at', 'desc');
-            }
+        if ($sort === 'name') {
+            $query->orderBy('books.title', 'asc');
+        } elseif ($sort === 'borrowed' && $memberId) {
+            // Sort by the member's most recent borrow date; books never borrowed appear last
+            $query->select('books.*')
+                ->leftJoin('borrows', function ($join) use ($memberId) {
+                    $join->on('books.id', '=', 'borrows.book_id')
+                         ->where('borrows.member_id', '=', $memberId);
+                })
+                ->orderByRaw('ISNULL(MAX(borrows.borrowed_at)) ASC, MAX(borrows.borrowed_at) DESC')
+                ->groupBy('books.id');
         } else {
-            if ($request->query('sort') === 'name') {
-                $query->orderBy('books.title', 'asc');
-            } else {
-                $query->latest();
-            }
+            $query->latest('books.created_at');
         }
 
         $books = $query->paginate(10)
@@ -189,7 +179,18 @@ class PageController extends Controller
 
         $categories = Category::orderBy('name')->get();
 
-        return view('books.index', compact('books', 'categories'));
+        // Shelf: active/overdue borrows for the current member only
+        $shelfBorrows = collect();
+        $user = auth()->user();
+        if ($user && !$user->isStaff() && $user->member) {
+            $shelfBorrows = $user->member->borrows()
+                ->with(['book.categories'])
+                ->whereIn('status', [Borrow::STATUS_ACTIVE, Borrow::STATUS_OVERDUE])
+                ->orderBy('due_date', 'asc')
+                ->get();
+        }
+
+        return view('books.index', compact('books', 'categories', 'shelfBorrows'));
     }
 
     // AC-73
@@ -418,27 +419,33 @@ class PageController extends Controller
             return redirect()->back()->with('error', 'A copy must be available before this reservation can be approved.');
         }
 
-        $reservation->update([
-            'status' => \App\Models\Reservation::STATUS_FULFILLED,
-            'expires_at' => now()->addHours(\App\Models\Reservation::HOLD_HOURS),
-        ]);
+        try {
+            $borrow = app(BorrowService::class)->issue(
+                $reservation->member,
+                $reservation->book
+            );
+        } catch (\App\Exceptions\BusinessRuleException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
 
-        $reservation->member->user->notify(
-            new \App\Notifications\ReservationFulfilled($reservation->load('book'))
-        );
+        // Mark the reservation as fulfilled now that a borrow has been created
+        $reservation->update([
+            'status'     => \App\Models\Reservation::STATUS_FULFILLED,
+            'expires_at' => now(),
+        ]);
 
         // Notify staff
         $staff = \App\Models\User::whereIn('role', [\App\Models\User::ROLE_ADMIN, \App\Models\User::ROLE_LIBRARIAN])->get();
         foreach ($staff as $s) {
             $s->notify(new \App\Notifications\GenericNotification(
-                "Borrow request for '" . ($reservation->book->title ?? 'Book') . "' by " . ($reservation->member->user->name ?? 'Member') . " was approved.",
+                "Borrow request for '" . ($reservation->book->title ?? 'Book') . "' by " . ($reservation->member->user->name ?? 'Member') . " was approved and issued.",
                 $reservation->book->title ?? null,
                 url('/reservations'),
                 'reservation_approved',
             ));
         }
 
-        return redirect()->back()->with('success', 'Reservation approved successfully.');
+        return redirect()->back()->with('success', 'Reservation approved — book issued to member successfully.');
     }
 
     public function denyReservation(\App\Models\Reservation $reservation)
@@ -598,7 +605,7 @@ class PageController extends Controller
         $user = Auth::user();
         
         // Dynamic values for system health
-        $groqApiKey = config('groq.api_key');
+        $groqApiKey = $user->groq_api_key ?? config('groq.api_key');
         $apiKeyStatus = !empty($groqApiKey) ? 'Configured' : 'Not Configured';
         $apiKeyMasked = !empty($groqApiKey) 
             ? '•••• •••• •••• ' . substr($groqApiKey, -4) 
@@ -621,12 +628,18 @@ class PageController extends Controller
     public function saveSettings(Request $request)
     {
         $user = Auth::user();
-        $validated = $request->validate([
+        $rules = [
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users,email,' . $user->id,
             'phone' => 'nullable|string|max:20',
             'department' => 'nullable|string|max:255',
-        ]);
+        ];
+
+        if ($user->isStaff()) {
+            $rules['groq_api_key'] = 'nullable|string|max:255';
+        }
+
+        $validated = $request->validate($rules);
 
         $user->update($validated);
 
