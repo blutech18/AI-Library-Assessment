@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Borrow\ReturnBorrowRequest;
 use App\Http\Requests\Borrow\StoreBorrowRequest;
 use App\Http\Resources\BorrowResource;
+use App\Http\Resources\FinePreviewResource;
 use App\Models\Book;
 use App\Models\Borrow;
 use App\Models\Member;
@@ -13,6 +14,7 @@ use App\Services\BorrowService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Resources\Json\JsonResource;
 
 class BorrowController extends Controller
 {
@@ -48,18 +50,19 @@ class BorrowController extends Controller
     // AC-42, AC-43, AC-49
     public function return(ReturnBorrowRequest $request, Borrow $borrow): BorrowResource
     {
-        $borrow = $this->borrowService->return($borrow);
+        $validated = $request->validated();
+        $borrow = $this->borrowService->return($borrow, $validated['return_date'] ?? null);
 
         return new BorrowResource($borrow->load(['book', 'member.user']));
     }
 
     // AC-44, AC-79: live fine preview (no DB mutation)
-    public function finePreview(Request $request, Borrow $borrow): JsonResponse
+    public function finePreview(Request $request, Borrow $borrow): JsonResource
     {
         $this->authorize('view', $borrow);
 
         $fine = $this->borrowService->previewFine($borrow, $request->query('return_date'));
 
-        return response()->json(['fine_amount' => $fine]);
+        return new FinePreviewResource(['fine_amount' => $fine]);
     }
 }

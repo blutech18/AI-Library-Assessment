@@ -175,6 +175,53 @@
         </div>
     </div>
 
+    @if($isMember && $preferredTopRatedBooks->isNotEmpty())
+        <div class="mb-8 border-b border-border pb-8">
+            <div class="mb-4 flex items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-lg font-bold text-foreground font-serif tracking-tight">Highly Rated For You</h2>
+                    <p class="text-xs text-muted-foreground mt-0.5">Top-rated books in genres from your borrows and reviews.</p>
+                </div>
+                <a href="{{ route('recommendations') }}" class="text-[11px] font-bold text-muted-foreground hover:text-foreground transition">
+                    More picks &rarr;
+                </a>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
+                @foreach($preferredTopRatedBooks as $book)
+                    <a href="{{ route('books.show', $book) }}" class="group relative flex flex-col rounded-xl bg-card overflow-hidden border border-border shadow-sm hover:shadow-lg transition-all duration-300 transform hover:-translate-y-1">
+                        <div class="relative w-full aspect-[2/3] bg-slate-50 dark:bg-slate-900 border-b border-border overflow-hidden">
+                            @include('partials.book-cover', [
+                                'cover_image' => $book->cover_image,
+                                'title' => $book->title,
+                                'genre' => $book->genre,
+                                'imgClass' => 'h-full w-full object-cover transition duration-300 group-hover:scale-105'
+                            ])
+                            <span class="absolute top-2.5 left-2.5 rounded-full bg-amber-50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-amber-700 border border-amber-200">
+                                {{ number_format((float) ($book->reviews_avg_rating ?? $book->avg_rating), 1) }} stars
+                            </span>
+                        </div>
+
+                        <div class="p-3.5">
+                            <h3 class="font-serif font-bold text-[13px] text-foreground leading-tight group-hover:text-primary transition duration-200 line-clamp-2" title="{{ $book->title }}">
+                                {{ $book->title }}
+                            </h3>
+                            <p class="text-[11px] text-muted-foreground mt-0.5 truncate">{{ $book->author }}</p>
+                            <div class="mt-3 flex items-center justify-between gap-2">
+                                <span class="inline-flex items-center rounded-lg bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[9px] font-bold text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 truncate">
+                                    {{ $book->genre ?: 'General' }}
+                                </span>
+                                <span class="text-[10px] font-mono text-muted-foreground whitespace-nowrap">
+                                    {{ $book->reviews_count }} ratings
+                                </span>
+                            </div>
+                        </div>
+                    </a>
+                @endforeach
+            </div>
+        </div>
+    @endif
+
     <!-- Netflix-Style Grid Layout -->
     <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
         @forelse($books as $book)

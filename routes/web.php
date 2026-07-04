@@ -3,6 +3,13 @@
 use App\Http\Controllers\Web\AuthController;
 use App\Http\Controllers\Web\PageController;
 use App\Http\Controllers\Web\StaffController;
+use App\Http\Resources\ApiResponseResource;
+use App\Http\Requests\Notification\MarkAllNotificationsReadRequest;
+use App\Http\Requests\Notification\MarkNotificationReadRequest;
+use App\Http\Requests\System\RunMaintenanceRequest;
+use App\Http\Requests\User\SwitchDemoRoleRequest;
+use App\Models\Member;
+use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -56,17 +63,17 @@ Route::middleware('auth')->group(function () {
     Route::post('/settings/ai-model', [PageController::class, 'saveAiModel'])->name('system.settings.ai-model');
 
     // Notifications mark as read (all + individual)
-    Route::post('/notifications/read', function () {
+    Route::post('/notifications/read', function (MarkAllNotificationsReadRequest $request) {
         auth()->user()->unreadNotifications->markAsRead();
-        return response()->json(['success' => true]);
+        return new ApiResponseResource(['success' => true]);
     })->name('notifications.read');
 
-    Route::post('/notifications/{id}/read', function (string $id) {
+    Route::post('/notifications/{id}/read', function (MarkNotificationReadRequest $request, string $id) {
         $notif = auth()->user()->notifications()->find($id);
         if ($notif && !$notif->read_at) {
             $notif->markAsRead();
         }
-        return response()->json(['success' => true]);
+        return new ApiResponseResource(['success' => true]);
     })->name('notifications.read-one');
 
     // Reservations & Reviews (Both staff and members can view their lists, but approval is staff-only)
@@ -100,33 +107,38 @@ Route::middleware('auth')->group(function () {
     });
 
     // Demo actions (role simulation + manual notification triggers)
-    Route::post('/demo/switch-role', function (\Illuminate\Http\Request $request) {
+    Route::post('/demo/switch-role', function (SwitchDemoRoleRequest $request) {
         $role = $request->input('role');
-        if (auth()->user()->getRawOriginal('role') === 'admin' && in_array($role, ['admin', 'librarian', 'member'], true)) {
-            if ($role === 'admin') {
-                session()->forget('demo_role');
-            } else {
-                session(['demo_role' => $role]);
-            }
-            $targetRoute = match ($role) {
-                'admin' => 'admin.dashboard',
-                'librarian' => 'librarian.dashboard',
-                'member' => 'member.dashboard',
-            };
-            return redirect()->route($targetRoute)->with('success', "Switched to " . ucfirst($role) . " demo session.");
+
+        if ($role === User::ROLE_ADMIN) {
+            session()->forget(['demo_role', 'demo_member_id']);
+        } elseif ($role === User::ROLE_MEMBER) {
+            session([
+                'demo_role' => $role,
+                'demo_member_id' => Member::inRandomOrder()->value('id'),
+            ]);
+        } else {
+            session()->forget('demo_member_id');
+            session(['demo_role' => $role]);
         }
-        return redirect()->back();
+
+        $targetRoute = match ($role) {
+            User::ROLE_ADMIN => 'admin.dashboard',
+            User::ROLE_LIBRARIAN => 'librarian.dashboard',
+            User::ROLE_MEMBER => 'member.dashboard',
+        };
+
+        return redirect()->route($targetRoute)->with('success', "Switched to " . ucfirst($role) . " demo session.");
     })->name('demo.switch-role');
 
-    Route::post('/demo/run-maintenance', function () {
-        if (! auth()->user()->isStaff()) {
-            abort(403);
-        }
+    Route::post('/demo/run-maintenance', function (RunMaintenanceRequest $request) {
         try {
             \Illuminate\Support\Facades\Artisan::call('library:daily');
-            return response()->json(['success' => true]);
+            return new ApiResponseResource(['success' => true]);
         } catch (\Exception $e) {
-            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+            return (new ApiResponseResource(['success' => false, 'message' => $e->getMessage()]))
+                ->response()
+                ->setStatusCode(500);
         }
     })->name('demo.run-maintenance');
 });

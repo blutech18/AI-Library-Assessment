@@ -21,8 +21,8 @@
         {{-- Stats Row --}}
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div class="rounded-xl bg-white/10 backdrop-blur-sm px-4 py-3 border border-white/20">
-                <p class="text-[10px] font-bold text-white/70 uppercase tracking-wider">Today</p>
-                <p class="text-lg font-bold text-white mt-0.5">{{ now()->format('M j') }}</p>
+                <p class="text-[10px] font-bold text-white/70 uppercase tracking-wider">Date Today</p>
+                <p class="text-lg font-bold text-white mt-0.5">{{ now()->format('M j, Y') }}</p>
             </div>
             <div class="rounded-xl bg-white/10 backdrop-blur-sm px-4 py-3 border border-white/20">
                 <p class="text-[10px] font-bold text-white/70 uppercase tracking-wider">Active</p>
@@ -100,14 +100,15 @@
                                 @php
                                     $displayStatus = $b->display_status;
                                     $displayFine = $b->live_fine_amount;
+                                    $lateReferenceDate = $b->returned_at ?? now();
                                 @endphp
                                 <tr class="hover:bg-muted/50 transition">
                                     <td class="px-5 py-4 font-semibold text-foreground max-w-[200px] truncate">{{ $b->book->title ?? '—' }}</td>
                                     <td class="px-3 py-4 text-foreground/80">{{ $b->member->user->name ?? '—' }}</td>
                                     <td class="px-3 py-4 text-foreground/80 font-mono text-xs">
                                         {{ optional($b->due_date)->format('M j, Y') }}
-                                        @if($displayStatus === 'overdue' && $b->status !== 'returned')
-                                            <span class="block text-[10px] font-bold text-destructive">{{ now()->startOfDay()->diffInDays($b->due_date->copy()->startOfDay()) }}d late</span>
+                                        @if($displayStatus === 'overdue' && $b->due_date)
+                                            <span class="block text-[10px] font-bold text-destructive">{{ $b->due_date->copy()->startOfDay()->diffInDays($lateReferenceDate->copy()->startOfDay()) }}d late</span>
                                         @endif
                                     </td>
                                     <td class="px-3 py-4">
@@ -159,6 +160,10 @@
             </div>
 
             <div class="mt-5 space-y-4">
+                <div class="flex items-center justify-between rounded-xl border border-blue-200/70 bg-blue-50 px-4 py-2.5 text-sm dark:border-blue-900/50 dark:bg-blue-950/30">
+                    <span class="text-blue-700 dark:text-blue-300 font-semibold">Date Today</span>
+                    <span class="font-bold text-blue-900 dark:text-blue-100">{{ now()->format('M j, Y') }}</span>
+                </div>
                 <div class="flex items-center justify-between rounded-xl bg-muted px-4 py-2.5 text-sm">
                     <span class="text-muted-foreground font-medium">Due date</span>
                     <span class="font-bold text-foreground" x-text="active.due"></span>
@@ -217,7 +222,10 @@ function borrowManager() {
         },
         async confirmReturn() {
             this.busy = true;
-            const { ok, data } = await api('/borrows/' + this.active.id + '/return', { method: 'PUT' });
+            const { ok, data } = await api('/borrows/' + this.active.id + '/return', {
+                method: 'PUT',
+                body: { return_date: this.when }
+            });
             this.busy = false;
             if (ok) { location.reload(); }
             else { this.returnOpen = false; this.error = true; this.message = data?.message || 'Could not return book.'; }

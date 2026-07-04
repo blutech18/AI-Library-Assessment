@@ -3,14 +3,16 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\AiCatalogStatsResource;
+use App\Http\Resources\DashboardStatsResource;
 use App\Models\Book;
 use App\Models\Borrow;
-use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Resources\Json\JsonResource;
 
 class DashboardController extends Controller
 {
     // AC-30, AC-71
-    public function stats(): JsonResponse
+    public function stats(): JsonResource
     {
         $topGenres = Book::query()
             ->selectRaw('genre, COUNT(*) as count')
@@ -20,7 +22,7 @@ class DashboardController extends Controller
             ->limit(5)
             ->pluck('count', 'genre');
 
-        return response()->json([
+        return new DashboardStatsResource([
             'total_books' => Book::count(),
             'active_borrows' => Borrow::whereIn('status', [Borrow::STATUS_ACTIVE, Borrow::STATUS_OVERDUE])->count(),
             'overdue_count' => Borrow::where('status', Borrow::STATUS_OVERDUE)->count(),
@@ -37,7 +39,7 @@ class DashboardController extends Controller
     /**
      * AI Cataloger dashboard metrics, active queue, and history.
      */
-    public function aiStats(): JsonResponse
+    public function aiStats(): JsonResource
     {
         $processing = Book::whereIn('ai_status', ['pending', 'processing'])->count();
         $completed = Book::where('ai_status', 'completed')->count();
@@ -72,7 +74,7 @@ class DashboardController extends Controller
                 'ai_status' => $b->ai_status,
             ]);
 
-        return response()->json([
+        return new AiCatalogStatsResource([
             'metrics' => [
                 'processing' => $processing,
                 'completed' => $completed,

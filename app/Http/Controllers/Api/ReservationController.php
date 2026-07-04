@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Api;
 use App\Exceptions\BusinessRuleException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Reservation\StoreReservationRequest;
+use App\Http\Resources\ApiResponseResource;
 use App\Http\Resources\ReservationResource;
 use App\Models\Book;
 use App\Models\Reservation;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Resources\Json\JsonResource;
 
 class ReservationController extends Controller
 {
@@ -17,6 +19,10 @@ class ReservationController extends Controller
     {
         $member = $request->user()->member;
         $book = Book::findOrFail($request->book_id);
+
+        if ($member->hasExpiredMembership()) {
+            throw new BusinessRuleException('Membership has expired. Please renew to borrow books.');
+        }
 
         if (! $book->canAcceptReservations()) {
             throw new BusinessRuleException('This book cannot be reserved until stock is added or scheduled.');
@@ -57,7 +63,7 @@ class ReservationController extends Controller
         ));
 
         // Notify all staff — links to their reservations queue
-        $staff = \App\Models\User::whereIn('role', [\App\Models\User::ROLE_ADMIN, \App\Models\User::ROLE_LIBRARIAN])->get();
+        $staff = \App\Models\User::staff()->get();
         foreach ($staff as $s) {
             $s->notify(new \App\Notifications\GenericNotification(
                 "Borrow request received: " . $member->user->name . " requested '" . $book->title . "'.",
@@ -73,7 +79,7 @@ class ReservationController extends Controller
     }
 
     // AC-51: cancel own pending reservation
-    public function destroy(Reservation $reservation): JsonResponse
+    public function destroy(Reservation $reservation): JsonResource
     {
         $this->authorize('delete', $reservation);
 
@@ -92,7 +98,7 @@ class ReservationController extends Controller
         ));
 
         // Notify all staff
-        $staff = \App\Models\User::whereIn('role', [\App\Models\User::ROLE_ADMIN, \App\Models\User::ROLE_LIBRARIAN])->get();
+        $staff = \App\Models\User::staff()->get();
         foreach ($staff as $s) {
             $s->notify(new \App\Notifications\GenericNotification(
                 "Borrow request for '" . ($reservation->book->title ?? 'Book') . "' by " . ($reservation->member->user->name ?? 'Member') . " was cancelled.",
@@ -102,6 +108,6 @@ class ReservationController extends Controller
             ));
         }
 
-        return response()->json(['message' => 'Reservation cancelled.']);
+        return new ApiResponseResource(['message' => 'Reservation cancelled.']);
     }
 }

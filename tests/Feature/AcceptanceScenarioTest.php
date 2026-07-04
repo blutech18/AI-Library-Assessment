@@ -223,4 +223,23 @@ class AcceptanceScenarioTest extends TestCase
             ->get('/admin/staff')
             ->assertForbidden();
     }
+
+    public function test_promoting_member_to_librarian_clears_membership_expiry(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $member = Member::factory()->create([
+            'membership_expires_at' => now()->addYear(),
+        ]);
+
+        $this->actingAs($admin)
+            ->post(route('members.role.update', $member->user), [
+                'role' => User::ROLE_LIBRARIAN,
+            ])
+            ->assertRedirect();
+
+        $member->refresh();
+
+        $this->assertEquals(User::ROLE_LIBRARIAN, $member->user->fresh()->role);
+        $this->assertNull($member->membership_expires_at);
+    }
 }

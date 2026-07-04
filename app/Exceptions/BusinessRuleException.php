@@ -2,6 +2,7 @@
 
 namespace App\Exceptions;
 
+use App\Http\Resources\ApiResponseResource;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -14,8 +15,8 @@ class BusinessRuleException extends Exception
 {
     public function render(Request $request): JsonResponse
     {
-        return response()->json([
+        return (new ApiResponseResource([
             'message' => $this->getMessage(),
-        ], 422);
+        ]))->response()->setStatusCode(422);
     }
 }

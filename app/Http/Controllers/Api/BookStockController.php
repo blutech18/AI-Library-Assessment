@@ -5,12 +5,14 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Stock\ReceiveStockRequest;
 use App\Http\Requests\Stock\StoreBookStockRequest;
+use App\Http\Resources\ApiResponseResource;
 use App\Http\Resources\BookStockResource;
 use App\Models\Book;
 use App\Models\BookStock;
 use App\Exceptions\BusinessRuleException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\DB;
 
 class BookStockController extends Controller
@@ -72,7 +74,7 @@ class BookStockController extends Controller
         return new BookStockResource($stock);
     }
 
-    public function destroy(BookStock $stock): JsonResponse
+    public function destroy(BookStock $stock): JsonResource
     {
         $this->authorize('manageStock', Book::class);
 
@@ -92,6 +94,6 @@ class BookStockController extends Controller
             $book->refresh()->refreshStockStatus();
         });
 
-        return response()->json(['message' => 'Stock entry deleted.']);
+        return new ApiResponseResource(['message' => 'Stock entry deleted.']);
     }
 }

@@ -5,9 +5,12 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Ai\ConfirmImportRequest;
 use App\Http\Requests\Ai\UploadCatalogRequest;
+use App\Http\Resources\ApiResponseResource;
+use App\Http\Resources\PdfImportResource;
 use App\Jobs\ProcessPdfCatalog;
 use App\Models\Book;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
@@ -25,22 +28,24 @@ class PdfImportController extends Controller
         // AC-85: parsing + AI extraction happens in a queued job.
         ProcessPdfCatalog::dispatch($importId, $path, auth()->id());
 
-        return response()->json([
+        return (new PdfImportResource([
             'import_id' => $importId,
             'status' => 'processing',
-        ], 202);
+        ]))->response()->setStatusCode(202);
     }
 
     // Poll for the extracted preview (AC-64)
-    public function status(string $importId): JsonResponse
+    public function status(string $importId): JsonResource|JsonResponse
     {
         $data = Cache::get("pdf_import:{$importId}");
 
         if (! $data) {
-            return response()->json(['message' => 'Import not found.'], 404);
+            return (new ApiResponseResource(['message' => 'Import not found.']))
+                ->response()
+                ->setStatusCode(404);
         }
 
-        return response()->json($data);
+        return new PdfImportResource($data);
     }
 
     // AC-64, AC-65: bulk insert selected rows, skip duplicate ISBNs
@@ -95,7 +100,7 @@ class PdfImportController extends Controller
             'pdf_import',
         ));
 
-        return response()->json([
+        return new PdfImportResource([
             'message' => 'Import complete.',
             'imported' => $imported,
             'skipped' => $skipped,

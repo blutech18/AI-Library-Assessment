@@ -32,4 +32,9 @@ class MemberPolicy
     {
         return $user->isStaff();
     }
+
+    public function deleteFromMembersPage(User $user, Member $member): bool
+    {
+        return $user->isStaff() && $member->user?->isMember();
+    }
 }

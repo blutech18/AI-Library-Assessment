@@ -7,9 +7,12 @@ use App\Models\BookStock;
 use App\Models\Borrow;
 use App\Models\Member;
 use App\Models\Reservation;
+use App\Events\BookReturned;
+use App\Listeners\NotifyNextReservation;
 use App\Notifications\ReservationFulfilled;
 use App\Services\BorrowService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
@@ -18,6 +21,16 @@ class ReservationTest extends TestCase
     use RefreshDatabase;
 
     // TC-07
+    public function test_book_returned_event_is_registered_to_notify_next_reservation_listener(): void
+    {
+        Event::fake();
+
+        Event::assertListening(
+            BookReturned::class,
+            NotifyNextReservation::class
+        );
+    }
+
     public function test_returning_a_book_notifies_the_next_pending_reservation(): void
     {
         Notification::fake();
@@ -73,6 +86,22 @@ class ReservationTest extends TestCase
             'book_id' => $book->id,
             'member_id' => $member->id,
             'status' => Reservation::STATUS_PENDING,
+        ]);
+    }
+
+    public function test_expired_member_cannot_create_borrow_request_reservation(): void
+    {
+        $book = Book::factory()->create(['total_copies' => 1, 'available_copies' => 1]);
+        $member = Member::factory()->expired()->create();
+
+        $this->actingAs($member->user, 'sanctum')
+            ->postJson('/api/v1/reservations', ['book_id' => $book->id])
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'Membership has expired. Please renew to borrow books.');
+
+        $this->assertDatabaseMissing('reservations', [
+            'book_id' => $book->id,
+            'member_id' => $member->id,
         ]);
     }
 

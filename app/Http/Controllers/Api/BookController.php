@@ -4,13 +4,20 @@ namespace App\Http\Controllers\Api;
 
 use App\Events\BookCreated;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Book\DeleteBookRequest;
+use App\Http\Requests\Book\GenerateBookMetadataRequest;
+use App\Http\Requests\Book\RetryBookMetadataRequest;
 use App\Http\Requests\Book\StoreBookRequest;
 use App\Http\Requests\Book\UpdateBookRequest;
+use App\Http\Resources\ApiResponseResource;
+use App\Http\Resources\BookMetadataResource;
 use App\Http\Resources\BookResource;
 use App\Models\Book;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
 
 class BookController extends Controller
@@ -126,18 +133,12 @@ class BookController extends Controller
     }
 
     // AC-14
-    public function destroy(Request $request, Book $book): JsonResponse
+    public function destroy(DeleteBookRequest $request, Book $book): JsonResponse|Response
     {
-        $this->authorize('delete', $book);
-
-        $request->validate([
-            'password' => 'required|string',
-        ]);
-
         if (!\Illuminate\Support\Facades\Hash::check($request->input('password'), auth()->user()->getAuthPassword())) {
-            return response()->json([
+            return (new ApiResponseResource([
                 'message' => 'The password you entered is incorrect. Action aborted.'
-            ], 422);
+            ]))->response()->setStatusCode(422);
         }
 
         if ($book->cover_image) {
@@ -146,31 +147,26 @@ class BookController extends Controller
 
         $book->delete(); // borrows/reservations cascade via FK
 
-        return response()->json(null, 204);
+        return response()->noContent();
     }
 
     /**
      * Retry AI cataloging for a failed book.
      */
-    public function aiRetry(Book $book): JsonResponse
+    public function aiRetry(RetryBookMetadataRequest $request, Book $book): JsonResource
     {
         $book->update(['ai_status' => 'pending']);
 
         \App\Jobs\GenerateBookMetadata::dispatch($book->id, auth()->id());
 
-        return response()->json(['success' => true]);
+        return new ApiResponseResource(['success' => true]);
     }
 
     /**
      * Synchronously generate book metadata for form pre-filling.
      */
-    public function aiGenerate(\Illuminate\Http\Request $request): JsonResponse
+    public function aiGenerate(GenerateBookMetadataRequest $request): JsonResource|JsonResponse
     {
-        $request->validate([
-            'title' => 'required|string',
-            'author' => 'required|string',
-        ]);
-
         $title = $request->input('title');
         $author = $request->input('author');
 
@@ -185,7 +181,9 @@ class BookController extends Controller
         $data = $groq->decodeJson($content);
 
         if ($data === null) {
-            return response()->json(['message' => 'Failed to generate metadata from AI.'], 422);
+            return (new ApiResponseResource(['message' => 'Failed to generate metadata from AI.']))
+                ->response()
+                ->setStatusCode(422);
         }
 
         // Match category suggested names to existing categories in the DB
@@ -203,6 +201,6 @@ class BookController extends Controller
         }
         $data['category_ids'] = $categoryIds;
 
-        return response()->json($data);
+        return new BookMetadataResource($data);
     }
 }

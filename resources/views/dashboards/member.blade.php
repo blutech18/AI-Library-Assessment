@@ -61,16 +61,20 @@
         </p>
     </div>
 
-    <!-- Card 4: Active Holds -->
+    <!-- Card 4: Membership Expiry -->
     <div class="rounded-xl border border-border bg-card p-3 shadow-sm transition hover:shadow-md duration-150">
         <div class="flex items-center justify-between">
-            <p class="text-[9px] font-bold text-muted-foreground uppercase tracking-wider">Active Holds</p>
-            <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400">
+            <p class="text-[9px] font-bold text-muted-foreground uppercase tracking-wider">Membership Expires</p>
+            <span class="flex h-7 w-7 items-center justify-center rounded-lg {{ $stats['membership_expired'] ? 'bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400' : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400' }}">
                 <x-icon name="calendar" class="h-3.5 w-3.5" />
             </span>
         </div>
-        <p class="text-xl font-bold text-foreground font-serif tracking-tight mt-1">{{ $stats['active_reservations'] }}</p>
-        <p class="text-[9px] text-slate-500 dark:text-slate-400 font-semibold mt-0.5">Awaiting fulfillment</p>
+        <p class="text-xl font-bold text-foreground font-serif tracking-tight mt-1">
+            {{ optional($stats['membership_expires_at'])->format('M d, Y') ?? 'No expiry' }}
+        </p>
+        <p class="text-[9px] font-semibold mt-0.5 {{ $stats['membership_expired'] ? 'text-red-650 dark:text-red-455' : 'text-slate-500 dark:text-slate-400' }}">
+            {{ $stats['membership_expired'] ? 'Renewal required' : $stats['active_reservations'] . ' active holds' }}
+        </p>
     </div>
 </div>
 

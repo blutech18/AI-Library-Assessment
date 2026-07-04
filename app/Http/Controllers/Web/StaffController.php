@@ -17,7 +17,7 @@ class StaffController extends Controller
 {
     public function index(): View
     {
-        $staff = User::whereIn('role', [User::ROLE_ADMIN, User::ROLE_LIBRARIAN])
+        $staff = User::staff()
             ->orderBy('role')
             ->orderBy('name')
             ->get();

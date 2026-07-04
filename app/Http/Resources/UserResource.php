@@ -14,6 +14,10 @@ class UserResource extends JsonResource
             'name' => $this->name,
             'email' => $this->email,
             'role' => $this->role,
+            'phone' => $this->phone,
+            'department' => $this->department,
+            'profile_picture' => $this->profile_picture ? asset('storage/' . $this->profile_picture) : null,
+            'created_at' => $this->created_at,
         ];
     }
 }

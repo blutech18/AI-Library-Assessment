@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Cache;
 
 /**
  * AI #3 - Personalised Recommender (bonus, AC-66/AC-67).
- * Picks 5 books from the existing catalog based on borrow history and
+ * Picks 5 books from the existing catalog based on borrow/review history and
  * caches the result per member for 24 hours.
  */
 class GenerateRecommendations implements ShouldQueue
@@ -27,7 +27,7 @@ class GenerateRecommendations implements ShouldQueue
 
     public static function cacheKey(int $memberId): string
     {
-        return "recommendations:v2:member:{$memberId}";
+        return "recommendations:v3:member:{$memberId}";
     }
 
     public function handle(GroqService $groq): void
@@ -59,13 +59,17 @@ class GenerateRecommendations implements ShouldQueue
     }
 
     /**
-     * Score catalog books from genres found in borrowed books and 4+ star reviews.
+     * Score catalog books from genres found in borrowed and reviewed books.
      *
      * @return array<int, int>
      */
     protected function recommendedIdsFor(Member $member): array
     {
-        $borrowedBookIds = $member->borrows()->pluck('book_id')->filter()->unique();
+        $knownBookIds = $member->borrows()
+            ->pluck('book_id')
+            ->merge($member->reviews()->pluck('book_id'))
+            ->filter()
+            ->unique();
 
         $borrowGenreWeights = $member->borrows()
             ->join('books', 'borrows.book_id', '=', 'books.id')
@@ -73,19 +77,23 @@ class GenerateRecommendations implements ShouldQueue
             ->pluck('books.genre')
             ->map(fn ($genre) => str($genre)->trim()->lower()->toString())
             ->filter()
-            ->countBy();
+            ->countBy()
+            ->map(fn ($count) => $count * 2);
 
         $reviewGenreWeights = $member->reviews()
             ->join('books', 'reviews.book_id', '=', 'books.id')
             ->whereNotNull('books.genre')
-            ->where('reviews.rating', '>=', 4)
             ->get(['books.genre', 'reviews.rating'])
             ->groupBy(fn ($row) => str($row->genre)->trim()->lower()->toString())
-            ->map(fn ($rows) => $rows->sum('rating'));
+            ->map(fn ($rows) => $rows->sum(fn ($row) => max(1, (int) $row->rating)));
 
-        $genreWeights = $borrowGenreWeights
-            ->merge($reviewGenreWeights)
-            ->map(fn ($weight, $genre) => ((int) ($borrowGenreWeights[$genre] ?? 0) * 2) + (int) ($reviewGenreWeights[$genre] ?? 0))
+        $genreWeights = $borrowGenreWeights->keys()
+            ->merge($reviewGenreWeights->keys())
+            ->unique()
+            ->mapWithKeys(fn ($genre) => [
+                $genre => (int) ($borrowGenreWeights[$genre] ?? 0)
+                    + (int) ($reviewGenreWeights[$genre] ?? 0),
+            ])
             ->sortDesc();
 
         if ($genreWeights->isEmpty()) {
@@ -96,7 +104,7 @@ class GenerateRecommendations implements ShouldQueue
             ->withAvg('reviews', 'rating')
             ->withCount('reviews')
             ->whereIn(\Illuminate\Support\Facades\DB::raw('LOWER(TRIM(genre))'), $genreWeights->keys()->all())
-            ->whereNotIn('id', $borrowedBookIds)
+            ->whereNotIn('id', $knownBookIds)
             ->get()
             ->map(function (Book $book) use ($genreWeights) {
                 $rating = (float) ($book->reviews_avg_rating ?? 0);
