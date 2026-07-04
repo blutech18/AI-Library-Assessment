@@ -147,33 +147,20 @@
                         </span>
                     @endif
                 @elseif(!auth()->check())
-                    <a href="{{ route('login') }}" class="rounded-xl bg-[#2f54eb] hover:bg-blue-600 px-6 py-2.5 text-xs font-bold text-white shadow-sm transition">
-                        Sign in to Borrow
+                    <a href="{{ route('login') }}" class="rounded-xl bg-[#2f54eb] hover:bg-blue-600 px-5 py-2.5 text-xs font-bold text-white shadow-sm transition">
+                        Login
+                    </a>
+                    <a href="{{ route('register') }}" class="rounded-xl border border-border bg-card px-5 py-2.5 text-xs font-bold text-foreground hover:bg-accent transition">
+                        Sign Up
                     </a>
                 @else
-                    <span class="text-xs font-bold text-muted-foreground">Log in as Member to borrow</span>
+                    <span class="sr-only">Staff accounts do not borrow from this view.</span>
                 @endif
             </div>
         </div>
 
         <!-- Inline success/error message display -->
         <p x-show="message" x-text="message" x-cloak class="mt-3 text-xs font-bold" :class="error ? 'text-red-600' : 'text-green-700'"></p>
-
-        <!-- Formats / Editions swatches -->
-        <div class="mt-6">
-            <p class="text-xs font-bold text-muted-foreground uppercase tracking-wider">Available Editions</p>
-            <div class="mt-2.5 flex flex-wrap gap-2">
-                <span class="rounded-xl border border-[#2f54eb] bg-blue-50/50 dark:bg-blue-950/40 px-3.5 py-2 text-xs font-bold text-[#2f54eb] shadow-sm select-none">
-                    Paperback Edition
-                </span>
-                <span class="rounded-xl border border-border px-3.5 py-2 text-xs font-bold text-muted-foreground select-none">
-                    Hardcover Edition
-                </span>
-                <span class="rounded-xl border border-border px-3.5 py-2 text-xs font-bold text-muted-foreground select-none">
-                    EPUB / E-Book
-                </span>
-            </div>
-        </div>
 
         <!-- Tabbed Container Section (Alpine.js driven) -->
         <div class="mt-8" x-data="{ activeTab: 'details' }">
@@ -199,7 +186,7 @@
                         <span class="font-mono text-foreground font-bold">{{ $book->isbn ?: 'Not Registered' }}</span>
                     </div>
                     <div class="flex justify-between border-b border-border/50 py-1.5 text-xs">
-                        <span class="font-semibold text-muted-foreground">Published Year</span>
+                        <span class="font-semibold text-muted-foreground">Release Year</span>
                         <span class="text-foreground font-bold">{{ $book->published_year ?: 'N/A' }}</span>
                     </div>
                     <div class="flex justify-between border-b border-border/50 py-1.5 text-xs">

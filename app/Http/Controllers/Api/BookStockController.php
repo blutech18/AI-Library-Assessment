@@ -8,6 +8,7 @@ use App\Http\Requests\Stock\StoreBookStockRequest;
 use App\Http\Resources\BookStockResource;
 use App\Models\Book;
 use App\Models\BookStock;
+use App\Exceptions\BusinessRuleException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
@@ -69,5 +70,28 @@ class BookStockController extends Controller
         ));
 
         return new BookStockResource($stock);
+    }
+
+    public function destroy(BookStock $stock): JsonResponse
+    {
+        $this->authorize('manageStock', Book::class);
+
+        DB::transaction(function () use ($stock) {
+            $book = Book::whereKey($stock->book_id)->lockForUpdate()->firstOrFail();
+
+            if ($stock->status === BookStock::STATUS_RECEIVED) {
+                if ($book->available_copies < $stock->quantity || $book->total_copies < $stock->quantity) {
+                    throw new BusinessRuleException('This received stock entry cannot be deleted because some of its copies are already in use.');
+                }
+
+                $book->decrement('total_copies', $stock->quantity);
+                $book->decrement('available_copies', $stock->quantity);
+            }
+
+            $stock->delete();
+            $book->refresh()->refreshStockStatus();
+        });
+
+        return response()->json(['message' => 'Stock entry deleted.']);
     }
 }

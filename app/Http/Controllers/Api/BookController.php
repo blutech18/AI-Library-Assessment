@@ -56,6 +56,8 @@ class BookController extends Controller
             $book->categories()->sync($request->input('categories'));
         }
 
+        app(\App\Services\BookGenreService::class)->syncGenreCategory($book);
+
         $book->refreshStockStatus();
 
         // AC-58: dispatch AI cataloger via event, never synchronously.
@@ -112,10 +114,12 @@ class BookController extends Controller
             $book->categories()->sync($request->input('categories', []));
         }
 
+        app(\App\Services\BookGenreService::class)->syncGenreCategory($book);
+
         $book->refresh()->refreshStockStatus();
 
         if ($aiNeeded) {
-            \App\Jobs\GenerateBookMetadata::dispatch($book->id);
+            \App\Jobs\GenerateBookMetadata::dispatch($book->id, auth()->id());
         }
 
         return new BookResource($book->load('categories'));
@@ -152,7 +156,7 @@ class BookController extends Controller
     {
         $book->update(['ai_status' => 'pending']);
 
-        \App\Jobs\GenerateBookMetadata::dispatch($book->id);
+        \App\Jobs\GenerateBookMetadata::dispatch($book->id, auth()->id());
 
         return response()->json(['success' => true]);
     }

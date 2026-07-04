@@ -160,7 +160,7 @@
                                 <h3 class="text-lg font-bold font-serif text-foreground leading-snug" x-text="latest.title"></h3>
                                 <div class="mt-2 flex flex-wrap items-center gap-2 text-xs">
                                     <span class="inline-flex items-center rounded-lg bg-slate-100 dark:bg-slate-800 px-2 py-0.5 font-bold text-slate-700 dark:text-slate-355" x-text="latest.genre"></span>
-                                    <span class="text-muted-foreground font-medium" x-text="'Published ' + latest.published_year"></span>
+                                    <span class="text-muted-foreground font-medium" x-text="'Released ' + latest.published_year"></span>
                                     <span class="text-slate-300 dark:text-slate-700">&middot;</span>
                                     <span class="text-muted-foreground font-medium flex items-center gap-1">
                                         <x-icon name="chart" class="h-3.5 w-3.5 text-blue-500" />

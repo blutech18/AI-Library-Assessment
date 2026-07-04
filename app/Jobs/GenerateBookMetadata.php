@@ -18,6 +18,7 @@ use Illuminate\Support\Str;
  * Fills genre, description, published_year and suggested categories
  * for a book that was created with only title + author.
  */
+
 class GenerateBookMetadata implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
@@ -25,12 +26,21 @@ class GenerateBookMetadata implements ShouldQueue
     public int $tries = 3;
     public int $backoff = 10;
 
-    public function __construct(public int $bookId)
-    {
+    public function __construct(
+        public int $bookId,
+        public ?int $userId = null
+    ) {
     }
 
     public function handle(GroqService $groq): void
     {
+        if ($this->userId) {
+            $user = \App\Models\User::find($this->userId);
+            if ($user) {
+                $groq->setUserContext($user);
+            }
+        }
+
         $book = Book::find($this->bookId);
 
         if (! $book) {
@@ -104,6 +114,8 @@ class GenerateBookMetadata implements ShouldQueue
                 $book->categories()->syncWithoutDetaching($ids);
             }
         }
+
+        app(\App\Services\BookGenreService::class)->syncGenreCategory($book);
 
         $book->refresh()->refreshStockStatus();
     }

@@ -17,12 +17,13 @@ class PdfImportController extends Controller
     public function upload(UploadCatalogRequest $request): JsonResponse
     {
         $importId = (string) Str::uuid();
-        $path = $request->file('catalog')->store('catalogs');
+        $uploadedFile = $request->file('catalog') ?? $request->file('file');
+        $path = $uploadedFile->store('catalogs');
 
         Cache::put("pdf_import:{$importId}", ['status' => 'processing', 'books' => [], 'error' => null], now()->addHour());
 
         // AC-85: parsing + AI extraction happens in a queued job.
-        ProcessPdfCatalog::dispatch($importId, $path);
+        ProcessPdfCatalog::dispatch($importId, $path, auth()->id());
 
         return response()->json([
             'import_id' => $importId,
@@ -57,10 +58,11 @@ class PdfImportController extends Controller
                 continue;
             }
 
-            Book::create([
+            $book = Book::create([
                 'title' => $row['title'],
                 'author' => $row['author'],
                 'isbn' => $isbn,
+                'genre' => $row['genre'] ?? null,
                 'description' => $row['description'] ?? null,
                 'published_year' => $row['published_year'] ?? null,
                 'total_copies' => 1,
@@ -68,6 +70,21 @@ class PdfImportController extends Controller
                 'stock_status' => Book::STATUS_AVAILABLE,
                 'ai_status' => 'completed',
             ]);
+
+            app(\App\Services\BookGenreService::class)->syncGenreCategory($book);
+
+            foreach ((array) ($row['categories'] ?? []) as $categoryName) {
+                if (! is_string($categoryName) || trim($categoryName) === '') {
+                    continue;
+                }
+
+                $category = \App\Models\Category::firstOrCreate(
+                    ['slug' => \Illuminate\Support\Str::slug($categoryName)],
+                    ['name' => $categoryName]
+                );
+                $book->categories()->syncWithoutDetaching([$category->id]);
+            }
+
             $imported++;
         }
 

@@ -19,8 +19,7 @@ class RecommendationController extends Controller
         $member = $request->user()->member;
 
         if (! $member) {
-            $books = Book::with('categories')->latest()->limit(5)->get();
-            return BookResource::collection($books);
+            abort(403, 'Recommendations are available to member accounts only.');
         }
 
         $key = GenerateRecommendations::cacheKey($member->id);

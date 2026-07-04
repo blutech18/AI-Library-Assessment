@@ -297,13 +297,15 @@
                     <!-- LIBRARY / OPERATIONS / INTELLIGENCE: only for authenticated users -->
                     @auth
                     @if(auth()->user()->isStaff())
+                    <!-- LIBRARY: section with description -->
                     <div>
-                        <p class="px-4 text-[9px] font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Library</p>
+                        <div class="group relative px-4 mb-1.5">
+                            <p class="text-[9px] font-bold text-muted-foreground uppercase tracking-widest mb-1">Library</p>
+                            <div x-show="!sidebarCollapsed" class="absolute left-4 right-4 bottom-full mb-1 px-2 py-1.5 bg-sidebar-accent/90 rounded text-[8px] text-sidebar-accent-foreground whitespace-normal hidden group-hover:block z-50">
+                                Manage collection, stock, and members
+                            </div>
+                        </div>
                         <div class="space-y-1">
-                            <a href="{{ route('books.manage') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('books.manage') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
-                                <x-icon name="book" class="h-4.5 w-4.5 shrink-0" />
-                                <span>Books</span>
-                            </a>
                             <a href="{{ route('stock.global') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('stock.global') || request()->routeIs('stock.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
                                 <x-icon name="box" class="h-4.5 w-4.5 shrink-0" />
                                 <span>Stock Management</span>
@@ -317,7 +319,12 @@
                     @endif
 
                     <div>
-                        <p class="px-4 text-[9px] font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Operations</p>
+                        <div class="group relative px-4 mb-1.5">
+                            <p class="text-[9px] font-bold text-muted-foreground uppercase tracking-widest mb-1">Operations</p>
+                            <div x-show="!sidebarCollapsed" class="absolute left-4 right-4 bottom-full mb-1 px-2 py-1.5 bg-sidebar-accent/90 rounded text-[8px] text-sidebar-accent-foreground whitespace-normal hidden group-hover:block z-50">
+                                Borrowing, returns, and reservations
+                            </div>
+                        </div>
                         <div class="space-y-1">
                             @if(auth()->user()->isStaff())
                                 <a href="{{ route('borrows.index') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('borrows.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
@@ -337,7 +344,12 @@
                     </div>
 
                     <div>
-                        <p class="px-4 text-[9px] font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Intelligence</p>
+                        <div class="group relative px-4 mb-1.5">
+                            <p class="text-[9px] font-bold text-muted-foreground uppercase tracking-widest mb-1">Intelligence</p>
+                            <div x-show="!sidebarCollapsed" class="absolute left-4 right-4 bottom-full mb-1 px-2 py-1.5 bg-sidebar-accent/90 rounded text-[8px] text-sidebar-accent-foreground whitespace-normal hidden group-hover:block z-50">
+                                AI cataloging and analytics
+                            </div>
+                        </div>
                         <div class="space-y-1">
                             @if(auth()->user()->isStaff())
                                 <a href="{{ route('manage.analytics') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('manage.analytics') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
@@ -349,10 +361,12 @@
                                     <span>PDF Import</span>
                                 </a>
                             @endif
-                            <a href="{{ route('recommendations') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('recommendations') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
-                                <x-icon name="compass" class="h-4.5 w-4.5 shrink-0" />
-                                <span>Recommendations</span>
-                            </a>
+                            @if(auth()->user()->isMember())
+                                <a href="{{ route('recommendations') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('recommendations') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                    <x-icon name="compass" class="h-4.5 w-4.5 shrink-0" />
+                                    <span>Recommendations</span>
+                                </a>
+                            @endif
                         </div>
                     </div>
                     @else
@@ -420,12 +434,6 @@
                     <div>
                         <p x-show="!sidebarCollapsed" class="px-4 text-[9px] font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Library</p>
                         <div class="space-y-1">
-                            <a href="{{ route('books.manage') }}" :title="sidebarCollapsed ? 'Books' : ''"
-                               :class="sidebarCollapsed ? 'justify-center px-0 py-2.5' : 'px-4 py-2 gap-3'"
-                               class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-4 py-2 gap-3 {{ request()->routeIs('books.manage') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
-                                <x-icon name="book" class="h-4.5 w-4.5 shrink-0" />
-                                <span x-show="!sidebarCollapsed">Books</span>
-                            </a>
                             <a href="{{ route('stock.global') }}" :title="sidebarCollapsed ? 'Stock Management' : ''"
                                :class="sidebarCollapsed ? 'justify-center px-0 py-2.5' : 'px-4 py-2 gap-3'"
                                class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-4 py-2 gap-3 {{ request()->routeIs('stock.global') || request()->routeIs('stock.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
@@ -485,12 +493,14 @@
                                     <span x-show="!sidebarCollapsed">PDF Import</span>
                                 </a>
                             @endif
-                            <a href="{{ route('recommendations') }}" :title="sidebarCollapsed ? 'Recommendations' : ''"
-                               :class="sidebarCollapsed ? 'justify-center px-0 py-2.5' : 'px-4 py-2 gap-3'"
-                               class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-4 py-2 gap-3 {{ request()->routeIs('recommendations') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
-                                <x-icon name="compass" class="h-4.5 w-4.5 shrink-0" />
-                                <span x-show="!sidebarCollapsed">Recommendations</span>
-                            </a>
+                            @if(auth()->user()->isMember())
+                                <a href="{{ route('recommendations') }}" :title="sidebarCollapsed ? 'Recommendations' : ''"
+                                   :class="sidebarCollapsed ? 'justify-center px-0 py-2.5' : 'px-4 py-2 gap-3'"
+                                   class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-4 py-2 gap-3 {{ request()->routeIs('recommendations') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                    <x-icon name="compass" class="h-4.5 w-4.5 shrink-0" />
+                                    <span x-show="!sidebarCollapsed">Recommendations</span>
+                                </a>
+                            @endif
                         </div>
                     </div>
                     @else

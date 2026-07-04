@@ -305,7 +305,7 @@
                         <td class="px-4 py-3 whitespace-nowrap">
                             @if($book->stock_status === 'available' || $book->stock_status === 'new')
                                 <span class="inline-flex items-center gap-1 rounded-full bg-[#e6f4ea] text-[#137333] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider">
-                                    <span class="h-1 w-1 rounded-full bg-[#137333]"></span> Published
+                                    <span class="h-1 w-1 rounded-full bg-[#137333]"></span> Available
                                 </span>
                             @elseif($book->stock_status === 'upcoming')
                                 <span class="inline-flex items-center gap-1 rounded-full bg-[#f1f3f4] text-[#3c4043] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider">

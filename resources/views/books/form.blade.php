@@ -62,14 +62,14 @@
                 </div>
             </div>
 
-            <!-- 2-Column Grid (ISBN and Published Year) -->
+            <!-- 2-Column Grid (ISBN and Release Year) -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div>
                     <label class="block text-xs font-bold text-muted-foreground uppercase tracking-wider">ISBN</label>
                     <input x-model="form.isbn" placeholder="9780262033848" class="{{ $field }}">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-muted-foreground uppercase tracking-wider">Published Year</label>
+                    <label class="block text-xs font-bold text-muted-foreground uppercase tracking-wider">Release Year</label>
                     <input x-model="form.published_year" type="number" placeholder="2009" class="{{ $field }}">
                 </div>
             </div>
@@ -78,7 +78,12 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div>
                     <label class="block text-xs font-bold text-muted-foreground uppercase tracking-wider">Genre</label>
-                    <input x-model="form.genre" placeholder="Technology" class="{{ $field }}">
+                    <input x-model="form.genre" list="genre-options" placeholder="Technology" class="{{ $field }}">
+                    <datalist id="genre-options">
+                        @foreach($genreOptions as $genre)
+                            <option value="{{ $genre }}"></option>
+                        @endforeach
+                    </datalist>
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-muted-foreground uppercase tracking-wider">Total Copies</label>

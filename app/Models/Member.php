@@ -18,6 +18,7 @@ class Member extends Model
         'fine_total',
         'risk_level',
         'risk_reason',
+        'profile_picture',
     ];
 
     protected $casts = [
@@ -87,5 +88,12 @@ class Member extends Model
     {
         $this->fine_total = (float) $this->borrows()->sum('fine_amount');
         $this->save();
+    }
+
+    public function getLiveFineTotalAttribute(): float
+    {
+        $borrowFineTotal = (float) $this->borrows()->get()->sum(fn (Borrow $borrow) => $borrow->live_fine_amount);
+
+        return round(max((float) $this->fine_total, $borrowFineTotal), 2);
     }
 }

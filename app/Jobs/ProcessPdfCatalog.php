@@ -28,12 +28,20 @@ class ProcessPdfCatalog implements ShouldQueue
 
     public function __construct(
         public string $importId,
-        public string $storedPath
+        public string $storedPath,
+        public ?int $userId = null
     ) {
     }
 
     public function handle(GroqService $groq): void
     {
+        if ($this->userId) {
+            $user = \App\Models\User::find($this->userId);
+            if ($user) {
+                $groq->setUserContext($user);
+            }
+        }
+
         $cacheKey = "pdf_import:{$this->importId}";
 
         try {
@@ -53,7 +61,8 @@ class ProcessPdfCatalog implements ShouldQueue
 
             $system = 'You extract book records from supplier catalog text. '
                 . 'Respond ONLY with JSON: {"books":[{"title":string,"author":string,'
-                . '"isbn":string|null,"description":string|null,"published_year":integer|null}]}. '
+                . '"isbn":string|null,"genre":string|null,"description":string|null,'
+                . '"published_year":integer|null,"categories":array|null}]}. '
                 . 'Include every distinct book you can find. No commentary.';
 
             foreach ($chunks as $chunk) {
@@ -75,8 +84,10 @@ class ProcessPdfCatalog implements ShouldQueue
                             'title' => (string) $row['title'],
                             'author' => (string) $row['author'],
                             'isbn' => $row['isbn'] ?? null,
+                            'genre' => $row['genre'] ?? null,
                             'description' => $row['description'] ?? null,
                             'published_year' => isset($row['published_year']) ? (int) $row['published_year'] : null,
+                            'categories' => is_array($row['categories'] ?? null) ? $row['categories'] : [],
                         ];
                     }
                 }

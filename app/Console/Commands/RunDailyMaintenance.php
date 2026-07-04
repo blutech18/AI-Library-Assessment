@@ -72,7 +72,7 @@ class RunDailyMaintenance extends Command
     // AC-50: reservations expire after 48h
     protected function expireReservations(): void
     {
-        $count = Reservation::whereIn('status', [Reservation::STATUS_PENDING, Reservation::STATUS_FULFILLED])
+        $count = Reservation::whereIn('status', [Reservation::STATUS_PENDING, Reservation::STATUS_BORROWED])
             ->whereNotNull('expires_at')
             ->where('expires_at', '<', now())
             ->update(['status' => Reservation::STATUS_CANCELLED]);

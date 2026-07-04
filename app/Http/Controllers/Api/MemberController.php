@@ -72,7 +72,9 @@ class MemberController extends Controller
     {
         $this->authorize('delete', $member);
 
-        $member->delete(); // borrows cascade via FK
+        DB::transaction(function () use ($member) {
+            $member->user()->delete(); // cascades member -> borrows/reservations/reviews via FKs
+        });
 
         return response()->json(null, 204);
     }

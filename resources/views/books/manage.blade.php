@@ -95,13 +95,13 @@
                 </div>
 
                 <div>
-                    <label class="block text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1">Date Published</label>
+                    <label class="block text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1">Release Year</label>
                     <select name="date_filter" onchange="this.form.submit()"
                             class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs text-foreground focus:border-[#2f54eb] focus:outline-none focus:ring-1 focus:ring-[#2f54eb] transition-all duration-200">
                         <option value="">All Dates</option>
-                        <option value="this_year" @selected(request('date_filter') === 'this_year')>Published This Year</option>
-                        <option value="last_5_years" @selected(request('date_filter') === 'last_5_years')>Published Last 5 Years</option>
-                        <option value="older" @selected(request('date_filter') === 'older')>Published Older</option>
+                        <option value="this_year" @selected(request('date_filter') === 'this_year')>Released This Year</option>
+                        <option value="last_5_years" @selected(request('date_filter') === 'last_5_years')>Released Last 5 Years</option>
+                        <option value="older" @selected(request('date_filter') === 'older')>Released Earlier</option>
                         <option value="added_this_month" @selected(request('date_filter') === 'added_this_month')>Added This Month</option>
                     </select>
                 </div>
@@ -158,7 +158,7 @@
                                 <span class="font-mono text-foreground font-semibold" x-text="activeBook.isbn ? '#' + activeBook.isbn : 'N/A'"></span>
                             </div>
                             <div class="flex items-center justify-between text-xs">
-                                <span class="font-bold text-muted-foreground uppercase tracking-wider text-[9px]">Published</span>
+                                <span class="font-bold text-muted-foreground uppercase tracking-wider text-[9px]">Release Year</span>
                                 <span class="text-foreground font-medium" x-text="activeBook.published_year || 'N/A'"></span>
                             </div>
                             <div class="flex items-center justify-between text-xs">
@@ -295,7 +295,7 @@
                             <td class="px-4 py-3 whitespace-nowrap">
                                 @if($book->stock_status === 'available' || $book->stock_status === 'new')
                                     <span class="inline-flex items-center gap-1 rounded-full bg-[#e6f4ea] text-[#137333] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider">
-                                        <span class="h-1 w-1 rounded-full bg-[#137333]"></span> Published
+                                        <span class="h-1 w-1 rounded-full bg-[#137333]"></span> Available
                                     </span>
                                 @elseif($book->stock_status === 'upcoming')
                                     <span class="inline-flex items-center gap-1 rounded-full bg-[#f1f3f4] text-[#3c4043] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider">

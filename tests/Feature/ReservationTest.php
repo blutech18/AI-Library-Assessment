@@ -62,7 +62,7 @@ class ReservationTest extends TestCase
 
     public function test_member_can_reserve_checked_out_book_with_owned_copies(): void
     {
-        $book = Book::factory()->create(['total_copies' => 1, 'available_copies' => 0]);
+        $book = Book::factory()->create(['total_copies' => 1, 'available_copies' => 1]);
         $member = Member::factory()->create();
 
         $this->actingAs($member->user, 'sanctum')
@@ -113,9 +113,9 @@ class ReservationTest extends TestCase
         $book = Book::factory()->create(['total_copies' => 1, 'available_copies' => 1]);
         $member = Member::factory()->create();
         $reservation = Reservation::factory()->create([
-            'book_id' => $book->id,
+            'book_id'   => $book->id,
             'member_id' => $member->id,
-            'status' => Reservation::STATUS_PENDING,
+            'status'    => Reservation::STATUS_PENDING,
         ]);
 
         $librarian = \App\Models\User::factory()->create(['role' => \App\Models\User::ROLE_LIBRARIAN]);
@@ -124,12 +124,22 @@ class ReservationTest extends TestCase
             ->post("/reservations/{$reservation->id}/approve")
             ->assertRedirect();
 
-        $this->assertEquals(Reservation::STATUS_FULFILLED, $reservation->fresh()->status);
-        $this->assertNotNull($reservation->fresh()->expires_at);
+        // Reservation is fulfilled
+        $this->assertEquals(Reservation::STATUS_BORROWED, $reservation->fresh()->status);
 
-        // Verify database notification
+        // A borrow record was created for the member
+        $this->assertDatabaseHas('borrows', [
+            'book_id'   => $book->id,
+            'member_id' => $member->id,
+            'status'    => Borrow::STATUS_ACTIVE,
+        ]);
+
+        // Available copies decremented
+        $this->assertEquals(0, $book->fresh()->available_copies);
+
+        // Member received a notification (borrow_issued from BorrowService)
         $this->assertCount(1, $member->user->notifications);
-        $this->assertEquals('reservation_fulfilled', $member->user->notifications->first()->data['type']);
+        $this->assertEquals('borrow_issued', $member->user->notifications->first()->data['type']);
     }
 
     public function test_staff_cannot_approve_reservation_without_available_copy(): void

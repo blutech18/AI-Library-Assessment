@@ -43,8 +43,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/books', [PageController::class, 'booksManage'])->name('books.manage');
     Route::post('/books/{book}/report', [PageController::class, 'reportBook'])->name('books.report');
 
-    // Recommendations (any authenticated user)
-    Route::get('/recommendations', [PageController::class, 'recommendations'])->name('recommendations');
+    // Recommendations are member-only.
+    Route::get('/recommendations', [PageController::class, 'recommendations'])
+        ->middleware('role:member')
+        ->name('recommendations');
 
     // Settings (any authenticated user)
     Route::get('/settings', [PageController::class, 'settings'])->name('system.settings');
@@ -69,6 +71,7 @@ Route::middleware('auth')->group(function () {
 
     // Reservations & Reviews (Both staff and members can view their lists, but approval is staff-only)
     Route::get('/reservations', [PageController::class, 'reservations'])->name('reservations.index');
+    Route::post('/reservations/{reservation}/cancel', [PageController::class, 'cancelReservation'])->name('reservations.cancel');
     Route::get('/reviews', [PageController::class, 'reviews'])->name('reviews.index');
 
     // Staff-only management pages
@@ -80,6 +83,12 @@ Route::middleware('auth')->group(function () {
         Route::get('/manage/books/{book}/stock', [PageController::class, 'stock'])->name('stock.index');
         
         Route::get('/members', [PageController::class, 'members'])->name('members.index');
+        Route::get('/members/create', [PageController::class, 'memberCreate'])->name('members.create');
+        Route::post('/members', [PageController::class, 'storeMember'])->name('members.store');
+        Route::delete('/members/{member}', [PageController::class, 'destroyMember'])->name('members.destroy');
+        Route::post('/members/accounts/{user}/role', [PageController::class, 'updateMemberRole'])
+            ->middleware('role:admin')
+            ->name('members.role.update');
         Route::get('/members/{member}', [PageController::class, 'memberShow'])->name('members.show');
         
         Route::get('/borrow', [PageController::class, 'borrows'])->name('borrows.index');

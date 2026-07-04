@@ -62,7 +62,7 @@
     </div>
 
     <!-- Filter tabs -->
-    <div class="space-y-5">
+    <div class="space-y-5 relative z-10">
         <div>
             <p class="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-3">Module</p>
             <div class="flex flex-wrap gap-3">
@@ -91,28 +91,28 @@
     </div>
 
     <!-- Table -->
-    <div class="overflow-x-auto rounded-2xl border border-border bg-card shadow-sm">
+    <div class="overflow-x-auto rounded-2xl border border-border bg-card shadow-sm relative z-0">
         <table class="w-full text-left text-sm">
-            <thead class="bg-muted text-muted-foreground text-xs font-bold uppercase tracking-wider border-b border-border">
+            <thead class="bg-muted text-muted-foreground text-xs font-bold uppercase tracking-wider border-b border-border sticky top-0 z-10">
                 <tr>
-                    <th class="px-8 py-5">Module</th>
-                    <th class="px-8 py-5">Actor</th>
-                    <th class="px-8 py-5">Action</th>
-                    <th class="px-8 py-5">When</th>
-                    <th class="px-8 py-5">Status</th>
+                    <th class="px-4 py-5 min-w-[80px] sm:px-6">Module</th>
+                    <th class="px-4 py-5 min-w-[120px] sm:px-6">Actor</th>
+                    <th class="px-4 py-5 min-w-[180px] sm:px-6">Action</th>
+                    <th class="px-4 py-5 min-w-[100px] sm:px-6 whitespace-nowrap">When</th>
+                    <th class="px-4 py-5 min-w-[90px] sm:px-6">Status</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-border dark:divide-slate-750">
-                <template x-for="log in logs.filter(log => 
+                <template x-for="(log, index) in logs.filter(log => 
                     (activeTab === 'All' || log.module === activeTab) &&
                     (activeRole === 'All' || log.actor_role === activeRole) &&
                     (searchQuery === '' || 
                      log.action.toLowerCase().includes(searchQuery.toLowerCase()) || 
                      log.actor.toLowerCase().includes(searchQuery.toLowerCase()) || 
                      log.module.toLowerCase().includes(searchQuery.toLowerCase()))
-                )" :key="log.action + log.when">
+                ).slice(0, 5)" :key="log.action + log.when">
                     <tr class="hover:bg-muted/30 transition">
-                        <td class="px-8 py-5 whitespace-nowrap">
+                        <td class="px-4 py-5 sm:px-6 whitespace-nowrap">
                             <span :class="{
                                 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300': log.module === 'Borrow',
                                 'bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:text-blue-400': log.module === 'Reservation',
@@ -121,28 +121,28 @@
                                 'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400': log.module === 'Stock',
                                 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-400': log.module === 'Review',
                                 'bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400': log.module === 'Report'
-                            }" class="inline-flex items-center rounded-lg px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider" x-text="log.module"></span>
+                            }" class="inline-flex items-center rounded-lg px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider" x-text="log.module"></span>
                         </td>
-                        <td class="px-8 py-5 whitespace-nowrap">
-                            <div class="flex items-center gap-2.5">
-                                <span class="font-medium text-foreground" x-text="log.actor"></span>
+                        <td class="px-4 py-5 sm:px-6 min-w-[120px]">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="font-medium text-foreground truncate text-xs sm:text-sm" x-text="log.actor"></span>
                                 <span :class="{
                                     'bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-400': log.actor_role === 'admin',
                                     'bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:text-blue-400': log.actor_role === 'librarian',
                                     'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300': log.actor_role === 'member',
                                     'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300': log.actor_role === 'system'
-                                }" class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[9px] font-bold capitalize" x-text="log.actor_role"></span>
+                                }" class="inline-flex items-center rounded-full px-2 py-0.5 text-[8px] font-bold capitalize whitespace-nowrap shrink-0" x-text="log.actor_role"></span>
                             </div>
                         </td>
-                        <td class="px-8 py-5 text-foreground/80 font-medium max-w-sm" x-text="log.action"></td>
-                        <td class="px-8 py-5 whitespace-nowrap text-muted-foreground font-mono text-xs" x-text="log.when"></td>
-                        <td class="px-8 py-5 whitespace-nowrap">
+                        <td class="px-4 py-5 sm:px-6 text-foreground/80 font-medium max-w-xs sm:max-w-md lg:max-w-lg overflow-hidden"><span x-text="log.action" class="line-clamp-1 sm:line-clamp-2 text-xs sm:text-sm break-words"></span></td>
+                        <td class="px-4 py-5 sm:px-6 whitespace-nowrap text-muted-foreground font-mono text-[11px] sm:text-xs" x-text="log.when"></td>
+                        <td class="px-4 py-5 sm:px-6 whitespace-nowrap">
                             <span :class="{
                                 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/50': log.status === 'Success',
                                 'bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-400 border border-blue-200 dark:border-blue-900/50': log.status === 'Info',
                                 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400 border border-amber-200 dark:border-amber-900/50': log.status === 'Warning',
                                 'bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-400 border border-red-200 dark:border-red-900/50': log.status === 'Error'
-                            }" class="inline-flex items-center rounded-xl px-2.5 py-0.5 text-[10px] font-bold" x-text="log.status"></span>
+                            }" class="inline-flex items-center rounded-xl px-2 py-0.5 text-[8px] sm:text-[9px] font-bold whitespace-nowrap" x-text="log.status"></span>
                         </td>
                     </tr>
                 </template>
@@ -157,7 +157,7 @@
                      log.module.toLowerCase().includes(searchQuery.toLowerCase()))
                 ).length === 0">
                     <tr>
-                        <td colspan="5" class="px-8 py-12 text-center text-muted-foreground">
+                        <td colspan="5" class="px-6 py-12 text-center text-muted-foreground">
                             No activities match your filters.
                         </td>
                     </tr>

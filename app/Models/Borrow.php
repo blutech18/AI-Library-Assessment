@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -49,6 +50,39 @@ class Borrow extends Model
         return in_array($this->status, [self::STATUS_ACTIVE, self::STATUS_OVERDUE], true);
     }
 
+    public function isLiveOverdue(): bool
+    {
+        return $this->status !== self::STATUS_RETURNED
+            && $this->due_date !== null
+            && now()->gt($this->due_date);
+    }
+
+    public function getDisplayStatusAttribute(): string
+    {
+        return $this->isLiveOverdue() ? self::STATUS_OVERDUE : $this->status;
+    }
+
+    public function getLiveFineAmountAttribute(): float
+    {
+        if ($this->status === self::STATUS_RETURNED) {
+            return (float) $this->fine_amount;
+        }
+
+        return self::calculateFine($this->due_date, now());
+    }
+
+    public function scopeCurrentlyActive(Builder $query): Builder
+    {
+        return $query->whereIn('status', [self::STATUS_ACTIVE, self::STATUS_OVERDUE]);
+    }
+
+    public function scopeLiveOverdue(Builder $query): Builder
+    {
+        return $query->whereIn('status', [self::STATUS_ACTIVE, self::STATUS_OVERDUE])
+            ->whereNotNull('due_date')
+            ->where('due_date', '<', now());
+    }
+
     /**
      * Fine at $0.50/day overdue, rounded up to the nearest day (AC-43).
      * Counts whole calendar days the return is past the due date.
@@ -70,6 +104,8 @@ class Borrow extends Model
             $daysLate = 1;
         }
 
-        return round($daysLate * self::FINE_PER_DAY, 2);
+        $finePerDay = app(\App\Services\LibrarySettings::class)->finePerDay();
+
+        return round($daysLate * $finePerDay, 2);
     }
 }

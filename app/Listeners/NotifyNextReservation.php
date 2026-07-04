@@ -23,7 +23,7 @@ class NotifyNextReservation
         }
 
         $reservation->update([
-            'status' => Reservation::STATUS_FULFILLED,
+            'status' => Reservation::STATUS_BORROWED,
             'expires_at' => now()->addHours(Reservation::HOLD_HOURS),
         ]);
 

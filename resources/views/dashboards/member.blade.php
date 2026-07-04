@@ -180,7 +180,7 @@
                             </span>
                         </div>
                         <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[8px] font-bold uppercase tracking-wider ring-1 ring-inset {{
-                            $r->status === 'fulfilled' ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/10' :
+                            $r->status === 'borrowed' ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/10' :
                             ($r->status === 'cancelled' ? 'bg-red-50 text-red-750 ring-red-650/10' : 'bg-amber-50 text-amber-700 ring-amber-600/10')
                         }} shrink-0">
                             {{ $r->status }}

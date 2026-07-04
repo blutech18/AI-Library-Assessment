@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\User;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -12,12 +13,32 @@ use Illuminate\Support\Facades\Log;
 class GroqService
 {
     /**
+     * @var \App\Models\User|null
+     */
+    protected ?User $userContext = null;
+
+    /**
+     * Set the user context for resolving API keys and logging usage.
+     */
+    public function setUserContext(?User $user): self
+    {
+        $this->userContext = $user;
+        return $this;
+    }
+
+    /**
      * Send a chat completion request and return the raw assistant content string.
      * Returns null on any failure so callers can gracefully skip (AC-59).
      */
     public function chat(string $systemPrompt, string $userPrompt, bool $jsonMode = true): ?string
     {
-        $apiKey = config('groq.api_key');
+        $user = $this->userContext ?? auth()->user();
+
+        if ($user) {
+            $user->increment('groq_usage_count');
+        }
+
+        $apiKey = $user?->groq_api_key ?? config('groq.api_key');
 
         if (empty($apiKey)) {
             Log::info('GroqService: GROQ_API_KEY is not configured; using local mock fallback.');
@@ -131,6 +152,12 @@ class GroqService
 
         // 2. PDF Book Catalog Ingestion (ProcessPdfCatalog)
         if (str_contains($systemPrompt, 'supplier catalog text') || str_contains($systemPrompt, 'extract book records')) {
+            $books = $this->extractBooksFromPrompt($userPrompt);
+
+            if (! empty($books)) {
+                return json_encode(['books' => $books]);
+            }
+
             return json_encode([
                 'books' => [
                     [
@@ -215,6 +242,82 @@ class GroqService
         }
 
         return '{}';
+    }
+
+    /**
+     * Local fallback for PDF imports when no API key is configured.
+     *
+     * Supports simple catalog lines such as:
+     * Title by Author, ISBN 1234567890, 2024
+     * Title - Author - ISBN: 1234567890 - 2024
+     */
+    protected function extractBooksFromPrompt(string $userPrompt): array
+    {
+        $text = preg_replace('/^Catalog text:\s*/i', '', trim($userPrompt));
+        $lines = preg_split('/\r\n|\r|\n|;/', (string) $text, -1, PREG_SPLIT_NO_EMPTY);
+        $books = [];
+
+        foreach ($lines as $line) {
+            $line = trim(preg_replace('/\s+/', ' ', $line));
+
+            if ($line === '' || strlen($line) < 8) {
+                continue;
+            }
+
+            $isbn = null;
+            if (preg_match('/(?:ISBN(?:-1[03])?:?\s*)?((?:97[89][-\s]?)?\d[\d-\s]{8,16}[\dXx])/', $line, $m)) {
+                $isbn = preg_replace('/[\s-]+/', '', $m[1]);
+            }
+
+            $publishedYear = null;
+            if (preg_match('/\b(18|19|20)\d{2}\b/', $line, $m)) {
+                $publishedYear = (int) $m[0];
+            }
+
+            $clean = trim(preg_replace([
+                '/ISBN(?:-1[03])?:?\s*(?:97[89][-\s]?)?\d[\d-\s]{8,16}[\dXx]/i',
+                '/\b(18|19|20)\d{2}\b/',
+            ], '', $line), " -,\t");
+
+            $title = null;
+            $author = null;
+
+            if (preg_match('/^(.+?)\s+by\s+(.+)$/i', $clean, $m)) {
+                $title = trim($m[1], " -,\t");
+                $author = trim($m[2], " -,\t");
+            } elseif (preg_match('/^(.+?)\s+[-|]\s+(.+)$/', $clean, $m)) {
+                $title = trim($m[1], " -,\t");
+                $author = trim($m[2], " -,\t");
+            }
+
+            if ($title && $author) {
+                $books[] = [
+                    'title' => $title,
+                    'author' => $author,
+                    'isbn' => $isbn,
+                    'genre' => $this->guessGenreFromTitle($title),
+                    'description' => null,
+                    'published_year' => $publishedYear,
+                    'categories' => array_filter([$this->guessGenreFromTitle($title)]),
+                ];
+            }
+        }
+
+        return array_values(array_slice($books, 0, 50));
+    }
+
+    protected function guessGenreFromTitle(string $title): ?string
+    {
+        $title = strtolower($title);
+
+        return match (true) {
+            str_contains($title, 'pride') || str_contains($title, 'love') || str_contains($title, 'romance') || str_contains($title, 'heart') => 'Romance',
+            str_contains($title, 'history') || str_contains($title, 'sapiens') || str_contains($title, 'war') => 'History',
+            str_contains($title, 'code') || str_contains($title, 'algorithm') || str_contains($title, 'program') => 'Technology',
+            str_contains($title, 'dune') || str_contains($title, 'space') || str_contains($title, 'future') => 'Science Fiction',
+            str_contains($title, 'magic') || str_contains($title, 'dragon') || str_contains($title, 'fantasy') => 'Fantasy',
+            default => null,
+        };
     }
 
     /**

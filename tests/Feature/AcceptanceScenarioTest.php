@@ -22,7 +22,7 @@ class AcceptanceScenarioTest extends TestCase
             'expires_at' => now()->subMinute(),
         ]);
         $fulfilled = Reservation::factory()->create([
-            'status' => Reservation::STATUS_FULFILLED,
+            'status' => Reservation::STATUS_BORROWED,
             'expires_at' => now()->subMinute(),
         ]);
         $fresh = Reservation::factory()->create([
@@ -62,7 +62,7 @@ class AcceptanceScenarioTest extends TestCase
 
         app(\App\Services\BorrowService::class)->return($borrow);
 
-        $this->assertEquals(Reservation::STATUS_FULFILLED, $oldest->fresh()->status);
+        $this->assertEquals(Reservation::STATUS_BORROWED, $oldest->fresh()->status);
         $this->assertNotNull($oldest->fresh()->expires_at);
         $this->assertEquals(Reservation::STATUS_PENDING, $newest->fresh()->status);
     }
@@ -92,7 +92,7 @@ class AcceptanceScenarioTest extends TestCase
         $member = Member::factory()->create();
         $reservation = Reservation::factory()->create([
             'member_id' => $member->id,
-            'status' => Reservation::STATUS_FULFILLED,
+            'status' => Reservation::STATUS_BORROWED,
             'expires_at' => now()->addHours(Reservation::HOLD_HOURS),
         ]);
 
@@ -101,7 +101,7 @@ class AcceptanceScenarioTest extends TestCase
             ->assertStatus(422)
             ->assertJsonPath('message', 'Only pending reservations can be cancelled.');
 
-        $this->assertEquals(Reservation::STATUS_FULFILLED, $reservation->fresh()->status);
+        $this->assertEquals(Reservation::STATUS_BORROWED, $reservation->fresh()->status);
     }
 
     public function test_returning_already_returned_borrow_does_not_increment_copies_twice(): void
@@ -146,6 +146,23 @@ class AcceptanceScenarioTest extends TestCase
             ->assertJsonPath('message', 'Member has an outstanding fine over $5.00. Please settle before borrowing.');
 
         $this->assertEquals(1, $book->fresh()->available_copies);
+    }
+
+    public function test_staff_can_delete_a_member_and_member_borrows_cascade_delete(): void
+    {
+        $librarian = User::factory()->librarian()->create();
+        $member = Member::factory()->create();
+        $borrow = Borrow::factory()->create([
+            'member_id' => $member->id,
+        ]);
+
+        $this->actingAs($librarian, 'sanctum')
+            ->deleteJson("/api/v1/members/{$member->id}")
+            ->assertNoContent();
+
+        $this->assertDatabaseMissing('users', ['id' => $member->user_id]);
+        $this->assertDatabaseMissing('members', ['id' => $member->id]);
+        $this->assertDatabaseMissing('borrows', ['id' => $borrow->id]);
     }
 
     public function test_book_index_paginates_fifteen_per_page(): void
