@@ -2,74 +2,93 @@
 @section('title', 'Reviews')
 
 @section('content')
-{{-- Enhanced Header with Gradient --}}
-<div class="mb-6 -mx-4 sm:-mx-6 -mt-4 px-4 sm:px-6 py-8 rounded-b-2xl" style="background: linear-gradient(145deg, hsl(228,100%,59%) 0%, hsl(228,80%,42%) 45%, hsl(228,72%,22%) 100%);">
-    <div class="flex items-start gap-3">
-        <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/20">
-            <x-icon name="star" class="h-6 w-6 text-white" />
-        </span>
-        <div>
-            <h1 class="text-3xl font-bold tracking-tight text-white">Reviews</h1>
-            <p class="text-sm text-white/80 font-medium font-sans mt-1">Manage reader reviews, ratings, and catalog comments.</p>
+<div>
+    {{-- Standardized Header --}}
+    <div class="mb-8 rounded-3xl border border-border bg-card px-6 py-6 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5 motion-fade-up">
+        <div class="flex items-start gap-4">
+            <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary shadow-inner">
+                <x-icon name="star" class="h-7 w-7" />
+            </div>
+            <div>
+                <h1 class="text-2xl font-extrabold tracking-tight text-foreground">Reader Reviews</h1>
+                <p class="text-sm font-medium text-muted-foreground mt-1">Monitor member feedback, ratings, and catalog comments.</p>
+            </div>
+        </div>
+        
+        <div class="flex items-center gap-4">
+            <div class="text-right hidden sm:block">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Total Reviews</p>
+                <p class="text-xl font-extrabold text-foreground leading-none mt-1">{{ $reviews->total() }}</p>
+            </div>
         </div>
     </div>
-</div>
 
-<div class="overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-sm">
-    <table class="w-full text-sm">
-        <thead style="background: linear-gradient(145deg, hsl(228,100%,59%) 0%, hsl(228,80%,42%) 45%, hsl(228,72%,22%) 100%);" class="text-left text-xs font-bold uppercase tracking-wider text-white border-b border-border">
-            <tr>
-                <th class="px-5 py-3.5">Book</th>
-                <th class="px-5 py-3.5">Member</th>
-                <th class="px-5 py-3.5">Rating</th>
-                <th class="px-5 py-3.5">Comment</th>
-                <th class="px-5 py-3.5">Date Added</th>
-            </tr>
-        </thead>
-        <tbody class="divide-y divide-border">
-            @forelse($reviews as $rev)
-                <tr class="hover:bg-muted/50 transition">
-                    <td class="px-5 py-4">
+    @if($reviews->isEmpty())
+        <div class="flex flex-col items-center justify-center rounded-3xl border border-dashed border-border bg-card py-24 text-center shadow-sm motion-fade-up" style="animation-delay: 100ms;">
+            <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 mb-4 shadow-sm">
+                <x-icon name="star" class="h-8 w-8 opacity-75" />
+            </div>
+            <h3 class="text-base font-extrabold text-foreground">No reviews yet</h3>
+            <p class="mt-1 text-xs text-muted-foreground max-w-sm mx-auto leading-relaxed">When readers leave feedback and rate books in the catalog, their reviews will appear here.</p>
+        </div>
+    @else
+        <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            @foreach($reviews as $rev)
+                <div class="group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-border bg-card p-6 shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl hover:shadow-primary/5 motion-fade-up" style="animation-delay: {{ ($loop->index % 12) * 50 }}ms;">
+                    {{-- Reviewer Info --}}
+                    <div class="flex items-start justify-between mb-5">
                         <div class="flex items-center gap-3">
-                            <div class="flex h-12 w-9 shrink-0 items-center justify-center overflow-hidden rounded bg-muted text-muted-foreground border border-border">
-                                    @include('partials.book-cover', [
-                                        'cover_image' => $rev->book->cover_image,
-                                        'title' => $rev->book->title,
-                                        'genre' => $rev->book->genre,
-                                        'imgClass' => 'h-12 w-full object-cover'
-                                    ])
+                            <div class="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800/80 text-xs font-extrabold text-slate-700 dark:text-slate-300 ring-1 ring-border/80 shadow-sm">
+                                {{ \Illuminate\Support\Str::of($rev->member->user->name)->explode(' ')->map(fn($p) => mb_substr($p, 0, 1))->take(2)->implode('') }}
                             </div>
                             <div>
-                                <a href="{{ route('books.show', $rev->book) }}" class="font-bold text-foreground hover:text-primary hover:underline transition">{{ $rev->book->title }}</a>
-                                <div class="text-xs text-muted-foreground font-medium mt-0.5">{{ $rev->book->author }}</div>
+                                <p class="text-sm font-bold text-foreground leading-tight">{{ $rev->member->user->name }}</p>
+                                <p class="text-[10px] font-bold text-muted-foreground mt-0.5">{{ $rev->created_at->diffForHumans() }}</p>
                             </div>
                         </div>
-                    </td>
-                    <td class="px-5 py-4">
-                        <span class="font-bold text-foreground">{{ $rev->member->user->name }}</span>
-                        <div class="text-xs text-muted-foreground font-mono mt-0.5">{{ $rev->member->member_code }}</div>
-                    </td>
-                    <td class="px-5 py-4">
-                        <div class="flex items-center gap-0.5 text-amber-500 font-bold">
-                            @for($i = 1; $i <= 5; $i++)
-                                <x-icon name="star" class="h-4 w-4 {{ $i <= $rev->rating ? 'text-amber-500' : 'text-slate-200 dark:text-slate-700' }}" />
-                            @endfor
-                            <span class="ml-1 text-xs text-muted-foreground font-medium">({{ $rev->rating }})</span>
+                        <div class="flex items-center rounded-xl bg-amber-50 dark:bg-amber-950/40 px-2.5 py-1.5 ring-1 ring-amber-200/50 shadow-sm">
+                            <x-icon name="star" class="h-3.5 w-3.5 text-amber-500" />
+                            <span class="ml-1 text-[11px] font-extrabold text-amber-700 dark:text-amber-500">{{ number_format($rev->rating, 1) }}</span>
                         </div>
-                    </td>
-                    <td class="px-5 py-4 text-foreground/80 max-w-xs break-words">
-                        {{ $rev->comment ?: '—' }}
-                    </td>
-                    <td class="px-5 py-4 font-mono text-xs text-foreground/80">
-                        {{ $rev->created_at->format('M j, Y') }}
-                    </td>
-                </tr>
-            @empty
-                <tr><td colspan="5" class="px-5 py-6 text-center text-muted-foreground">No book reviews yet.</td></tr>
-            @endforelse
-        </tbody>
-    </table>
-</div>
+                    </div>
 
-<div class="mt-6">{{ $reviews->links() }}</div>
+                    {{-- Comment --}}
+                    <div class="flex-1 mb-6 relative">
+                        @if($rev->comment)
+                            <x-icon name="star" class="h-8 w-8 absolute -top-2 -left-1 text-primary/5 -z-10 rotate-12" />
+                            <p class="text-[13px] text-foreground/90 leading-relaxed">"{{ Str::limit($rev->comment, 180) }}"</p>
+                        @else
+                            <p class="text-[13px] text-muted-foreground italic leading-relaxed">No written comment provided. Left a star rating only.</p>
+                        @endif
+                    </div>
+
+                    {{-- Book Reference --}}
+                    <div class="mt-auto pt-4 border-t border-border/60">
+                        <a href="{{ route('books.show', $rev->book) }}" class="flex items-center gap-3.5 rounded-xl p-2 -mx-2 transition hover:bg-muted/80 group/book">
+                            <div class="h-14 w-10 shrink-0 overflow-hidden rounded-md shadow-sm bg-muted ring-1 ring-border/50">
+                                @include('partials.book-cover', [
+                                    'cover_image' => $rev->book->cover_image,
+                                    'title' => $rev->book->title,
+                                    'genre' => $rev->book->genre,
+                                    'imgClass' => 'h-full w-full object-cover transition duration-500 group-hover/book:scale-110'
+                                ])
+                            </div>
+                            <div class="min-w-0">
+                                <p class="truncate text-xs font-extrabold text-foreground group-hover/book:text-primary transition">{{ $rev->book->title }}</p>
+                                <p class="truncate text-[10px] font-medium text-muted-foreground mt-1">{{ $rev->book->author }}</p>
+                            </div>
+                            <div class="ml-auto opacity-0 transition-opacity group-hover/book:opacity-100 pr-1">
+                                <x-icon name="plus" class="h-4 w-4 text-primary rotate-45" /> {{-- Arrow equivalent if plus rotate 45 wait maybe just right arrow --}}
+                            </div>
+                        </a>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+        
+        <div class="mt-10 flex justify-center">
+            {{ $reviews->links() }}
+        </div>
+    @endif
+</div>
 @endsection

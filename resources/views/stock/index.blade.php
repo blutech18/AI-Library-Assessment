@@ -18,9 +18,9 @@
 
     <div class="mt-6 grid gap-6 md:grid-cols-3">
         {{-- Add Upcoming Stock --}}
-        <div class="rounded-2xl border border-border bg-card text-card-foreground p-6 shadow-sm transition duration-250 md:col-span-1">
+        <div class="rounded-2xl border border-border bg-card text-card-foreground p-6 shadow-sm transition duration-250 md:col-span-1 min-w-0">
             <h2 class="mb-4 text-base font-bold text-foreground dark:text-slate-200 tracking-tight">Add Upcoming Stock</h2>
-            <div x-show="message" x-cloak class="mb-4 rounded-xl px-3 py-2.5 text-sm font-semibold" :class="error ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-700'" x-text="message"></div>
+            <div x-show="message" x-cloak class="mb-4 rounded-xl px-3 py-2.5 text-sm font-semibold" :class="error ? 'bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400' : 'bg-emerald-50 text-emerald-700'" x-text="message"></div>
             @php $field = 'mt-1.5 block w-full rounded-xl border border-input bg-background text-foreground placeholder:text-muted-foreground/60 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-muted-foreground dark:placeholder:text-muted-foreground shadow-sm transition focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring'; @endphp
             <div>
                 <label class="block text-xs font-bold text-slate-550 dark:text-muted-foreground uppercase tracking-wider">Quantity</label>
@@ -34,11 +34,11 @@
                 <label class="block text-xs font-bold text-slate-550 dark:text-muted-foreground uppercase tracking-wider">Notes</label>
                 <textarea x-model="notes" rows="2" class="{{ $field }}"></textarea>
             </div>
-            <button @click="addStock" class="mt-5 w-full rounded-xl bg-[#2f54eb] px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-500/10 transition hover:bg-blue-600">Log stock entry</button>
+            <button @click="addStock" class="mt-5 w-full rounded-xl bg-primary text-primary-foreground px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-500/10 transition hover:opacity-90">Log stock entry</button>
         </div>
 
         {{-- Stock History --}}
-        <div class="rounded-2xl border border-border bg-card text-card-foreground p-6 shadow-sm md:col-span-2 transition duration-250">
+        <div class="rounded-2xl border border-border bg-card text-card-foreground p-6 shadow-sm md:col-span-2 transition duration-250 min-w-0">
             <h2 class="mb-4 text-base font-bold text-foreground dark:text-slate-200 tracking-tight">Stock History</h2>
             <div class="overflow-x-auto">
                 <table class="w-full text-sm">
@@ -65,9 +65,9 @@
                                 <td class="px-4 py-4 text-right">
                                     <div class="inline-flex items-center gap-2">
                                         <button x-show="s.status==='pending'" @click="receive(s.id)"
-                                                class="inline-flex items-center rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 transition">Mark received</button>
+                                                class="inline-flex items-center rounded-xl bg-emerald-600 dark:bg-emerald-500 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 transition">Mark received</button>
                                         <button @click="removeStock(s.id)"
-                                                class="inline-flex items-center rounded-xl border border-red-200 bg-red-50 px-3.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100 transition">Delete</button>
+                                                class="inline-flex items-center rounded-xl border border-red-200 dark:border-red-900/30 bg-red-50 dark:bg-red-900/20 px-3.5 py-1.5 text-xs font-semibold text-red-700 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/40 transition">Delete</button>
                                     </div>
                                 </td>
                             </tr>

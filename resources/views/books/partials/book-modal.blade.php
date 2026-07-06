@@ -40,7 +40,7 @@
             {{-- Banner (form-level message) --}}
             <div x-show="banner.show" x-cloak x-transition
                  class="mb-4 rounded-xl px-4 py-3 text-sm font-semibold"
-                 :class="banner.error ? 'bg-red-50 text-red-700 ring-1 ring-red-200' : 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'"
+                 :class="banner.error ? 'bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400 ring-1 ring-red-200' : 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'"
                  x-text="banner.text"></div>
 
             <div class="space-y-5">
@@ -65,7 +65,7 @@
                 {{-- AI Auto-Fill (AC-74) --}}
                 <div class="rounded-2xl border border-blue-100 dark:border-blue-900/30 bg-blue-50/40 dark:bg-blue-950/20 p-4">
                     <div class="flex items-start gap-3.5">
-                        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#2f54eb] text-white">
+                        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground text-white">
                             <x-icon name="sparkles" class="h-5 w-5" />
                         </span>
                         <div class="flex-1">
@@ -74,7 +74,7 @@
                                 Save this book with just a title and author. A queued background worker will call AI to populate genre, details, and categories.
                             </p>
                             <button @click="autoFill()" type="button" :disabled="processing || loading"
-                                    class="mt-3.5 inline-flex items-center gap-2 rounded-xl bg-[#2f54eb] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-blue-600 transition disabled:opacity-50">
+                                    class="mt-3.5 inline-flex items-center gap-2 rounded-xl bg-primary text-primary-foreground px-4 py-2 text-xs font-semibold text-white shadow-sm hover:opacity-90 transition disabled:opacity-50">
                                 <span x-show="!processing" class="inline-flex items-center gap-1.5">
                                     <x-icon name="sparkles" class="h-4.5 w-4.5" /> Auto-Fill details with AI
                                 </span>
@@ -162,7 +162,7 @@
                 Cancel
             </button>
             <button @click="save()" type="button" :disabled="processing || loading"
-                    class="inline-flex items-center gap-2 rounded-xl bg-[#2f54eb] px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-500/10 transition hover:bg-blue-600 disabled:opacity-50">
+                    class="inline-flex items-center gap-2 rounded-xl bg-primary text-primary-foreground px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-500/10 transition hover:opacity-90 disabled:opacity-50">
                 <span x-show="!processing" x-text="editing ? 'Save Changes' : 'Create Book'"></span>
                 <span x-show="processing" x-cloak class="inline-flex items-center gap-1.5">
                     <x-icon name="spinner" class="h-4.5 w-4.5 animate-spin" /> Saving…

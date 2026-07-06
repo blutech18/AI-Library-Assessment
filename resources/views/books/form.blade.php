@@ -211,7 +211,7 @@
                     <a href="{{ route('books.index') }}" class="rounded-xl border border-border bg-card px-5 py-2.5 text-xs font-bold text-muted-foreground hover:bg-accent transition shadow-sm">
                         Cancel
                     </a>
-                    <button @click="save" :disabled="processing" class="rounded-xl bg-[#2f54eb] hover:bg-blue-600 px-6 py-2.5 text-xs font-bold text-white shadow-sm transition disabled:opacity-50">
+                    <button @click="save" :disabled="processing" class="rounded-xl bg-primary text-primary-foreground hover:opacity-90 px-6 py-2.5 text-xs font-bold text-white shadow-sm transition disabled:opacity-50">
                         Save Changes
                     </button>
                 </div>

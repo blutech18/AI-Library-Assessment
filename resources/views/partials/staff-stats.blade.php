@@ -53,7 +53,7 @@
                         <span class="text-muted-foreground font-mono">{{ $count }}</span>
                     </div>
                     <div class="mt-1.5 h-2 rounded-full bg-muted">
-                        <div class="h-2 rounded-full bg-[#2f54eb]" style="width: {{ ($count / $max) * 100 }}%"></div>
+                        <div class="h-2 rounded-full bg-primary text-primary-foreground" style="width: {{ ($count / $max) * 100 }}%"></div>
                     </div>
                 </div>
             @empty

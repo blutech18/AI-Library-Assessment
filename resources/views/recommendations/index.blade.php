@@ -25,8 +25,8 @@
 
     <!-- Cache / Update Badge -->
     <div class="mb-6 flex flex-wrap items-center gap-2">
-        <span class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-350 px-3 py-1.5 text-xs font-semibold">
-            <x-icon name="sparkles" class="h-3.5 w-3.5 text-[#3b82f6]" />
+        <span class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 dark:bg-slate-800/60 border border-slate-200/50 dark:border-slate-700/50 text-slate-600 dark:text-slate-300 px-3 py-1.5 text-xs font-semibold">
+            <x-icon name="sparkles" class="h-3.5 w-3.5 text-blue-500 dark:text-blue-400" />
             <span>Cached for 24 hours &middot; Updated <span x-text="updatedTimeText"></span></span>
         </span>
     </div>
@@ -67,7 +67,7 @@
                         <!-- Stock Badge (Absolute Top Left) -->
                         <span :class="{
                             'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/50': book.available_copies > 0,
-                            'bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-400 border border-red-200 dark:border-red-900/50': book.available_copies === 0
+                            'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-900/50': book.available_copies === 0
                         }" class="absolute top-2 left-2 inline-flex items-center rounded-lg px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider"
                               x-text="book.available_copies > 0 ? 'Available' : 'Unavailable'">
                         </span>
@@ -93,7 +93,7 @@
                     </div>
 
                     <!-- Genre Pill -->
-                    <div class="mt-2.5 flex flex-wrap gap-1.5">
+                    <div class="mt-2.5 flex flex-wrap gap-1.5" x-show="book.genre">
                         <span class="inline-flex items-center rounded-lg bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[9px] font-bold text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700" x-text="book.genre"></span>
                     </div>
 

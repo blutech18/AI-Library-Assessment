@@ -624,15 +624,31 @@ class PageController extends Controller
     // AC-47
     public function borrows(): View
     {
-        $borrows = Borrow::with(['book', 'member.user'])->latest()->paginate(15);
-        $books = Book::where('available_copies', '>', 0)->orderBy('title')->get();
-        $members = Member::with('user')->get();
+        $user = auth()->user();
+        $isStaff = $user && $user->isStaff();
 
-        $counts = [
-            'active' => Borrow::currentlyActive()->where('due_date', '>=', now())->count(),
-            'overdue' => Borrow::liveOverdue()->count(),
-            'returned' => Borrow::where('status', 'returned')->count(),
-        ];
+        if (!$isStaff) {
+            $memberId = $user->member->id ?? 0;
+            $borrows = Borrow::with(['book'])->where('member_id', $memberId)->latest()->paginate(15);
+            $books = collect();
+            $members = collect();
+
+            $counts = [
+                'active' => Borrow::where('member_id', $memberId)->currentlyActive()->where('due_date', '>=', now())->count(),
+                'overdue' => Borrow::where('member_id', $memberId)->liveOverdue()->count(),
+                'returned' => Borrow::where('member_id', $memberId)->where('status', 'returned')->count(),
+            ];
+        } else {
+            $borrows = Borrow::with(['book', 'member.user'])->latest()->paginate(15);
+            $books = Book::where('available_copies', '>', 0)->orderBy('title')->get();
+            $members = Member::with('user')->get();
+
+            $counts = [
+                'active' => Borrow::currentlyActive()->where('due_date', '>=', now())->count(),
+                'overdue' => Borrow::liveOverdue()->count(),
+                'returned' => Borrow::where('status', 'returned')->count(),
+            ];
+        }
 
         return view('borrows.index', compact('borrows', 'books', 'members', 'counts'));
     }
@@ -762,14 +778,275 @@ class PageController extends Controller
         return view('stock.global', compact('books', 'stats', 'recentActivity'));
     }
 
-    public function reservations(): View
+    public function reservations(Request $request): View
     {
-        $query = \App\Models\Reservation::with(['book', 'member.user']);
-        if (auth()->user()->cannot('viewAny', \App\Models\Reservation::class)) {
-            $query->where('member_id', auth()->user()->member->id ?? 0);
+        $filters = [
+            'search' => trim((string) $request->query('search', '')),
+            'status' => (string) $request->query('status', 'all'),
+            'date_filter' => (string) $request->query('date_filter', 'all'),
+            'sort' => (string) $request->query('sort', 'latest'),
+        ];
+
+        $allowedStatuses = [
+            'all',
+            \App\Models\Reservation::STATUS_PENDING,
+            \App\Models\Reservation::STATUS_BORROWED,
+            \App\Models\Reservation::STATUS_CANCELLED,
+        ];
+
+        if (! in_array($filters['status'], $allowedStatuses, true)) {
+            $filters['status'] = 'all';
         }
-        $reservations = $query->latest()->paginate(15);
-        return view('reservations.index', compact('reservations'));
+
+        if (! in_array($filters['date_filter'], ['all', 'today', 'week', 'month', 'older'], true)) {
+            $filters['date_filter'] = 'all';
+        }
+
+        if (! in_array($filters['sort'], ['latest', 'oldest'], true)) {
+            $filters['sort'] = 'latest';
+        }
+
+        $baseQuery = \App\Models\Reservation::query();
+        if (auth()->user()->cannot('viewAny', \App\Models\Reservation::class)) {
+            $baseQuery->where('member_id', auth()->user()->member->id ?? 0);
+        }
+
+        $statusCounts = [
+            'all' => (clone $baseQuery)->count(),
+            \App\Models\Reservation::STATUS_PENDING => (clone $baseQuery)->where('status', \App\Models\Reservation::STATUS_PENDING)->count(),
+            \App\Models\Reservation::STATUS_BORROWED => (clone $baseQuery)->where('status', \App\Models\Reservation::STATUS_BORROWED)->count(),
+            \App\Models\Reservation::STATUS_CANCELLED => (clone $baseQuery)->where('status', \App\Models\Reservation::STATUS_CANCELLED)->count(),
+        ];
+
+        $query = (clone $baseQuery)->with(['book', 'member.user']);
+
+        if ($filters['search'] !== '') {
+            $search = $filters['search'];
+            $query->where(function ($q) use ($search) {
+                $q->whereHas('book', function ($bookQuery) use ($search) {
+                    $bookQuery->where('title', 'like', "%{$search}%")
+                        ->orWhere('author', 'like', "%{$search}%")
+                        ->orWhere('isbn', 'like', "%{$search}%");
+                })
+                    ->orWhereHas('member', function ($memberQuery) use ($search) {
+                        $memberQuery->where('member_code', 'like', "%{$search}%")
+                            ->orWhereHas('user', function ($userQuery) use ($search) {
+                                $userQuery->where('name', 'like', "%{$search}%")
+                                    ->orWhere('email', 'like', "%{$search}%");
+                            });
+                    });
+            });
+        }
+
+        if ($filters['status'] !== 'all') {
+            $query->where('status', $filters['status']);
+        }
+
+        match ($filters['date_filter']) {
+            'today' => $query->whereDate('created_at', now()->toDateString()),
+            'week' => $query->whereBetween('created_at', [now()->startOfWeek(), now()->endOfWeek()]),
+            'month' => $query->whereBetween('created_at', [now()->startOfMonth(), now()->endOfMonth()]),
+            'older' => $query->where('created_at', '<', now()->startOfMonth()),
+            default => null,
+        };
+
+        $filters['sort'] === 'oldest' ? $query->oldest() : $query->latest();
+
+        $reservations = $query->paginate(15)->withQueryString();
+        return view('reservations.index', compact('reservations', 'filters', 'statusCounts'));
+    }
+
+    public function calendar(Request $request): View
+    {
+        $user = auth()->user();
+        $isStaff = $user->isStaff();
+        $month = now()->startOfMonth();
+        $selectedDate = null;
+
+        if ($request->filled('date')) {
+            try {
+                $selectedDate = \Illuminate\Support\Carbon::createFromFormat('Y-m-d', (string) $request->query('date'))->startOfDay();
+                $month = $selectedDate->copy()->startOfMonth();
+            } catch (\Throwable) {
+                $selectedDate = null;
+                $month = now()->startOfMonth();
+            }
+        } elseif ($request->filled('month')) {
+            try {
+                $month = \Illuminate\Support\Carbon::createFromFormat('Y-m', (string) $request->query('month'))->startOfMonth();
+            } catch (\Throwable) {
+                $month = now()->startOfMonth();
+            }
+        }
+
+        $rangeStart = $month->copy()->startOfMonth()->startOfWeek();
+        $rangeEnd = $month->copy()->endOfMonth()->endOfWeek();
+        $memberId = $user->member->id ?? 0;
+        $events = collect();
+
+        $addEvent = function (string $date, string $title, string $subtitle, string $type, string $href, ?string $meta = null) use ($events) {
+            $events->push([
+                'date' => $date,
+                'title' => $title,
+                'subtitle' => $subtitle,
+                'type' => $type,
+                'href' => $href,
+                'meta' => $meta,
+            ]);
+        };
+
+        $borrowQuery = Borrow::with(['book', 'member.user']);
+        if (! $isStaff) {
+            $borrowQuery->where('member_id', $memberId);
+        }
+
+        (clone $borrowQuery)
+            ->whereIn('status', [Borrow::STATUS_ACTIVE, Borrow::STATUS_OVERDUE])
+            ->whereNotNull('due_date')
+            ->whereBetween('due_date', [$rangeStart, $rangeEnd])
+            ->get()
+            ->each(function (Borrow $borrow) use ($addEvent, $isStaff) {
+                $isOverdue = $borrow->isLiveOverdue();
+                $memberName = $isStaff ? ' - ' . ($borrow->member->user->name ?? 'Member') : '';
+                $addEvent(
+                    $borrow->due_date->toDateString(),
+                    $isOverdue ? 'Overdue return' : 'Book due',
+                    ($borrow->book->title ?? 'Untitled book') . $memberName,
+                    $isOverdue ? 'overdue' : 'due',
+                    route('borrows.index'),
+                    $borrow->due_date->format('M j')
+                );
+            });
+
+        (clone $borrowQuery)
+            ->where('status', Borrow::STATUS_RETURNED)
+            ->whereNotNull('returned_at')
+            ->whereBetween('returned_at', [$rangeStart, $rangeEnd])
+            ->get()
+            ->each(function (Borrow $borrow) use ($addEvent, $isStaff) {
+                $memberName = $isStaff ? ' - ' . ($borrow->member->user->name ?? 'Member') : '';
+                $addEvent(
+                    $borrow->returned_at->toDateString(),
+                    'Book returned',
+                    ($borrow->book->title ?? 'Untitled book') . $memberName,
+                    'returned',
+                    route('borrows.index'),
+                    $borrow->returned_at->format('M j')
+                );
+            });
+
+        $reservationQuery = \App\Models\Reservation::with(['book', 'member.user']);
+        if (! $isStaff) {
+            $reservationQuery->where('member_id', $memberId);
+        }
+
+        $reservationLabels = [
+            \App\Models\Reservation::STATUS_PENDING => ['Pending hold', 'reservation_pending'],
+            \App\Models\Reservation::STATUS_BORROWED => ['Reservation issued', 'reservation_borrowed'],
+            \App\Models\Reservation::STATUS_CANCELLED => ['Hold cancelled', 'reservation_cancelled'],
+        ];
+
+        $reservationQuery
+            ->whereBetween('created_at', [$rangeStart, $rangeEnd])
+            ->get()
+            ->each(function (\App\Models\Reservation $reservation) use ($addEvent, $reservationLabels, $isStaff) {
+                [$label, $type] = $reservationLabels[$reservation->status] ?? ['Reservation update', 'reservation'];
+                $memberName = $isStaff ? ' - ' . ($reservation->member->user->name ?? 'Member') : '';
+                $addEvent(
+                    $reservation->created_at->toDateString(),
+                    $label,
+                    ($reservation->book->title ?? 'Untitled book') . $memberName,
+                    $type,
+                    route('reservations.index'),
+                    ucfirst($reservation->status)
+                );
+            });
+
+        if ($isStaff) {
+            \App\Models\BookStock::with('book')
+                ->where('status', \App\Models\BookStock::STATUS_PENDING)
+                ->whereNotNull('expected_date')
+                ->whereBetween('expected_date', [$rangeStart->toDateString(), $rangeEnd->toDateString()])
+                ->get()
+                ->each(function (\App\Models\BookStock $stock) use ($addEvent) {
+                    $addEvent(
+                        $stock->expected_date->toDateString(),
+                        'Stock expected',
+                        ($stock->book->title ?? 'Untitled book') . ' - ' . $stock->quantity . ' copies',
+                        'stock_expected',
+                        route('stock.global'),
+                        'Incoming'
+                    );
+                });
+
+            \App\Models\BookStock::with('book')
+                ->where('status', \App\Models\BookStock::STATUS_RECEIVED)
+                ->whereNotNull('received_date')
+                ->whereBetween('received_date', [$rangeStart->toDateString(), $rangeEnd->toDateString()])
+                ->get()
+                ->each(function (\App\Models\BookStock $stock) use ($addEvent) {
+                    $addEvent(
+                        $stock->received_date->toDateString(),
+                        'Stock received',
+                        ($stock->book->title ?? 'Untitled book') . ' - ' . $stock->quantity . ' copies',
+                        'stock_received',
+                        route('stock.global'),
+                        'Received'
+                    );
+                });
+        }
+
+        \App\Models\Review::with(['book', 'member.user'])
+            ->when(! $isStaff, fn ($query) => $query->where('member_id', $memberId))
+            ->whereBetween('created_at', [$rangeStart, $rangeEnd])
+            ->get()
+            ->each(function (\App\Models\Review $review) use ($addEvent, $isStaff) {
+                $memberName = $isStaff ? ' - ' . ($review->member->user->name ?? 'Member') : '';
+                $addEvent(
+                    $review->created_at->toDateString(),
+                    'Review posted',
+                    ($review->book->title ?? 'Untitled book') . $memberName,
+                    'review',
+                    route('reviews.index'),
+                    $review->rating . '/5'
+                );
+            });
+
+        $events = $events->sortBy([['date', 'asc'], ['title', 'asc']])->values();
+        $eventsByDate = $events->groupBy('date');
+        $calendarDays = [];
+        $cursor = $rangeStart->copy();
+
+        while ($cursor->lte($rangeEnd)) {
+            $key = $cursor->toDateString();
+            $calendarDays[] = [
+                'date' => $cursor->copy(),
+                'key' => $key,
+                'inMonth' => $cursor->isSameMonth($month),
+                'isToday' => $cursor->isToday(),
+                'isSelected' => $selectedDate && $cursor->isSameDay($selectedDate),
+                'events' => $eventsByDate->get($key, collect())->values(),
+            ];
+            $cursor->addDay();
+        }
+
+        $selectedEvents = $selectedDate
+            ? $eventsByDate->get($selectedDate->toDateString(), collect())->values()
+            : collect();
+
+        $agendaEvents = $events
+            ->filter(fn ($event) => \Illuminate\Support\Carbon::parse($event['date'])->gte(now()->startOfDay()))
+            ->take(8)
+            ->values();
+
+        $summary = [
+            'total' => $events->count(),
+            'urgent' => $events->whereIn('type', ['overdue', 'due'])->count(),
+            'holds' => $events->whereIn('type', ['reservation_pending', 'reservation_borrowed', 'reservation_cancelled'])->count(),
+            'stock' => $events->whereIn('type', ['stock_expected', 'stock_received'])->count(),
+        ];
+
+        return view('calendar.index', compact('month', 'selectedDate', 'selectedEvents', 'calendarDays', 'events', 'agendaEvents', 'summary', 'isStaff'));
     }
 
     public function approveReservation(ApproveReservationRequest $request, \App\Models\Reservation $reservation)

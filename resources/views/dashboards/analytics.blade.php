@@ -30,50 +30,42 @@
     <!-- Dashboard Content -->
     <div x-show="!loading" class="space-y-6" x-cloak>
         <!-- Metrics Row -->
-        <div class="grid grid-cols-2 gap-4 md:grid-cols-4">
-            <!-- Processing -->
-            <div class="rounded-2xl border border-border bg-card p-5 shadow-sm relative overflow-hidden">
+        <div class="grid grid-cols-2 gap-3.5 md:grid-cols-4">
+            <!-- Processing (Orange) -->
+            <div class="rounded-xl bg-[#F59E0B] p-4 text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md flex flex-col justify-between min-h-[90px] relative overflow-hidden">
                 <div class="flex items-center justify-between">
-                    <p class="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Processing</p>
-                    <span class="flex h-6 w-6 items-center justify-center rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-600">
-                        <x-icon name="spinner" class="h-4 w-4" ::class="metrics.processing > 0 ? 'animate-spin' : ''" />
-                    </span>
+                    <p class="text-[9px] font-bold uppercase tracking-wider text-white/80">Processing</p>
+                    <x-icon name="spinner" class="h-4 w-4 text-white/80" ::class="metrics.processing > 0 ? 'animate-spin' : ''" />
                 </div>
-                <p class="mt-2 text-3xl font-extrabold text-foreground" x-text="metrics.processing"></p>
-                <div class="absolute bottom-0 inset-x-0 h-1 bg-gradient-to-r from-amber-400 to-amber-500" x-show="metrics.processing > 0"></div>
+                <p class="mt-2 text-2xl font-extrabold" x-text="metrics.processing"></p>
+                <div class="absolute bottom-0 inset-x-0 h-1 bg-white/20" x-show="metrics.processing > 0"></div>
             </div>
 
-            <!-- Completed Today -->
-            <div class="rounded-2xl border border-border bg-card p-5 shadow-sm">
+            <!-- Completed Today (Green) -->
+            <div class="rounded-xl bg-[#10B981] p-4 text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md flex flex-col justify-between min-h-[90px]">
                 <div class="flex items-center justify-between">
-                    <p class="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Completed Today</p>
-                    <span class="flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600">
-                        <x-icon name="book" class="h-4 w-4" />
-                    </span>
+                    <p class="text-[9px] font-bold uppercase tracking-wider text-white/80">Completed Today</p>
+                    <x-icon name="book" class="h-4 w-4 text-white/80" />
                 </div>
-                <p class="mt-2 text-3xl font-extrabold text-foreground" x-text="metrics.completed"></p>
+                <p class="mt-2 text-2xl font-extrabold" x-text="metrics.completed"></p>
             </div>
 
-            <!-- Failed Jobs -->
-            <div class="rounded-2xl border border-border bg-card p-5 shadow-sm" :class="metrics.failed > 0 ? 'border-destructive/30' : ''">
+            <!-- Failed Jobs (Red) -->
+            <div class="rounded-xl bg-[#EF4444] p-4 text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md flex flex-col justify-between min-h-[90px]" :class="metrics.failed > 0 ? 'ring-2 ring-white/50' : ''">
                 <div class="flex items-center justify-between">
-                    <p class="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Failed Jobs</p>
-                    <span class="flex h-6 w-6 items-center justify-center rounded-lg bg-red-50 dark:bg-red-950/40 text-red-600">
-                        <x-icon name="close" class="h-4 w-4" />
-                    </span>
+                    <p class="text-[9px] font-bold uppercase tracking-wider text-white/80">Failed Jobs</p>
+                    <x-icon name="close" class="h-4 w-4 text-white/80" />
                 </div>
-                <p class="mt-2 text-3xl font-extrabold text-foreground" :class="metrics.failed > 0 ? 'text-destructive' : ''" x-text="metrics.failed"></p>
+                <p class="mt-2 text-2xl font-extrabold" x-text="metrics.failed"></p>
             </div>
 
-            <!-- Average Latency -->
-            <div class="rounded-2xl border border-border bg-card p-5 shadow-sm">
+            <!-- Average Latency (Blue) -->
+            <div class="rounded-xl bg-[#234EF4] p-4 text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md flex flex-col justify-between min-h-[90px]">
                 <div class="flex items-center justify-between">
-                    <p class="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Avg. Latency</p>
-                    <span class="flex h-6 w-6 items-center justify-center rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-600">
-                        <x-icon name="chart" class="h-4 w-4" />
-                    </span>
+                    <p class="text-[9px] font-bold uppercase tracking-wider text-white/80">Avg. Latency</p>
+                    <x-icon name="chart" class="h-4 w-4 text-white/80" />
                 </div>
-                <p class="mt-2 text-3xl font-extrabold text-foreground" x-text="metrics.latency"></p>
+                <p class="mt-2 text-2xl font-extrabold" x-text="metrics.latency"></p>
             </div>
         </div>
 
@@ -109,7 +101,7 @@
         <!-- Middle Workspace Grid -->
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
             <!-- Left Column: Processing Queue -->
-            <div class="lg:col-span-5 rounded-2xl border border-border bg-card p-6 shadow-sm flex flex-col justify-between">
+            <div class="lg:col-span-5 min-w-0 rounded-2xl border border-border bg-card p-6 shadow-sm flex flex-col justify-between">
                 <div>
                     <div class="flex items-center justify-between mb-4 border-b border-border pb-3">
                         <h2 class="text-sm font-bold text-foreground font-sans uppercase tracking-wider flex items-center gap-1.5">
@@ -132,7 +124,7 @@
                                 <div class="flex items-center gap-2 shrink-0">
                                     <!-- Status Badges -->
                                     <template x-if="job.ai_status === 'pending' || job.ai_status === 'processing'">
-                                        <span class="inline-flex items-center gap-1 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-600 px-2 py-1 text-[9px] font-bold uppercase tracking-wider border border-amber-250/20">
+                                        <span class="inline-flex items-center gap-1 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-600 px-2 py-1 text-[9px] font-bold uppercase tracking-wider">
                                             <x-icon name="spinner" class="h-2.5 w-2.5 animate-spin" />
                                             <span>Processing</span>
                                         </span>
@@ -140,7 +132,7 @@
                                     
                                     <template x-if="job.ai_status === 'failed'">
                                         <div class="flex items-center gap-1.5">
-                                            <span class="inline-flex items-center gap-1 rounded-lg bg-red-50 dark:bg-red-950/40 text-red-600 px-2 py-1 text-[9px] font-bold uppercase tracking-wider border border-red-250/20">
+                                            <span class="inline-flex items-center gap-1 rounded-lg bg-red-50 dark:bg-red-950/40 text-red-600 px-2 py-1 text-[9px] font-bold uppercase tracking-wider">
                                                 <span>Failed</span>
                                             </span>
                                             <button @click="retryJob(job.id)" :disabled="retryingId === job.id"
@@ -166,7 +158,7 @@
             </div>
 
             <!-- Right Column: Latest AI Output -->
-            <div class="lg:col-span-7 rounded-2xl border border-border bg-card p-6 shadow-sm">
+            <div class="lg:col-span-7 min-w-0 rounded-2xl border border-border bg-card p-6 shadow-sm">
                 <div class="flex items-center justify-between mb-4 border-b border-border pb-3">
                     <h2 class="text-sm font-bold text-foreground font-sans uppercase tracking-wider flex items-center gap-1.5">
                         <x-icon name="sparkles" class="h-4.5 w-4.5 text-primary" />
@@ -174,7 +166,7 @@
                     </h2>
                     
                     <template x-if="latest">
-                        <span class="inline-flex items-center gap-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 px-2 py-0.5 text-[9px] font-bold border border-emerald-250/20">
+                        <span class="inline-flex items-center gap-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider">
                             <x-icon name="shield" class="h-2.5 w-2.5" />
                             <span>Saved to catalog</span>
                         </span>
@@ -203,7 +195,7 @@
                                 <h4 class="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-2">Suggested Categories</h4>
                                 <div class="flex flex-wrap gap-1.5">
                                     <template x-for="cat in latest.categories" :key="cat">
-                                        <span class="inline-flex items-center rounded-lg bg-blue-50 dark:bg-blue-950/30 text-[10px] font-bold text-primary px-2 py-0.5 border border-blue-200/20" x-text="cat"></span>
+                                        <span class="inline-flex items-center rounded-lg bg-blue-50 dark:bg-blue-950/30 text-[10px] font-bold text-primary px-2 py-0.5" x-text="cat"></span>
                                     </template>
                                 </div>
                             </div>
@@ -266,7 +258,7 @@
                                             </div>
                                         </td>
                                         <td class="whitespace-nowrap px-5 py-4">
-                                            <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 px-2 py-0.5 text-[10px] font-bold border border-emerald-250/20">
+                                            <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 px-2 py-0.5 text-[10px] font-bold">
                                                 <span>Completed</span>
                                             </span>
                                         </td>
