@@ -21,8 +21,8 @@
                 {{ $shelfBorrows->count() }} {{ Str::plural('book', $shelfBorrows->count()) }} checked out
             </span>
         </div>
-        <a href="{{ route('borrows.index') }}" class="text-[11px] font-bold text-muted-foreground hover:text-foreground transition">
-            View all borrows →
+        <a href="{{ route('member.history') }}" class="text-[11px] font-bold text-muted-foreground hover:text-foreground transition">
+            View borrow history →
         </a>
     </div>
 
@@ -75,7 +75,7 @@
 <hr class="border-border mb-6">
 @endif
 
-<div x-data="{ showAdvancedFilters: {{ request('category') ? 'true' : 'false' }} }">
+<div x-data="{ showAdvancedFilters: {{ (request('category') || request('available')) ? 'true' : 'false' }} }">
     <!-- Page Header (Matches Products Title/Button layout) -->
     <div class="mb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
@@ -146,7 +146,7 @@
 
         <!-- Collapsible Advanced Filters Drawer -->
         <div x-show="showAdvancedFilters" x-cloak class="p-3.5 rounded-xl border border-border bg-card space-y-3.5 shadow-sm transition-all duration-200">
-            <form method="GET" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <form method="GET" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 @if(request('search')) <input type="hidden" name="search" value="{{ request('search') }}"> @endif
                 @if(request('sort')) <input type="hidden" name="sort" value="{{ request('sort') }}"> @endif
                 
@@ -161,16 +161,22 @@
                     </select>
                 </div>
 
-                <div class="flex items-end gap-1.5">
-                    <button type="submit" class="w-full rounded-lg bg-slate-900 text-white dark:bg-white dark:text-slate-900 px-3 py-2 text-xs font-bold hover:opacity-90 transition-all duration-200">
-                        Apply
-                    </button>
-                    @if(request('search') || request('category') || request('sort'))
+                <div>
+                    <label class="block text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1">Availability</label>
+                    <select name="available" onchange="this.form.submit()"
+                            class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs text-foreground focus:border-[#2f54eb] focus:outline-none focus:ring-1 focus:ring-[#2f54eb] transition-all duration-200">
+                        <option value="">All books</option>
+                        <option value="1" @selected(request('available'))>Available only</option>
+                    </select>
+                </div>
+
+                @if(request('search') || request('category') || request('available') || request('sort'))
+                    <div class="flex items-end">
                         <a href="{{ route('books.index') }}" class="w-full text-center rounded-lg border border-border px-3 py-2 text-xs font-bold text-foreground hover:bg-accent transition-all duration-200">
                             Clear
                         </a>
-                    @endif
-                </div>
+                    </div>
+                @endif
             </form>
         </div>
     </div>

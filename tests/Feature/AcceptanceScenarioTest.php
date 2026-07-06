@@ -7,6 +7,7 @@ use App\Models\Borrow;
 use App\Models\Member;
 use App\Models\Reservation;
 use App\Models\User;
+use App\Notifications\GenericNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
@@ -165,6 +166,151 @@ class AcceptanceScenarioTest extends TestCase
         $this->assertDatabaseMissing('borrows', ['id' => $borrow->id]);
     }
 
+    public function test_staff_can_filter_member_borrow_history_by_status(): void
+    {
+        $librarian = User::factory()->librarian()->create();
+        $member = Member::factory()->create();
+        $activeBook = Book::factory()->create(['title' => 'Alpha Checkout']);
+        $returnedBook = Book::factory()->create(['title' => 'Omega Return']);
+
+        Borrow::factory()->create([
+            'book_id' => $activeBook->id,
+            'member_id' => $member->id,
+            'status' => Borrow::STATUS_ACTIVE,
+        ]);
+
+        Borrow::factory()->returned()->create([
+            'book_id' => $returnedBook->id,
+            'member_id' => $member->id,
+        ]);
+
+        $this->actingAs($librarian)
+            ->get(route('members.show', ['member' => $member, 'status' => 'active']))
+            ->assertOk()
+            ->assertSee('Alpha Checkout')
+            ->assertDontSee('Omega Return');
+
+        $this->actingAs($librarian)
+            ->get(route('members.show', ['member' => $member, 'status' => 'returned']))
+            ->assertOk()
+            ->assertSee('Omega Return')
+            ->assertDontSee('Alpha Checkout');
+
+        $this->actingAs($librarian)
+            ->get(route('members.show', ['member' => $member, 'status' => 'all']))
+            ->assertOk()
+            ->assertSee('Alpha Checkout')
+            ->assertSee('Omega Return');
+    }
+
+    public function test_member_can_access_separate_borrow_history_page(): void
+    {
+        $member = Member::factory()->create();
+        $activeBook = Book::factory()->create(['title' => 'Alpha Checkout']);
+        $returnedBook = Book::factory()->create(['title' => 'Omega Return']);
+
+        Borrow::factory()->create([
+            'book_id' => $activeBook->id,
+            'member_id' => $member->id,
+            'status' => Borrow::STATUS_ACTIVE,
+        ]);
+
+        Borrow::factory()->returned()->create([
+            'book_id' => $returnedBook->id,
+            'member_id' => $member->id,
+        ]);
+
+        $this->actingAs($member->user)
+            ->get(route('member.history'))
+            ->assertOk()
+            ->assertSee('Borrow History')
+            ->assertSee('Alpha Checkout')
+            ->assertSee('Omega Return');
+
+        $this->actingAs($member->user)
+            ->get(route('member.history', ['status' => 'returned']))
+            ->assertOk()
+            ->assertSee('Omega Return')
+            ->assertDontSee('Alpha Checkout');
+    }
+
+    public function test_member_can_access_separate_payment_history_page(): void
+    {
+        $member = Member::factory()->create();
+        $book = Book::factory()->create(['title' => 'Paid Borrow']);
+
+        Borrow::factory()->returned()->create([
+            'book_id' => $book->id,
+            'member_id' => $member->id,
+            'fine_amount' => 3.25,
+        ]);
+
+        $member->finePayments()->create([
+            'amount' => 1.25,
+            'notes' => 'Partial settlement',
+            'paid_at' => now()->subDay(),
+        ]);
+
+        $this->actingAs($member->user)
+            ->get(route('member.payments.history'))
+            ->assertOk()
+            ->assertSee('Payment History')
+            ->assertSee('$1.25')
+            ->assertSee('Partial settlement');
+    }
+
+    public function test_member_cannot_see_review_form_until_current_borrow_is_returned(): void
+    {
+        $member = Member::factory()->create();
+        $book = Book::factory()->create(['title' => 'Review Gate']);
+
+        Borrow::factory()->returned()->create([
+            'book_id' => $book->id,
+            'member_id' => $member->id,
+        ]);
+
+        Borrow::factory()->create([
+            'book_id' => $book->id,
+            'member_id' => $member->id,
+            'status' => Borrow::STATUS_ACTIVE,
+        ]);
+
+        $this->actingAs($member->user)
+            ->get(route('books.show', $book))
+            ->assertOk()
+            ->assertSee('You can review this book after your current borrow is returned.')
+            ->assertDontSee('Write a Review');
+    }
+
+    public function test_staff_can_record_a_fine_payment_and_reduce_the_balance(): void
+    {
+        $librarian = User::factory()->librarian()->create();
+        $member = Member::factory()->create();
+        $book = Book::factory()->create(['title' => 'Paid Borrow']);
+
+        Borrow::factory()->returned()->create([
+            'book_id' => $book->id,
+            'member_id' => $member->id,
+            'fine_amount' => 4.00,
+        ]);
+
+        $this->actingAs($librarian)
+            ->post(route('members.payments.store', $member), [
+                'amount' => 1.50,
+                'notes' => 'Cash payment at front desk',
+            ])
+            ->assertRedirect(route('members.show', $member));
+
+        $this->assertDatabaseHas('fine_payments', [
+            'member_id' => $member->id,
+            'recorded_by_user_id' => $librarian->id,
+            'amount' => 1.50,
+            'notes' => 'Cash payment at front desk',
+        ]);
+
+        $this->assertEquals(2.50, $member->fresh()->live_fine_total);
+    }
+
     public function test_book_index_paginates_fifteen_per_page(): void
     {
         $member = Member::factory()->create();
@@ -241,5 +387,51 @@ class AcceptanceScenarioTest extends TestCase
 
         $this->assertEquals(User::ROLE_LIBRARIAN, $member->user->fresh()->role);
         $this->assertNull($member->membership_expires_at);
+    }
+
+    public function test_staff_can_renew_a_membership_from_the_current_expiry(): void
+    {
+        Notification::fake();
+
+        $librarian = User::factory()->librarian()->create();
+        $member = Member::factory()->create([
+            'membership_expires_at' => now()->addMonths(3),
+        ]);
+
+        $expectedExpiry = $member->membership_expires_at->copy()->addYears(3)->toDateString();
+
+        $this->actingAs($librarian)
+            ->post(route('members.renew', $member), [
+                'years' => 3,
+            ])
+            ->assertRedirect(route('members.show', $member));
+
+        $member->refresh();
+
+        $this->assertSame($expectedExpiry, $member->membership_expires_at->toDateString());
+        Notification::assertSentTo($member->user, GenericNotification::class);
+    }
+
+    public function test_staff_can_renew_an_expired_membership_from_today(): void
+    {
+        Notification::fake();
+
+        $librarian = User::factory()->librarian()->create();
+        $member = Member::factory()->create([
+            'membership_expires_at' => now()->subDay(),
+        ]);
+
+        $expectedExpiry = now()->addYears(2)->toDateString();
+
+        $this->actingAs($librarian)
+            ->post(route('members.renew', $member), [
+                'years' => 2,
+            ])
+            ->assertRedirect(route('members.show', $member));
+
+        $member->refresh();
+
+        $this->assertSame($expectedExpiry, $member->membership_expires_at->toDateString());
+        Notification::assertSentTo($member->user, GenericNotification::class);
     }
 }

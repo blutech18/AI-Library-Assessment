@@ -17,7 +17,16 @@ class ReviewController extends Controller
     {
         $member = $request->user()->member;
 
-        // AC-53: must have a returned borrow of this book.
+        // AC-53: must have a returned borrow, and must not currently hold the book.
+        $hasActiveBorrow = Borrow::where('member_id', $member->id)
+            ->where('book_id', $request->book_id)
+            ->whereIn('status', [Borrow::STATUS_ACTIVE, Borrow::STATUS_OVERDUE])
+            ->exists();
+
+        if ($hasActiveBorrow) {
+            throw new BusinessRuleException('You can only review a book after your current borrow has been returned.');
+        }
+
         $hasReturned = Borrow::where('member_id', $member->id)
             ->where('book_id', $request->book_id)
             ->where('status', Borrow::STATUS_RETURNED)

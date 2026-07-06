@@ -296,27 +296,57 @@
 
                     <!-- LIBRARY / OPERATIONS / INTELLIGENCE: only for authenticated users -->
                     @auth
-                    @if(auth()->user()->isStaff())
                     <!-- LIBRARY: section with description -->
                     <div>
                         <div class="group relative px-4 mb-1.5">
                             <p class="text-[9px] font-bold text-muted-foreground uppercase tracking-widest mb-1">Library</p>
                             <div x-show="!sidebarCollapsed" class="absolute left-4 right-4 bottom-full mb-1 px-2 py-1.5 bg-sidebar-accent/90 rounded text-[8px] text-sidebar-accent-foreground whitespace-normal hidden group-hover:block z-50">
-                                Manage collection, stock, and members
+                                Manage collection, stock, and users
                             </div>
                         </div>
                         <div class="space-y-1">
-                            <a href="{{ route('stock.global') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('stock.global') || request()->routeIs('stock.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
-                                <x-icon name="box" class="h-4.5 w-4.5 shrink-0" />
-                                <span>Stock Management</span>
-                            </a>
-                            <a href="{{ route('members.index') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('members.index') || request()->routeIs('members.show') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
-                                <x-icon name="users" class="h-4.5 w-4.5 shrink-0" />
-                                <span>Members</span>
-                            </a>
+                            @if(auth()->user()->isStaff())
+                                <a href="{{ route('stock.global') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('stock.global') || request()->routeIs('stock.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                    <x-icon name="box" class="h-4.5 w-4.5 shrink-0" />
+                                    <span>Stock Management</span>
+                                </a>
+                            @endif
+                            <div x-data="{ open: {{ request()->routeIs('members.*', 'admin.staff', 'member.history', 'member.payments.history') ? 'true' : 'false' }} }">
+                                <button type="button" @click="open = !open"
+                                        class="group flex w-full items-center justify-between rounded-xl px-4 py-3 text-sm font-medium transition duration-200 {{ request()->routeIs('members.*', 'admin.staff', 'member.history', 'member.payments.history') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                    <span class="flex items-center gap-3">
+                                        <x-icon name="users" class="h-4.5 w-4.5 shrink-0" />
+                                        <span>Users</span>
+                                    </span>
+                                    <x-icon name="chevron-down" class="h-3.5 w-3.5 shrink-0 transition-transform duration-200" x-bind:class="open ? 'rotate-180' : ''" />
+                                </button>
+                                <div x-show="open" x-cloak x-transition class="mt-2 space-y-1 pl-3">
+                                    @if(auth()->user()->isStaff())
+                                        <a href="{{ route('members.index') }}" class="group flex items-center gap-3 rounded-lg px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('members.index') || request()->routeIs('members.show') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                            <span class="h-1.5 w-1.5 rounded-full bg-current/60"></span>
+                                            <span>Members</span>
+                                        </a>
+                                        @if(auth()->user()->isAdmin())
+                                            <a href="{{ route('admin.staff') }}" class="group flex items-center gap-3 rounded-lg px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('admin.staff') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                                <span class="h-1.5 w-1.5 rounded-full bg-current/60"></span>
+                                                <span>Staff Accounts</span>
+                                            </a>
+                                        @endif
+                                    @endif
+                                    @if(auth()->user()->isMember())
+                                        <a href="{{ route('member.history') }}" class="group flex items-center gap-3 rounded-lg px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('member.history') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                            <span class="h-1.5 w-1.5 rounded-full bg-current/60"></span>
+                                            <span>Borrow History</span>
+                                        </a>
+                                        <a href="{{ route('member.payments.history') }}" class="group flex items-center gap-3 rounded-lg px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('member.payments.history') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                            <span class="h-1.5 w-1.5 rounded-full bg-current/60"></span>
+                                            <span>Payment History</span>
+                                        </a>
+                                    @endif
+                                </div>
+                            </div>
                         </div>
                     </div>
-                    @endif
 
                     <div>
                         <div class="group relative px-4 mb-1.5">
@@ -430,25 +460,61 @@
 
                     <!-- LIBRARY / OPERATIONS / INTELLIGENCE: auth users only -->
                     @auth
-                    @if(auth()->user()->isStaff())
                     <div>
                         <p x-show="!sidebarCollapsed" class="px-4 text-[9px] font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Library</p>
                         <div class="space-y-1">
-                            <a href="{{ route('stock.global') }}" :title="sidebarCollapsed ? 'Stock Management' : ''"
-                               :class="sidebarCollapsed ? 'justify-center px-0 py-2.5' : 'px-4 py-2 gap-3'"
-                               class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-4 py-2 gap-3 {{ request()->routeIs('stock.global') || request()->routeIs('stock.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
-                                <x-icon name="box" class="h-4.5 w-4.5 shrink-0" />
-                                <span x-show="!sidebarCollapsed">Stock Management</span>
-                            </a>
-                            <a href="{{ route('members.index') }}" :title="sidebarCollapsed ? 'Members' : ''"
-                               :class="sidebarCollapsed ? 'justify-center px-0 py-2.5' : 'px-4 py-2 gap-3'"
-                               class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-4 py-2 gap-3 {{ request()->routeIs('members.index') || request()->routeIs('members.show') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
-                                <x-icon name="users" class="h-4.5 w-4.5 shrink-0" />
-                                <span x-show="!sidebarCollapsed">Members</span>
-                            </a>
+                            @if(auth()->user()->isStaff())
+                                <a href="{{ route('stock.global') }}" :title="sidebarCollapsed ? 'Stock Management' : ''"
+                                   :class="sidebarCollapsed ? 'justify-center px-0 py-2.5' : 'px-4 py-2 gap-3'"
+                                   class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-4 py-2 gap-3 {{ request()->routeIs('stock.global') || request()->routeIs('stock.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                    <x-icon name="box" class="h-4.5 w-4.5 shrink-0" />
+                                    <span x-show="!sidebarCollapsed">Stock Management</span>
+                                </a>
+                            @endif
+                            <div x-data="{ open: {{ request()->routeIs('members.*', 'admin.staff', 'member.history', 'member.payments.history') ? 'true' : 'false' }} }">
+                                <button type="button" @click="open = !open"
+                                        class="group flex w-full items-center justify-between rounded-xl px-4 py-3 text-sm font-medium transition duration-200 {{ request()->routeIs('members.*', 'admin.staff', 'member.history', 'member.payments.history') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                    <span class="flex items-center gap-3">
+                                        <x-icon name="users" class="h-4.5 w-4.5 shrink-0" />
+                                        <span x-show="!sidebarCollapsed">Users</span>
+                                    </span>
+                                    <x-icon name="chevron-down" class="h-3.5 w-3.5 shrink-0 transition-transform duration-200" x-bind:class="open ? 'rotate-180' : ''" />
+                                </button>
+                                <div x-show="open" x-cloak x-transition class="mt-2 space-y-1">
+                                    @if(auth()->user()->isStaff())
+                                        <a href="{{ route('members.index') }}" :title="sidebarCollapsed ? 'Members' : ''"
+                                           :class="sidebarCollapsed ? 'justify-center px-0 py-2.5' : 'px-4 py-2 gap-3'"
+                                           class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-4 py-2 gap-3 {{ request()->routeIs('members.index') || request()->routeIs('members.show') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                            <span class="h-1.5 w-1.5 rounded-full bg-current/60 shrink-0"></span>
+                                            <span x-show="!sidebarCollapsed">Members</span>
+                                        </a>
+                                        @if(auth()->user()->isAdmin())
+                                            <a href="{{ route('admin.staff') }}" :title="sidebarCollapsed ? 'Staff Accounts' : ''"
+                                               :class="sidebarCollapsed ? 'justify-center px-0 py-2.5' : 'px-4 py-2 gap-3'"
+                                               class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-4 py-2 gap-3 {{ request()->routeIs('admin.staff') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                                <span class="h-1.5 w-1.5 rounded-full bg-current/60 shrink-0"></span>
+                                                <span x-show="!sidebarCollapsed">Staff Accounts</span>
+                                            </a>
+                                        @endif
+                                    @endif
+                                    @if(auth()->user()->isMember())
+                                        <a href="{{ route('member.history') }}" :title="sidebarCollapsed ? 'Borrow History' : ''"
+                                           :class="sidebarCollapsed ? 'justify-center px-0 py-2.5' : 'px-4 py-2 gap-3'"
+                                           class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-4 py-2 gap-3 {{ request()->routeIs('member.history') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                            <span class="h-1.5 w-1.5 rounded-full bg-current/60 shrink-0"></span>
+                                            <span x-show="!sidebarCollapsed">Borrow History</span>
+                                        </a>
+                                        <a href="{{ route('member.payments.history') }}" :title="sidebarCollapsed ? 'Payment History' : ''"
+                                           :class="sidebarCollapsed ? 'justify-center px-0 py-2.5' : 'px-4 py-2 gap-3'"
+                                           class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-4 py-2 gap-3 {{ request()->routeIs('member.payments.history') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                            <span class="h-1.5 w-1.5 rounded-full bg-current/60 shrink-0"></span>
+                                            <span x-show="!sidebarCollapsed">Payment History</span>
+                                        </a>
+                                    @endif
+                                </div>
+                            </div>
                         </div>
                     </div>
-                    @endif
 
                     <div>
                         <p x-show="!sidebarCollapsed" class="px-4 text-[9px] font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Operations</p>

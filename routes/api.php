@@ -37,6 +37,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // Members (AC-32..AC-38)
     Route::apiResource('members', MemberController::class)->except(['update']);
     Route::match(['put', 'patch'], 'members/{member}', [MemberController::class, 'update']);
+    Route::post('members/{member}/renew', [MemberController::class, 'renew']);
     Route::get('members/{member}/borrows', [MemberController::class, 'borrows']);
 
     // Users (admin role management)

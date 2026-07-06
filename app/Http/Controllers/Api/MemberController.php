@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Exceptions\BusinessRuleException;
 use App\Http\Requests\Member\StoreMemberRequest;
+use App\Http\Requests\Member\RenewMembershipRequest;
 use App\Http\Requests\Member\UpdateMemberRequest;
 use App\Http\Resources\BorrowResource;
 use App\Http\Resources\MemberResource;
@@ -66,6 +68,35 @@ class MemberController extends Controller
         $member->update($request->validated());
 
         return new MemberResource($member->load('user'));
+    }
+
+    public function renew(RenewMembershipRequest $request, Member $member): MemberResource
+    {
+        if ($member->user->role !== User::ROLE_MEMBER) {
+            throw new BusinessRuleException('Only member accounts can be renewed.');
+        }
+
+        $years = (int) $request->validated()['years'];
+
+        $renewedMember = DB::transaction(function () use ($member, $years) {
+            $renewedMember = Member::with('user')
+                ->whereKey($member->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $expiresAt = $renewedMember->renewMembership($years);
+
+            $renewedMember->user->notify(new \App\Notifications\GenericNotification(
+                'Your membership has been renewed until ' . $expiresAt->format('M j, Y') . '.',
+                null,
+                url('/dashboard'),
+                'membership_renewed',
+            ));
+
+            return $renewedMember;
+        });
+
+        return new MemberResource($renewedMember->load('user')->loadCount('activeBorrows'));
     }
 
     // AC-37

@@ -70,6 +70,11 @@ class Member extends Model
         return $this->hasMany(Review::class);
     }
 
+    public function finePayments(): HasMany
+    {
+        return $this->hasMany(FinePayment::class);
+    }
+
     public function activeBorrows(): HasMany
     {
         return $this->borrows()->whereIn('status', [Borrow::STATUS_ACTIVE, Borrow::STATUS_OVERDUE]);
@@ -82,6 +87,22 @@ class Member extends Model
     }
 
     /**
+     * Extend the membership by the given number of years from the current
+     * expiry when it is still active, otherwise from today.
+     */
+    public function renewMembership(int $years = 1): \Illuminate\Support\Carbon
+    {
+        $baseDate = $this->membership_expires_at !== null && $this->membership_expires_at->isFuture()
+            ? $this->membership_expires_at->copy()
+            : now();
+
+        $this->membership_expires_at = $baseDate->addYears($years);
+        $this->save();
+
+        return $this->membership_expires_at;
+    }
+
+    /**
      * Recalculate outstanding fine total from unpaid borrow fines (AC-38).
      */
     public function recalculateFineTotal(): void
@@ -90,10 +111,22 @@ class Member extends Model
         $this->save();
     }
 
+    public function getFinePaidTotalAttribute(): float
+    {
+        $total = $this->relationLoaded('finePayments')
+            ? (float) $this->finePayments->sum('amount')
+            : (float) $this->finePayments()->sum('amount');
+
+        return round($total, 2);
+    }
+
     public function getLiveFineTotalAttribute(): float
     {
-        $borrowFineTotal = (float) $this->borrows()->get()->sum(fn (Borrow $borrow) => $borrow->live_fine_amount);
+        $borrowFineTotal = $this->relationLoaded('borrows')
+            ? (float) $this->borrows->sum(fn (Borrow $borrow) => $borrow->live_fine_amount)
+            : (float) $this->borrows()->get()->sum(fn (Borrow $borrow) => $borrow->live_fine_amount);
+        $balance = $borrowFineTotal - $this->fine_paid_total;
 
-        return round(max((float) $this->fine_total, $borrowFineTotal), 2);
+        return round(max($balance, 0), 2);
     }
 }

@@ -80,6 +80,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/reservations', [PageController::class, 'reservations'])->name('reservations.index');
     Route::post('/reservations/{reservation}/cancel', [PageController::class, 'cancelReservation'])->name('reservations.cancel');
     Route::get('/reviews', [PageController::class, 'reviews'])->name('reviews.index');
+    Route::get('/my-borrows', [PageController::class, 'memberHistory'])
+        ->middleware('role:member')
+        ->name('member.history');
+    Route::get('/my-payments', [PageController::class, 'memberPayments'])
+        ->middleware('role:member')
+        ->name('member.payments.history');
 
     // Staff-only management pages
     Route::middleware('role:admin,librarian')->group(function () {
@@ -92,6 +98,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/members', [PageController::class, 'members'])->name('members.index');
         Route::get('/members/create', [PageController::class, 'memberCreate'])->name('members.create');
         Route::post('/members', [PageController::class, 'storeMember'])->name('members.store');
+        Route::post('/members/{member}/renew', [PageController::class, 'renewMember'])->name('members.renew');
+        Route::post('/members/{member}/payments', [PageController::class, 'storeFinePayment'])->name('members.payments.store');
         Route::delete('/members/{member}', [PageController::class, 'destroyMember'])->name('members.destroy');
         Route::post('/members/accounts/{user}/role', [PageController::class, 'updateMemberRole'])
             ->middleware('role:admin')

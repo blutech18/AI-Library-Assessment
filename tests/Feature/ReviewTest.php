@@ -44,6 +44,32 @@ class ReviewTest extends TestCase
             ->assertCreated();
     }
 
+    public function test_member_cannot_review_book_while_it_is_currently_borrowed(): void
+    {
+        $book = Book::factory()->create();
+        $member = Member::factory()->create();
+
+        Borrow::factory()->returned()->create([
+            'book_id' => $book->id,
+            'member_id' => $member->id,
+        ]);
+
+        Borrow::factory()->create([
+            'book_id' => $book->id,
+            'member_id' => $member->id,
+            'status' => Borrow::STATUS_ACTIVE,
+        ]);
+
+        $this->actingAs($member->user, 'sanctum')
+            ->postJson('/api/v1/reviews', [
+                'book_id' => $book->id,
+                'rating' => 4,
+                'comment' => 'Should not be allowed.',
+            ])
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'You can only review a book after your current borrow has been returned.');
+    }
+
     // AC-54
     public function test_rating_must_be_between_one_and_five(): void
     {
