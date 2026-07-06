@@ -7,6 +7,15 @@
     <p class="text-xs text-muted-foreground mt-0.5 font-medium font-sans">Profile, library rules, and system health.</p>
 </div>
 
+@if($user->isStaff() && !$hasSystemKey)
+    <div class="mb-6 rounded-xl bg-rose-50 dark:bg-rose-950/40 p-4 text-sm text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50 flex items-center gap-2 animate-fade-in">
+        <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+        <span class="font-semibold">Server is down. No Groq API Key has been configured in the system. AI cataloging, recommendation generation, and PDF imports are currently disabled. @if($user->isAdmin()) Please add a valid key below to enable them. @endif</span>
+    </div>
+@endif
+
 @if(session('success'))
     <div class="mb-6 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 p-4 text-sm text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/50 flex items-center gap-2 animate-fade-in">
         <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -109,15 +118,17 @@
 
             @if($user->isStaff())
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                @if($user->isAdmin())
                 <div class="md:col-span-2">
                     <label class="block text-xs font-bold text-muted-foreground uppercase tracking-wide">Groq API Key</label>
-                    <input type="password" name="groq_api_key" value="{{ old('groq_api_key', $user->groq_api_key) }}" placeholder="gsk_••••••••••••••••••••••••"
+                    <input type="password" name="groq_api_key" value="{{ old('groq_api_key', $user->groq_api_key) }}" placeholder="gsk_••••••••••••••••••••••••" required
                            class="mt-1.5 block w-full rounded-xl border border-input bg-background text-foreground px-3.5 py-2.5 text-sm placeholder:text-muted-foreground shadow-sm transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary @error('groq_api_key') border-red-500 @enderror">
-                    <p class="text-[10px] text-muted-foreground mt-1">Provide a custom key to override the system key. Fallback will be used if left blank.</p>
+                    <p class="text-[10px] text-muted-foreground mt-1">Provide your Groq API Key to enable cataloging and AI recommendations.</p>
                     @error('groq_api_key')
                         <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
                     @enderror
                 </div>
+                @endif
                 <div>
                     <label class="block text-xs font-bold text-muted-foreground uppercase tracking-wide">Fine Per Overdue Day</label>
                     <input type="number" name="fine_per_day" value="{{ old('fine_per_day', number_format($finePerDay, 2, '.', '')) }}" min="0" max="100" step="0.01"
@@ -181,12 +192,21 @@
     <div class="rounded-2xl border border-border bg-card p-5 shadow-sm">
         <div class="flex items-center justify-between mb-3.5">
             <span class="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">AI Provider</span>
+            @if($hasSystemKey)
             <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/30 px-2.5 py-0.5 text-2xs font-semibold text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/50">
                 <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                 </svg>
                 Healthy
             </span>
+            @else
+            <span class="inline-flex items-center gap-1 rounded-full bg-rose-50 dark:bg-rose-950/30 px-2.5 py-0.5 text-2xs font-semibold text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50">
+                <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+                Server is down.
+            </span>
+            @endif
         </div>
         <div class="space-y-3.5">
             <div class="flex items-center gap-2.5">

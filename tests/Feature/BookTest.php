@@ -92,7 +92,7 @@ class BookTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.id', $book->id)
             ->assertJsonPath('data.categories.0.name', 'Science Fiction')
-            ->assertJsonPath('data.avg_rating', 3.0);
+            ->assertJsonPath('data.avg_rating', 3);
     }
 
     public function test_cover_image_is_uploaded_to_public_disk_and_path_saved_to_book(): void
@@ -254,6 +254,30 @@ class BookTest extends TestCase
                 'queue',
                 'latest',
                 'recently_processed',
+                'selectable_books',
             ]);
+    }
+
+    public function test_staff_can_generate_tags_for_chosen_book(): void
+    {
+        Queue::fake();
+
+        $librarian = User::factory()->librarian()->create();
+        $book = \App\Models\Book::factory()->create([
+            'ai_status' => 'completed',
+            'title' => 'Design Patterns',
+            'author' => 'Erich Gamma',
+        ]);
+
+        $this->actingAs($librarian, 'sanctum')
+            ->postJson("/api/v1/books/{$book->id}/ai-retry")
+            ->assertOk();
+
+        $this->assertDatabaseHas('books', [
+            'id' => $book->id,
+            'ai_status' => 'pending',
+        ]);
+
+        Queue::assertPushed(GenerateBookMetadata::class);
     }
 }

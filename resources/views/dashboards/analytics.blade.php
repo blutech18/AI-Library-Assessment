@@ -77,6 +77,35 @@
             </div>
         </div>
 
+        <!-- Choose Book to Catalog Card -->
+        <div class="rounded-2xl border border-border bg-indigo-50/30 dark:bg-indigo-950/10 p-5 shadow-xs flex flex-col md:flex-row items-center justify-between gap-4">
+            <div class="flex items-start gap-3">
+                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-100 dark:bg-indigo-900 text-indigo-650 dark:text-indigo-400">
+                    <x-icon name="sparkles" class="h-4.5 w-4.5" />
+                </span>
+                <div>
+                    <h3 class="text-xs font-bold text-indigo-900 dark:text-indigo-200 uppercase tracking-wider">Catalog Chosen Book</h3>
+                    <p class="text-[10px] text-indigo-700/80 dark:text-indigo-300/80 mt-0.5 leading-tight">
+                        Select a book from the library to trigger AI tag, genre, and summary generation.
+                    </p>
+                </div>
+            </div>
+            <div class="flex items-center gap-3 w-full md:w-auto">
+                <select x-model="chosenBookId" class="rounded-xl border border-border bg-background text-foreground text-xs px-3.5 py-2 shadow-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary w-full md:w-72">
+                    <option value="">-- Select a Book --</option>
+                    @foreach($books as $b)
+                        <option value="{{ $b->id }}">{{ $b->title }} (by {{ $b->author }})</option>
+                    @endforeach
+                </select>
+                <button @click="catalogChosenBook" :disabled="!chosenBookId || processingChosen"
+                        class="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-750 px-4 py-2 text-xs font-bold text-white transition shadow-sm disabled:opacity-50">
+                    <x-icon name="sparkles" x-show="!processingChosen" class="h-3.5 w-3.5" />
+                    <x-icon name="spinner" x-show="processingChosen" class="h-3.5 w-3.5 animate-spin" />
+                    <span>Generate Tags</span>
+                </button>
+            </div>
+        </div>
+
         <!-- Middle Workspace Grid -->
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
             <!-- Left Column: Processing Queue -->
@@ -267,17 +296,39 @@ function aiDashboard() {
         queue: [],
         latest: null,
         recentlyProcessed: [],
+        selectableBooks: [],
+        chosenBookId: '',
+        processingChosen: false,
         loading: true,
         pollingInterval: null,
         retryingId: null,
 
         async init() {
             await this.load();
-            this.pollingInterval = setInterval(() => this.load(), 5000);
+            this.startPollingIfNeeded();
         },
 
         destroy() {
-            if (this.pollingInterval) clearInterval(this.pollingInterval);
+            this.stopPolling();
+        },
+
+        startPollingIfNeeded() {
+            if (this.metrics.processing > 0) {
+                if (!this.pollingInterval) {
+                    this.pollingInterval = setInterval(async () => {
+                        await this.load();
+                    }, 5000);
+                }
+            } else {
+                this.stopPolling();
+            }
+        },
+
+        stopPolling() {
+            if (this.pollingInterval) {
+                clearInterval(this.pollingInterval);
+                this.pollingInterval = null;
+            }
         },
 
         async load() {
@@ -287,6 +338,8 @@ function aiDashboard() {
                 this.queue = data.queue;
                 this.latest = data.latest;
                 this.recentlyProcessed = data.recently_processed;
+                this.selectableBooks = data.selectable_books || [];
+                this.startPollingIfNeeded();
             }
             this.loading = false;
         },
@@ -298,6 +351,17 @@ function aiDashboard() {
                 await this.load();
             }
             this.retryingId = null;
+        },
+
+        async catalogChosenBook() {
+            if (!this.chosenBookId) return;
+            this.processingChosen = true;
+            const { ok } = await api('/books/' + this.chosenBookId + '/ai-retry', { method: 'POST' });
+            if (ok) {
+                this.chosenBookId = '';
+                await this.load();
+            }
+            this.processingChosen = false;
         }
     };
 }

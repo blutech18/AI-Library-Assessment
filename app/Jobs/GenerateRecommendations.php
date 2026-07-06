@@ -105,6 +105,10 @@ class GenerateRecommendations implements ShouldQueue
             ->withCount('reviews')
             ->whereIn(\Illuminate\Support\Facades\DB::raw('LOWER(TRIM(genre))'), $genreWeights->keys()->all())
             ->whereNotIn('id', $knownBookIds)
+            ->orderByDesc('reviews_avg_rating')
+            ->orderByDesc('reviews_count')
+            ->orderByDesc('id')
+            ->limit(100)
             ->get()
             ->map(function (Book $book) use ($genreWeights) {
                 $rating = (float) ($book->reviews_avg_rating ?? 0);

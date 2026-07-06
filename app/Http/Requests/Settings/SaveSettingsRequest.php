@@ -21,8 +21,11 @@ class SaveSettingsRequest extends FormRequest
             'department' => ['nullable', 'string', 'max:255'],
         ];
 
+        if ($this->user()->isAdmin()) {
+            $rules['groq_api_key'] = ['required', 'string', 'max:255'];
+        }
+
         if ($this->user()->can('manageSystemSettings', User::class)) {
-            $rules['groq_api_key'] = ['nullable', 'string', 'max:255'];
             $rules['fine_per_day'] = ['nullable', 'numeric', 'min:0', 'max:100'];
         }
 

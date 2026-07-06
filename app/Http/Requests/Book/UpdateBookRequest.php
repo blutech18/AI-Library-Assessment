@@ -17,7 +17,7 @@ class UpdateBookRequest extends FormRequest
         $bookId = $this->route('book')->id;
 
         return [
-            'title' => ['sometimes', 'required', 'string', 'max:255'],
+            'title' => ['sometimes', 'required', 'string', 'max:255', Rule::unique('books', 'title')->ignore($bookId)],
             'author' => ['sometimes', 'required', 'string', 'max:255'],
             'isbn' => ['nullable', 'string', 'max:20', Rule::unique('books', 'isbn')->ignore($bookId)],
             'genre' => ['nullable', 'string', 'max:120'],

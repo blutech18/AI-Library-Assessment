@@ -129,7 +129,9 @@ class PageController extends Controller
         $stats['admins'] = User::admins()->count();
         $stats['librarians'] = User::librarians()->count();
 
-        return view('dashboards.analytics', compact('stats'));
+        $books = Book::select('id', 'title', 'author')->orderBy('title')->get();
+
+        return view('dashboards.analytics', compact('stats', 'books'));
     }
 
     // AC-07 — Member dashboard (personalised)
@@ -819,7 +821,7 @@ class PageController extends Controller
         $user = Auth::user();
         
         // Dynamic values for system health
-        $groqApiKey = $user->groq_api_key ?? config('groq.api_key');
+        $groqApiKey = $user->groq_api_key;
         $apiKeyStatus = !empty($groqApiKey) ? 'Configured' : 'Not Configured';
         $apiKeyMasked = !empty($groqApiKey) 
             ? '•••• •••• •••• ' . substr($groqApiKey, -4) 
@@ -836,8 +838,12 @@ class PageController extends Controller
         
         $currentModel = $user->preferred_ai_model ?? config('groq.model');
         $finePerDay = app(\App\Services\LibrarySettings::class)->finePerDay();
+
+        $hasSystemKey = \App\Models\User::whereNotNull('groq_api_key')
+            ->where('groq_api_key', '!=', '')
+            ->exists();
         
-        return view('dashboards.settings', compact('user', 'apiKeyStatus', 'apiKeyMasked', 'failedJobsCount', 'availableModels', 'currentModel', 'finePerDay'));
+        return view('dashboards.settings', compact('user', 'apiKeyStatus', 'apiKeyMasked', 'failedJobsCount', 'availableModels', 'currentModel', 'finePerDay', 'hasSystemKey'));
     }
 
     public function saveSettings(SaveSettingsRequest $request)

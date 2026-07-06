@@ -24,6 +24,17 @@ class RecommendationController extends Controller
             abort(403, 'Recommendations are available to member accounts only.');
         }
 
+        $hasApiKey = \App\Models\User::whereNotNull('groq_api_key')
+            ->where('groq_api_key', '!=', '')
+            ->where('role', \App\Models\User::ROLE_ADMIN)
+            ->exists();
+
+        if (! $hasApiKey) {
+            return response()->json([
+                'message' => 'Server is down.'
+            ], 422);
+        }
+
         $key = GenerateRecommendations::cacheKey($member->id);
         
         if ($request->query('refresh')) {

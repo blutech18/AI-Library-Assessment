@@ -11,10 +11,15 @@ class AuthTokenResource extends JsonResource
 
     public function toArray(Request $request): array
     {
-        return [
+        $data = [
             'user' => new UserResource($this->resource['user']),
             'token' => $this->resource['token'],
-            'redirect' => $this->when(isset($this->resource['redirect']), $this->resource['redirect']),
         ];
+
+        if (isset($this->resource['redirect'])) {
+            $data['redirect'] = $this->resource['redirect'];
+        }
+
+        return $data;
     }
 }
