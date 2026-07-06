@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Book;
 use App\Models\BookStock;
+use App\Models\Category;
 use App\Models\User;
 use App\Models\Member;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -72,16 +73,28 @@ class DemoAndFilterTest extends TestCase
             'title' => 'Book One',
             'ai_status' => 'processing',
             'published_year' => now()->year,
+            'available_copies' => 2,
+            'total_copies' => 2,
         ]);
         $book2 = Book::factory()->create([
             'title' => 'Book Two',
             'ai_status' => 'completed',
             'published_year' => now()->subYears(10)->year,
+            'available_copies' => 0,
+            'total_copies' => 2,
         ]);
 
         // Filter by AI status
         $response = $this->actingAs($librarian)
             ->get('/books?ai_status=processing');
+        $response->assertOk();
+        $response->assertViewHas('books', function($books) {
+            return $books->contains('title', 'Book One') && !$books->contains('title', 'Book Two');
+        });
+
+        // Filter by availability
+        $response = $this->actingAs($librarian)
+            ->get('/books?available=1');
         $response->assertOk();
         $response->assertViewHas('books', function($books) {
             return $books->contains('title', 'Book One') && !$books->contains('title', 'Book Two');
@@ -94,6 +107,40 @@ class DemoAndFilterTest extends TestCase
         $response->assertViewHas('books', function($books) {
             return $books->contains('title', 'Book One') && !$books->contains('title', 'Book Two');
         });
+    }
+
+    public function test_catalog_page_filters_by_category_and_available_copies(): void
+    {
+        $librarian = User::factory()->librarian()->create();
+        $category = Category::factory()->create(['name' => 'History']);
+
+        $availableBook = Book::factory()->create([
+            'title' => 'Available History',
+            'available_copies' => 2,
+            'total_copies' => 2,
+        ]);
+        $availableBook->categories()->attach($category->id);
+
+        $unavailableBook = Book::factory()->create([
+            'title' => 'Unavailable History',
+            'available_copies' => 0,
+            'total_copies' => 2,
+        ]);
+        $unavailableBook->categories()->attach($category->id);
+
+        $otherCategoryBook = Book::factory()->create([
+            'title' => 'Available Science',
+            'available_copies' => 3,
+            'total_copies' => 3,
+        ]);
+
+        $response = $this->actingAs($librarian)
+            ->get('/catalog?category=' . $category->slug . '&available=1');
+
+        $response->assertOk();
+        $response->assertSee('Available History');
+        $response->assertDontSee('Unavailable History');
+        $response->assertDontSee('Available Science');
     }
 
     public function test_stock_management_page_filters(): void

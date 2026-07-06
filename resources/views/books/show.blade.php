@@ -283,7 +283,7 @@
         <div class="mt-8 border-t border-border pt-6">
             <div class="flex items-center justify-between mb-4">
                 <h2 class="text-lg font-bold text-foreground tracking-tight">Reviews &amp; Ratings</h2>
-                @if(auth()->check() && auth()->user()->isMember())
+                @if(auth()->check() && auth()->user()->isMember() && $reviewEligible)
                     <button @click="showReview = !showReview" class="rounded-xl bg-slate-100 dark:bg-slate-800 border border-border px-4 py-2 text-xs font-bold text-foreground hover:bg-accent transition shadow-sm">
                         Write a Review
                     </button>
@@ -291,7 +291,7 @@
             </div>
 
             <!-- Write review panel -->
-            @if(auth()->check() && auth()->user()->isMember())
+            @if(auth()->check() && auth()->user()->isMember() && $reviewEligible)
                 <div x-show="showReview" x-cloak class="mb-6 rounded-2xl border border-border p-5 bg-card text-card-foreground shadow-sm transition-all duration-300">
                     <label class="block text-xs font-bold text-muted-foreground uppercase tracking-wider">Rating</label>
                     <select x-model="rating" class="mt-1.5 block w-40 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3.5 py-2.5 text-sm focus:border-[#2f54eb] focus:outline-none focus:ring-1 focus:ring-[#2f54eb] shadow-sm transition">
@@ -304,6 +304,10 @@
                     <button @click="submitReview" class="mt-3 rounded-xl bg-[#2f54eb] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-blue-600 shadow-sm">
                         Submit Review
                     </button>
+                </div>
+            @elseif(auth()->check() && auth()->user()->isMember())
+                <div class="mb-6 rounded-2xl border border-border bg-muted/40 p-5 text-sm text-muted-foreground">
+                    You can review this book after your current borrow is returned.
                 </div>
             @endif
 

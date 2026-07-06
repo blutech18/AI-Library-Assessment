@@ -14,6 +14,8 @@ class MemberResource extends JsonResource
             'member_code' => $this->member_code,
             'membership_expires_at' => optional($this->membership_expires_at)->toDateString(),
             'fine_total' => (float) $this->fine_total,
+            'fine_paid_total' => (float) $this->fine_paid_total,
+            'outstanding_fine' => (float) $this->live_fine_total,
             'risk_level' => $this->risk_level,
             'risk_reason' => $this->risk_reason,
             'active_borrows_count' => $this->whenCounted('activeBorrows'),

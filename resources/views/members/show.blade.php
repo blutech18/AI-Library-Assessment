@@ -8,6 +8,17 @@
     </a>
 </div>
 
+@if(session('status'))
+    <div class="mb-4 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm font-semibold text-green-700">
+        {{ session('status') }}
+    </div>
+@endif
+@if($errors->any())
+    <div class="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
+        {{ $errors->first() }}
+    </div>
+@endif
+
 <div class="mt-4 grid gap-6 md:grid-cols-3">
     
     {{-- Member details card --}}
@@ -54,13 +65,103 @@
                 <dd class="font-bold text-foreground dark:text-slate-200">{{ $member->active_borrows_count }}</dd>
             </div>
             <div class="flex justify-between">
-                <dt class="text-muted-foreground dark:text-muted-foreground font-medium">Outstanding fine</dt>
-                <dd class="font-bold text-red-650 dark:text-red-400">${{ number_format($member->fine_total, 2) }}</dd>
+                <dt class="text-muted-foreground dark:text-muted-foreground font-medium">Fine balance</dt>
+                <dd class="font-bold text-red-650 dark:text-red-400">${{ number_format($member->live_fine_total, 2) }}</dd>
+            </div>
+            <div class="flex justify-between">
+                <dt class="text-muted-foreground dark:text-muted-foreground font-medium">Fine paid</dt>
+                <dd class="font-bold text-foreground dark:text-slate-200">${{ number_format($member->fine_paid_total, 2) }}</dd>
             </div>
             @if($member->user->role === 'member')
                 <div class="flex justify-between">
                     <dt class="text-muted-foreground dark:text-muted-foreground font-medium">Expires</dt>
                     <dd class="font-semibold text-slate-700 dark:text-slate-300">{{ optional($member->membership_expires_at)->format('M j, Y') ?? '—' }}</dd>
+                </div>
+                <div class="pt-2">
+                    <div class="rounded-2xl border border-border bg-muted/40 p-4">
+                        <div class="flex items-center justify-between gap-3">
+                            <div>
+                                <p class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Record fine payment</p>
+                                <p class="mt-1 text-xs text-muted-foreground">Balance due: <span class="font-bold text-foreground">${{ number_format($member->live_fine_total, 2) }}</span></p>
+                            </div>
+                            <span class="rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-primary">
+                                Staff only
+                            </span>
+                        </div>
+
+                        @if($member->live_fine_total > 0)
+                            <form method="POST" action="{{ route('members.payments.store', $member) }}" class="mt-4 space-y-3">
+                                @csrf
+                                <div>
+                                    <label class="mb-1 block text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Amount</label>
+                                    <input
+                                        type="number"
+                                        name="amount"
+                                        min="0.01"
+                                        max="{{ number_format($member->live_fine_total, 2, '.', '') }}"
+                                        step="0.01"
+                                        value="{{ old('amount', number_format($member->live_fine_total, 2, '.', '')) }}"
+                                        class="w-full rounded-xl border border-input bg-background px-3 py-2 text-sm font-semibold text-foreground shadow-sm focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
+                                    >
+                                </div>
+                                <div>
+                                    <label class="mb-1 block text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Notes</label>
+                                    <textarea
+                                        name="notes"
+                                        rows="2"
+                                        placeholder="Optional note for the payment..."
+                                        class="w-full rounded-xl border border-input bg-background px-3 py-2 text-sm text-foreground shadow-sm focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
+                                    >{{ old('notes') }}</textarea>
+                                </div>
+                                <button class="w-full rounded-xl bg-[#2f54eb] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-blue-600">
+                                    Record Payment
+                                </button>
+                            </form>
+                        @else
+                            <p class="mt-3 text-xs text-muted-foreground">This account has no outstanding fine balance.</p>
+                        @endif
+                    </div>
+                    <form method="POST" action="{{ route('members.renew', $member) }}" onsubmit="return confirm('Renew this membership for the selected number of years?');">
+                        @csrf
+                        <label class="mb-2 block text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Renew years</label>
+                        <div class="flex items-center gap-2">
+                            <input
+                                type="number"
+                                name="years"
+                                min="1"
+                                max="10"
+                                value="{{ old('years', 1) }}"
+                                class="w-24 rounded-xl border border-input bg-background px-3 py-2 text-sm font-semibold text-foreground shadow-sm focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
+                            >
+                            <button class="flex-1 rounded-xl bg-[#2f54eb] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-blue-600">
+                                Renew Membership
+                            </button>
+                        </div>
+                    </form>
+                    <p class="mt-2 text-[11px] text-muted-foreground">
+                        Choose how many years to add. The new expiry is calculated from the current expiry if the membership is active, otherwise from today.
+                    </p>
+                    @if($member->finePayments->isNotEmpty())
+                        <div class="mt-4">
+                            <p class="mb-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Recent fine payments</p>
+                            <div class="space-y-2">
+                                @foreach($member->finePayments->sortByDesc('paid_at')->take(5) as $payment)
+                                    <div class="rounded-xl border border-border bg-card px-3 py-2.5 text-xs">
+                                        <div class="flex items-center justify-between gap-3">
+                                            <span class="font-bold text-foreground">${{ number_format($payment->amount, 2) }}</span>
+                                            <span class="font-mono text-[10px] text-muted-foreground">{{ optional($payment->paid_at)->format('M j, Y') }}</span>
+                                        </div>
+                                        @if($payment->notes)
+                                            <p class="mt-1 text-[11px] text-muted-foreground">{{ $payment->notes }}</p>
+                                        @endif
+                                        <p class="mt-1 text-[10px] text-muted-foreground">
+                                            Recorded by {{ $payment->recordedBy->name ?? 'System' }}
+                                        </p>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
                 </div>
             @endif
         </dl>
@@ -68,7 +169,20 @@
 
     {{-- Borrow History --}}
     <div class="rounded-2xl border border-border bg-card text-card-foreground p-6 shadow-sm md:col-span-2 transition duration-250">
-        <h2 class="mb-4 text-base font-bold text-foreground dark:text-slate-200 tracking-tight">Borrow History</h2>
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h2 class="text-base font-bold text-foreground dark:text-slate-200 tracking-tight">Borrow History</h2>
+                <p class="mt-1 text-xs text-muted-foreground">Filter the same history by status without splitting the page.</p>
+            </div>
+            <div class="inline-flex rounded-xl border border-border bg-muted p-1 shadow-sm">
+                @foreach($borrowStatuses as $key => $label)
+                    <a href="{{ route('members.show', ['member' => $member, 'status' => $key]) }}"
+                       class="rounded-lg px-3 py-1.5 text-xs font-bold transition {{ $borrowStatus === $key ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground' }}">
+                        {{ $label }}
+                    </a>
+                @endforeach
+            </div>
+        </div>
         <div class="overflow-x-auto">
             <table class="w-full text-sm">
                 <thead class="bg-muted text-muted-foreground text-left text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border">
@@ -81,7 +195,7 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-border dark:divide-slate-750">
-                    @forelse($member->borrows->sortByDesc('borrowed_at') as $b)
+                    @forelse($memberBorrows as $b)
                         <tr class="hover:bg-slate-55 dark:hover:bg-slate-700/20 transition">
                             <td class="px-4 py-4 font-bold text-foreground dark:text-slate-200 max-w-[200px] truncate">{{ $b->book->title ?? '—' }}</td>
                             <td class="px-4 py-4 text-foreground/80 dark:text-muted-foreground font-mono text-xs">{{ optional($b->borrowed_at)->format('M j, Y') }}</td>

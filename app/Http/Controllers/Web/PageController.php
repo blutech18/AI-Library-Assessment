@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Book\ReportBookRequest;
+use App\Http\Requests\Member\RenewMembershipRequest;
+use App\Http\Requests\Member\StoreFinePaymentRequest;
 use App\Http\Requests\Member\StoreMemberRequest;
 use App\Http\Requests\Reservation\ApproveReservationRequest;
 use App\Http\Requests\Reservation\CancelReservationRequest;
@@ -164,12 +166,75 @@ class PageController extends Controller
         return view('dashboards.member', compact('member', 'activeBorrows', 'reservations', 'reviews', 'stats'));
     }
 
+    // AC-35: member-only borrow history page
+    public function memberHistory(Request $request): View
+    {
+        $user = Auth::user();
+        $member = $user?->member;
+
+        abort_unless($member, 404);
+
+        $member->load(['user', 'borrows.book'])->loadCount('activeBorrows');
+
+        $borrowStatus = (string) $request->query('status', 'all');
+        $borrowStatuses = [
+            'all' => 'All',
+            'active' => 'Active',
+            'returned' => 'Returned',
+        ];
+
+        $memberBorrows = $member->borrows
+            ->sortByDesc('borrowed_at')
+            ->filter(function (Borrow $borrow) use ($borrowStatus): bool {
+                return match ($borrowStatus) {
+                    'active' => $borrow->isActive(),
+                    'returned' => $borrow->status === Borrow::STATUS_RETURNED,
+                    default => true,
+                };
+            })
+            ->values();
+
+        $stats = [
+            'active_borrows' => $member->activeBorrows_count,
+            'returned_borrows' => $member->borrows->where('status', Borrow::STATUS_RETURNED)->count(),
+            'total_borrows' => $member->borrows->count(),
+            'outstanding_fine' => $member->live_fine_total,
+        ];
+
+        return view('members.history', compact('member', 'memberBorrows', 'borrowStatus', 'borrowStatuses', 'stats'));
+    }
+
+    // AC-35 â€” member-only payment history page
+    public function memberPayments(): View
+    {
+        $user = Auth::user();
+        $member = $user?->member;
+
+        abort_unless($member, 404);
+
+        $member->load(['user', 'finePayments.recordedBy'])->loadCount('activeBorrows');
+
+        $payments = $member->finePayments
+            ->sortByDesc('paid_at')
+            ->values();
+
+        $stats = [
+            'payment_count' => $payments->count(),
+            'total_paid' => $member->fine_paid_total,
+            'outstanding_fine' => $member->live_fine_total,
+            'last_payment_at' => optional($payments->first())->paid_at,
+        ];
+
+        return view('members.payments', compact('member', 'payments', 'stats'));
+    }
+
     // AC-72
     public function catalog(Request $request): View
     {
         $query = Book::with('categories')
             ->search($request->query('search'))
             ->inCategory($request->query('category'))
+            ->availableOnly($request->query('available'))
             ->stockStatus($request->query('stock_status'));
 
         $memberId = auth()->user() && auth()->user()->member ? auth()->user()->member->id : null;
@@ -268,7 +333,24 @@ class PageController extends Controller
     {
         $book->load(['categories', 'reviews.member.user', 'stocks']);
 
-        return view('books.show', compact('book'));
+        $reviewEligible = false;
+
+        if (auth()->check() && auth()->user()->isMember() && auth()->user()->member) {
+            $member = auth()->user()->member;
+            $hasActiveBorrow = $member->borrows()
+                ->where('book_id', $book->id)
+                ->whereIn('status', [Borrow::STATUS_ACTIVE, Borrow::STATUS_OVERDUE])
+                ->exists();
+
+            $hasReturnedBorrow = $member->borrows()
+                ->where('book_id', $book->id)
+                ->where('status', Borrow::STATUS_RETURNED)
+                ->exists();
+
+            $reviewEligible = $hasReturnedBorrow && ! $hasActiveBorrow;
+        }
+
+        return view('books.show', compact('book', 'reviewEligible'));
     }
 
     public function bookForm(?Book $book = null): View
@@ -404,6 +486,80 @@ class PageController extends Controller
         return redirect()->route('members.index')->with('status', 'Member account created. The user can now sign in.');
     }
 
+    public function renewMember(RenewMembershipRequest $request, Member $member): RedirectResponse
+    {
+        if ($member->user->role !== User::ROLE_MEMBER) {
+            return back()->withErrors(['membership_expires_at' => 'Only member accounts can be renewed.']);
+        }
+
+        $years = (int) $request->validated()['years'];
+
+        $renewedMember = DB::transaction(function () use ($member, $years) {
+            $renewedMember = Member::with('user')
+                ->whereKey($member->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $expiresAt = $renewedMember->renewMembership($years);
+
+            $renewedMember->user->notify(new \App\Notifications\GenericNotification(
+                'Your membership has been renewed until ' . $expiresAt->format('M j, Y') . '.',
+                null,
+                url('/dashboard'),
+                'membership_renewed',
+            ));
+
+            return $renewedMember;
+        });
+
+        return redirect()
+            ->route('members.show', $renewedMember)
+            ->with('status', 'Membership renewed for ' . $years . ' year' . ($years === 1 ? '' : 's') . ' until ' . $renewedMember->membership_expires_at->format('M j, Y') . '.');
+    }
+
+    public function storeFinePayment(StoreFinePaymentRequest $request, Member $member): RedirectResponse
+    {
+        $validated = $request->validated();
+        $amount = round((float) $validated['amount'], 2);
+
+        $updatedMember = DB::transaction(function () use ($member, $amount, $validated) {
+            $updatedMember = Member::with('user')
+                ->whereKey($member->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $outstanding = $updatedMember->live_fine_total;
+
+            if ($outstanding <= 0) {
+                throw new \App\Exceptions\BusinessRuleException('This member has no outstanding fine balance.');
+            }
+
+            if ($amount > $outstanding) {
+                throw new \App\Exceptions\BusinessRuleException('Payment cannot be greater than the outstanding fine balance.');
+            }
+
+            $payment = $updatedMember->finePayments()->create([
+                'recorded_by_user_id' => auth()->id(),
+                'amount' => $amount,
+                'notes' => $validated['notes'] ?? null,
+                'paid_at' => now(),
+            ]);
+
+            $updatedMember->user->notify(new \App\Notifications\GenericNotification(
+                'A fine payment of $' . number_format($payment->amount, 2) . ' was recorded for your account. Remaining balance: $' . number_format($updatedMember->fresh()->live_fine_total, 2) . '.',
+                null,
+                url('/my-borrows'),
+                'fine_payment_recorded',
+            ));
+
+            return $updatedMember;
+        });
+
+        return redirect()
+            ->route('members.show', $updatedMember)
+            ->with('status', 'Recorded fine payment of $' . number_format($amount, 2) . '. Remaining balance: $' . number_format($updatedMember->fresh()->live_fine_total, 2) . '.');
+    }
+
     public function memberCreate(): View
     {
         return view('members.create');
@@ -440,11 +596,29 @@ class PageController extends Controller
     }
 
     // AC-78
-    public function memberShow(Member $member): View
+    public function memberShow(Request $request, Member $member): View
     {
-        $member->load(['user', 'borrows.book'])->loadCount('activeBorrows');
+        $member->load(['user', 'borrows.book', 'finePayments.recordedBy'])->loadCount('activeBorrows');
 
-        return view('members.show', compact('member'));
+        $borrowStatus = (string) $request->query('status', 'all');
+        $borrowStatuses = [
+            'all' => 'All',
+            'active' => 'Active',
+            'returned' => 'Returned',
+        ];
+
+        $memberBorrows = $member->borrows
+            ->sortByDesc('borrowed_at')
+            ->filter(function (Borrow $borrow) use ($borrowStatus): bool {
+                return match ($borrowStatus) {
+                    'active' => $borrow->isActive(),
+                    'returned' => $borrow->status === Borrow::STATUS_RETURNED,
+                    default => true,
+                };
+            })
+            ->values();
+
+        return view('members.show', compact('member', 'memberBorrows', 'borrowStatus', 'borrowStatuses'));
     }
 
     // AC-47
@@ -487,6 +661,7 @@ class PageController extends Controller
         $query = Book::with('categories')
             ->search($request->query('search'))
             ->inCategory($request->query('category'))
+            ->availableOnly($request->query('available'))
             ->stockStatus($request->query('stock_status'));
 
         if ($request->filled('ai_status')) {
