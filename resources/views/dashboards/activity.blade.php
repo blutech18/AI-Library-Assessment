@@ -141,7 +141,7 @@
                                 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/50': log.status === 'Success',
                                 'bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-400 border border-blue-200 dark:border-blue-900/50': log.status === 'Info',
                                 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400 border border-amber-200 dark:border-amber-900/50': log.status === 'Warning',
-                                'bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-400 border border-red-200 dark:border-red-900/50': log.status === 'Error'
+                                'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-900/50': log.status === 'Error'
                             }" class="inline-flex items-center rounded-xl px-2 py-0.5 text-[8px] sm:text-[9px] font-bold whitespace-nowrap" x-text="log.status"></span>
                         </td>
                     </tr>

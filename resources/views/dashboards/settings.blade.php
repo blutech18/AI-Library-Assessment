@@ -52,7 +52,7 @@
                 $membershipStatusClass = $user->member->membership_expires_at === null
                     ? 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'
                     : ($user->member->hasExpiredMembership()
-                        ? 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/40 dark:text-red-400 dark:border-red-900/50'
+                        ? 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-900/50'
                         : 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-900/50');
             @endphp
             <div class="mb-6 rounded-xl border border-border bg-muted/40 p-4">

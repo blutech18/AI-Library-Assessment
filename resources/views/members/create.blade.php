@@ -23,7 +23,7 @@
 @endphp
 
 @if($errors->any())
-    <div class="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{{ $errors->first() }}</div>
+    <div class="mb-4 rounded-xl border border-red-200 dark:border-red-900/30 bg-red-50 dark:bg-red-900/20 px-4 py-3 text-sm font-semibold text-red-700 dark:text-red-400">{{ $errors->first() }}</div>
 @endif
 
 <div class="max-w-3xl rounded-2xl border border-border bg-card text-card-foreground p-6 shadow-sm">
@@ -56,7 +56,7 @@
         </div>
         <div class="md:col-span-2 flex justify-end gap-3 pt-2">
             <a href="{{ route('members.index') }}" class="rounded-xl border border-border px-4 py-2.5 text-sm font-semibold text-foreground transition hover:bg-muted">Cancel</a>
-            <button class="rounded-xl bg-[#2f54eb] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-600">Create Member Account</button>
+            <button class="rounded-xl bg-primary text-primary-foreground px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:opacity-90">Create Member Account</button>
         </div>
     </form>
 </div>

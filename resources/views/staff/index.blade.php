@@ -16,7 +16,7 @@
     <div class="mb-4 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm font-semibold text-green-700">{{ session('status') }}</div>
 @endif
 @if($errors->any())
-    <div class="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{{ $errors->first() }}</div>
+    <div class="mb-4 rounded-xl border border-red-200 dark:border-red-900/30 bg-red-50 dark:bg-red-900/20 px-4 py-3 text-sm font-semibold text-red-700 dark:text-red-400">{{ $errors->first() }}</div>
 @endif
 
 <div class="grid gap-6 md:grid-cols-3">
@@ -54,12 +54,12 @@
                 <input type="password" name="password_confirmation" required
                        class="{{ $field }}">
             </div>
-            <button class="w-full rounded-xl bg-[#2f54eb] px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-500/10 transition hover:bg-blue-600">Create Staff</button>
+            <button class="w-full rounded-xl bg-primary text-primary-foreground px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-500/10 transition hover:opacity-90">Create Staff</button>
         </form>
     </div>
 
     {{-- Staff Accounts List --}}
-    <div class="rounded-2xl border border-border bg-card text-card-foreground p-6 shadow-sm md:col-span-2 transition duration-250">
+    <div class="rounded-2xl border border-border bg-card text-card-foreground p-6 shadow-sm md:col-span-2 transition duration-250 min-w-0">
         <h2 class="mb-4 text-base font-bold text-foreground dark:text-slate-200 tracking-tight">Staff Accounts</h2>
         <div class="overflow-x-auto">
             <table class="w-full text-sm">

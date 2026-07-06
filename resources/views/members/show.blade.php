@@ -22,7 +22,7 @@
 <div class="mt-4 grid gap-6 md:grid-cols-3">
     
     {{-- Member details card --}}
-    <div class="rounded-2xl border border-border bg-card text-card-foreground p-6 shadow-sm transition duration-250">
+    <div class="rounded-2xl border border-border bg-card text-card-foreground p-6 shadow-sm transition duration-250 min-w-0">
         <span class="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary mb-4">
             <x-icon name="users" class="h-6 w-6" />
         </span>
@@ -37,7 +37,7 @@
                 $membershipStatusClass = $member->membership_expires_at === null
                     ? 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
                     : ($member->hasExpiredMembership()
-                        ? 'bg-red-50 text-red-700 border border-red-200 dark:bg-red-950/40 dark:text-red-400 dark:border-red-900/50'
+                        ? 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-900/50'
                         : 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-900/50');
             @endphp
         @endif
@@ -168,7 +168,7 @@
     </div>
 
     {{-- Borrow History --}}
-    <div class="rounded-2xl border border-border bg-card text-card-foreground p-6 shadow-sm md:col-span-2 transition duration-250">
+    <div class="rounded-2xl border border-border bg-card text-card-foreground p-6 shadow-sm md:col-span-2 transition duration-250 min-w-0">
         <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
                 <h2 class="text-base font-bold text-foreground dark:text-slate-200 tracking-tight">Borrow History</h2>
@@ -203,7 +203,7 @@
                             <td class="px-4 py-4">
                                 @php
                                     $cls = $b->status === 'returned' ? 'bg-muted text-foreground/80 dark:text-slate-350'
-                                        : ($b->status === 'overdue' ? 'bg-red-100 dark:bg-red-950 text-red-750 dark:text-red-300 font-bold' : 'bg-blue-100 dark:bg-blue-950 text-blue-750 dark:text-blue-300 font-bold');
+                                        : ($b->status === 'overdue' ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 font-bold' : 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 font-bold');
                                 @endphp
                                 <span class="inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider {{ $cls }}">{{ $b->status }}</span>
                             </td>

@@ -13,10 +13,10 @@
         }
     </script>
     
-    <!-- Google Fonts: Inter & Fraunces -->
+    <!-- Google Fonts: AdaptiveHub typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     
     <script src="https://cdn.tailwindcss.com"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
@@ -24,77 +24,138 @@
         [x-cloak] { display: none !important; }
         
         :root {
-            --radius: .625rem;
-            --background: oklch(98.5% .005 250);
-            --foreground: oklch(18% .04 260);
-            --card: oklch(100% 0 0);
-            --card-foreground: oklch(18% .04 260);
-            --popover: oklch(100% 0 0);
-            --popover-foreground: oklch(18% .04 260);
-            --primary: oklch(26% .08 262);
-            --primary-foreground: oklch(98.5% .005 250);
-            --secondary: oklch(95.5% .012 255);
-            --secondary-foreground: oklch(26% .08 262);
-            --muted: oklch(96% .008 250);
-            --muted-foreground: oklch(50% .03 258);
-            --accent: oklch(94% .025 255);
-            --accent-foreground: oklch(26% .08 262);
-            --destructive: oklch(58% .22 27);
-            --destructive-foreground: oklch(98.5% .005 250);
-            --border: oklch(92% .012 255);
-            --input: oklch(92% .012 255);
-            --ring: oklch(55% .12 262);
-            --success: oklch(62% .13 155);
-            --success-foreground: oklch(98.5% .005 250);
-            --warning: oklch(78% .16 75);
-            --warning-foreground: oklch(20% .04 260);
-            --info: oklch(62% .14 240);
-            --info-foreground: oklch(98.5% .005 250);
+            --radius: .75rem;
+            --background: #F7F8FB;
+            --foreground: #111827;
+            --card: #FFFFFF;
+            --card-foreground: #111827;
+            --popover: #FFFFFF;
+            --popover-foreground: #111827;
+            --primary: #234EF4;
+            --primary-foreground: #FFFFFF;
+            --secondary: #EEF2FF;
+            --secondary-foreground: #2755D8;
+            --muted: #F0F2F5;
+            --muted-foreground: #4B5563;
+            --accent: #EEF2FF;
+            --accent-foreground: #234EF4;
+            --destructive: #EF4444;
+            --destructive-foreground: #FFFFFF;
+            --border: #E5E7EB;
+            --input: #E5E7EB;
+            --ring: #234EF4;
+            --success: #22C55E;
+            --success-foreground: #FFFFFF;
+            --warning: #F59E0B;
+            --warning-foreground: #111827;
+            --info: #3291C1;
+            --info-foreground: #FFFFFF;
             
-            --sidebar: oklch(21% .05 262);
-            --sidebar-foreground: oklch(92% .01 255);
-            --sidebar-primary: oklch(62% .16 248);
-            --sidebar-primary-foreground: oklch(98.5% .005 250);
-            --sidebar-accent: oklch(28% .06 262);
-            --sidebar-accent-foreground: oklch(98.5% .005 250);
-            --sidebar-border: oklch(32% .05 262);
-            --sidebar-ring: oklch(62% .16 248);
+            --sidebar: #FFFFFF;
+            --sidebar-foreground: #4B5563;
+            --sidebar-primary: #2A54FF;
+            --sidebar-primary-foreground: #FFFFFF;
+            --sidebar-accent: #234EF4;
+            --sidebar-accent-foreground: #FFFFFF;
+            --sidebar-border: #E5E7EB;
+            --sidebar-ring: #4F6BFF;
         }
 
         .dark {
-            --background: oklch(12.9% .042 264.695);
-            --foreground: oklch(98.4% .003 247.858);
-            --card: oklch(20.8% .042 265.755);
-            --card-foreground: oklch(98.4% .003 247.858);
-            --popover: oklch(20.8% .042 265.755);
-            --popover-foreground: oklch(98.4% .003 247.858);
-            --primary: oklch(92.9% .013 255.508);
-            --primary-foreground: oklch(20.8% .042 265.755);
-            --secondary: oklch(27.9% .041 260.031);
-            --secondary-foreground: oklch(98.4% .003 247.858);
-            --muted: oklch(27.9% .041 260.031);
-            --muted-foreground: oklch(70.4% .04 256.788);
-            --accent: oklch(27.9% .041 260.031);
-            --accent-foreground: oklch(98.4% .003 247.858);
-            --destructive: oklch(70.4% .191 22.216);
-            --destructive-foreground: oklch(98.4% .003 247.858);
-            --border: oklch(100% 0 0 / 0.1);
-            --input: oklch(100% 0 0 / 0.15);
-            --ring: oklch(55.1% .027 264.364);
+            --background:           oklch(10.5% .04 265);
+            --foreground:           oklch(97%   .005 265);
+
+            --card:                 oklch(17%  .04 265);
+            --card-foreground:      oklch(97%  .005 265);
+
+            --popover:              oklch(22%  .04 265);
+            --popover-foreground:   oklch(97%  .005 265);
+
+            --primary:              oklch(64%  .22  264);
+            --primary-foreground:   oklch(99%  .003 264);
+
+            --secondary:            oklch(25%  .04  265);
+            --secondary-foreground: oklch(90%  .01  265);
+
+            --muted:                oklch(23%  .04  265);
+            --muted-foreground:     oklch(65%  .025 265);
+
+            --accent:               oklch(25%  .055 265);
+            --accent-foreground:    oklch(90%  .01  265);
+
+            --destructive:          oklch(62%  .19  22);
+            --destructive-foreground: oklch(98% .003 265);
+            --border:               oklch(100% 0 0 / 0.11);
+            --input:                oklch(100% 0 0 / 0.14);
+            --ring:                 oklch(64%  .22  264);
             
-            --sidebar: oklch(20.8% .042 265.755);
-            --sidebar-foreground: oklch(98.4% .003 247.858);
-            --sidebar-primary: oklch(48.8% .243 264.376);
-            --sidebar-primary-foreground: oklch(98.4% .003 247.858);
-            --sidebar-accent: oklch(27.9% .041 260.031);
-            --sidebar-accent-foreground: oklch(98.4% .003 247.858);
-            --sidebar-border: oklch(100% 0 0 / 0.1);
-            --sidebar-ring: oklch(55.1% .027 264.364);
+            --success:              oklch(62%  .18  150);
+            --success-foreground:   oklch(98%  .003 265);
+            --warning:              oklch(78%  .16  85);
+            --warning-foreground:   oklch(15%  .02  85);
+            --info:                 oklch(64%  .18  240);
+            --info-foreground:      oklch(99%  .003 264);
+
+            --sidebar:              oklch(14%  .045 265);
+            --sidebar-foreground:   oklch(99%  .003 264);
+            --sidebar-primary:      oklch(64%  .22  264);
+            --sidebar-primary-foreground: oklch(99% .003 264);
+            --sidebar-accent:       oklch(100% 0 0 / 0.15);
+            --sidebar-accent-foreground: oklch(100% 0 0);
+            --sidebar-border:       oklch(100% 0 0 / 0.08);
+            --sidebar-ring:         oklch(64%  .22  264);
         }
 
-        body { font-family: 'Inter', sans-serif; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .library-card { border: 1px solid var(--border); border-radius: 12px; background: var(--card); box-shadow: 0 3px 10px rgba(0,0,0,.06); }
+        .dark .library-card { box-shadow: 0 0 0 1px rgba(255,255,255,0.05), 0 4px 14px rgba(0,0,0,0.5); }
+        .library-chip { display: inline-flex; align-items: center; gap: .25rem; border-radius: 999px; padding: .375rem .625rem; font-size: 12px; font-weight: 700; line-height: 1; }
+        .library-action { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: .5rem; border-radius: 12px; background: var(--primary); color: var(--primary-foreground); padding: .625rem 1rem; font-size: 13px; font-weight: 700; transition: .18s ease; }
+        .library-action:hover { background: #2755D8; }
+        .font-serif { font-family: 'Plus Jakarta Sans', sans-serif !important; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        .dark .dark\:blueprint-bg {
+            background-image:
+                url("data:image/svg+xml,%3Csvg width='40' height='40' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M40 0v40H0' fill='none' stroke='rgba(255,255,255,0.07)' stroke-width='1'/%3E%3C/svg%3E"),
+                linear-gradient(145deg, hsl(228,100%,59%) 0%, hsl(228,80%,42%) 45%, hsl(228,72%,22%) 100%) !important;
+            background-size: 40px 40px, 100% 100% !important;
+            background-color: transparent !important;
+            border-color: rgba(255, 255, 255, 0.1) !important;
+            color: white !important;
+        }
+        .dark .dark\:blueprint-bg .text-muted-foreground {
+            color: rgba(255, 255, 255, 0.7) !important;
+        }
+        .dark .dark\:blueprint-bg .text-foreground {
+            color: #ffffff !important;
+        }
+        .dark .dark\:blueprint-bg .text-sidebar-foreground\/75 {
+            color: rgba(255, 255, 255, 0.9) !important;
+        }
+
+        select {
+            appearance: none;
+            -webkit-appearance: none;
+            background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%2394a3b8' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m6 8 4 4 4-4'/%3E%3C/svg%3E");
+            background-position: right 0.75rem center;
+            background-repeat: no-repeat;
+            background-size: 1.25rem 1.25rem;
+            padding-right: 2.5rem !important;
+        }
+
+        /* AdaptiveHub Motion Utilities */
+        .motion-tap-scale:active, .library-action:active { transform: scale(0.95); transition: transform 150ms cubic-bezier(0.215, 0.61, 0.355, 1); }
+        .motion-tap-scale-nav:active { transform: scale(0.90); transition: transform 150ms cubic-bezier(0.215, 0.61, 0.355, 1); }
+        .motion-page-push { animation: pagePush 220ms cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards; }
+        .motion-fade-up { animation: fadeUp 220ms ease-out forwards; }
+        .motion-fade-up-stagger { opacity: 0; animation: fadeUp 220ms ease-out forwards; }
+
+        @keyframes pagePush {
+            0% { opacity: 0; transform: translateX(20px); }
+            100% { opacity: 1; transform: translateX(0); }
+        }
 
         @keyframes heartPop {
             0%   { transform: scale(1); }
@@ -176,8 +237,40 @@
                         sm: "calc(var(--radius) - 4px)",
                     },
                     fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                        serif: ['Fraunces', 'serif'],
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                        serif: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    transitionDuration: {
+                        'instant': '100ms',
+                        'press': '150ms',
+                        'quick': '200ms',
+                        'standard': '250ms',
+                        'emphasis': '400ms',
+                        'progress': '700ms',
+                    },
+                    transitionTimingFunction: {
+                        'academic': 'cubic-bezier(0.25, 0.46, 0.45, 0.94)',
+                        'ease-out-cubic': 'cubic-bezier(0.215, 0.61, 0.355, 1)',
+                        'ease-out-back': 'cubic-bezier(0.175, 0.885, 0.32, 1.275)',
+                    },
+                    animation: {
+                        'fade-up': 'fadeUp 220ms ease-out forwards',
+                        'pulse-ambient': 'pulseAmbient 1600ms ease-in-out infinite',
+                        'shimmer': 'shimmer 1500ms ease infinite',
+                    },
+                    keyframes: {
+                        fadeUp: {
+                            '0%': { opacity: '0', transform: 'translateY(12px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        },
+                        pulseAmbient: {
+                            '0%, 100%': { opacity: '1', transform: 'scale(1)' },
+                            '50%': { opacity: '0.8', transform: 'scale(0.98)' },
+                        },
+                        shimmer: {
+                            '0%': { backgroundPosition: '-1000px 0' },
+                            '100%': { backgroundPosition: '1000px 0' },
+                        }
                     }
                 }
             }
@@ -202,7 +295,7 @@
 @if($isAuthPage)
 
 {{-- Simple centered layout for login/register --}}
-<div class="min-h-screen bg-background text-foreground flex items-center justify-center p-4 transition-colors duration-250">
+<div class="min-h-screen bg-background text-foreground transition-colors duration-250">
     @yield('content')
 </div>
 
@@ -255,7 +348,7 @@
     <div x-show="mobileSidebarOpen" x-cloak class="fixed inset-0 z-40 flex md:hidden" role="dialog" aria-modal="true">
         <div x-show="mobileSidebarOpen" x-transition:enter="transition-opacity ease-linear duration-300" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" x-transition:leave="transition-opacity ease-linear duration-300" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" class="fixed inset-0 bg-slate-900/80" @click="mobileSidebarOpen = false"></div>
 
-        <div x-show="mobileSidebarOpen" x-transition:enter="transition ease-in-out duration-300 transform" x-transition:enter-start="-translate-x-full" x-transition:enter-end="translate-x-0" x-transition:leave="transition ease-in-out duration-300 transform" x-transition:leave-start="translate-x-0" x-transition:leave-end="-translate-x-full" class="relative flex w-full max-w-xs flex-1 flex-col bg-sidebar text-sidebar-foreground pt-5 pb-4 transition-colors duration-250">
+        <div x-show="mobileSidebarOpen" x-transition:enter="transition ease-in-out duration-300 transform" x-transition:enter-start="-translate-x-full" x-transition:enter-end="translate-x-0" x-transition:leave="transition ease-in-out duration-300 transform" x-transition:leave-start="translate-x-0" x-transition:leave-end="-translate-x-full" class="relative flex w-full max-w-xs flex-1 flex-col bg-sidebar dark:blueprint-bg text-sidebar-foreground pt-5 pb-4 transition-colors duration-250">
             <!-- Close button -->
             <div class="absolute top-0 right-0 -mr-12 pt-2">
                 <button type="button" @click="mobileSidebarOpen = false" class="ml-1 flex h-10 w-10 items-center justify-center rounded-full focus:outline-none focus:ring-2 focus:ring-inset focus:ring-white">
@@ -264,12 +357,14 @@
             </div>
 
             <!-- Logo -->
-            <div class="flex flex-shrink-0 items-center gap-3 px-6 border-b border-slate-800/40 pb-4">
-                <svg class="h-6 w-6 text-[#3b82f6] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                </svg>
+            <div class="flex flex-shrink-0 items-center gap-3 px-6 border-b border-sidebar-border pb-4">
+                <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-primary text-white shadow-sm">
+                    <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                    </svg>
+                </span>
                 <div class="flex flex-col">
-                    <span class="text-sm font-bold text-white tracking-tight">Adaptive Library</span>
+                    <span class="text-sm font-bold text-foreground tracking-tight">Adaptive Library</span>
                     <span class="text-[9px] font-bold text-muted-foreground tracking-widest uppercase">Academic Edition</span>
                 </div>
             </div>
@@ -296,57 +391,27 @@
 
                     <!-- LIBRARY / OPERATIONS / INTELLIGENCE: only for authenticated users -->
                     @auth
+                    @if(auth()->user()->isStaff())
                     <!-- LIBRARY: section with description -->
                     <div>
                         <div class="group relative px-4 mb-1.5">
                             <p class="text-[9px] font-bold text-muted-foreground uppercase tracking-widest mb-1">Library</p>
                             <div x-show="!sidebarCollapsed" class="absolute left-4 right-4 bottom-full mb-1 px-2 py-1.5 bg-sidebar-accent/90 rounded text-[8px] text-sidebar-accent-foreground whitespace-normal hidden group-hover:block z-50">
-                                Manage collection, stock, and users
+                                Manage collection, stock, and members
                             </div>
                         </div>
                         <div class="space-y-1">
-                            @if(auth()->user()->isStaff())
-                                <a href="{{ route('stock.global') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('stock.global') || request()->routeIs('stock.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
-                                    <x-icon name="box" class="h-4.5 w-4.5 shrink-0" />
-                                    <span>Stock Management</span>
-                                </a>
-                            @endif
-                            <div x-data="{ open: {{ request()->routeIs('members.*', 'admin.staff', 'member.history', 'member.payments.history') ? 'true' : 'false' }} }">
-                                <button type="button" @click="open = !open"
-                                        class="group flex w-full items-center justify-between rounded-xl px-4 py-3 text-sm font-medium transition duration-200 {{ request()->routeIs('members.*', 'admin.staff', 'member.history', 'member.payments.history') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
-                                    <span class="flex items-center gap-3">
-                                        <x-icon name="users" class="h-4.5 w-4.5 shrink-0" />
-                                        <span>Users</span>
-                                    </span>
-                                    <x-icon name="chevron-down" class="h-3.5 w-3.5 shrink-0 transition-transform duration-200" x-bind:class="open ? 'rotate-180' : ''" />
-                                </button>
-                                <div x-show="open" x-cloak x-transition class="mt-2 space-y-1 pl-3">
-                                    @if(auth()->user()->isStaff())
-                                        <a href="{{ route('members.index') }}" class="group flex items-center gap-3 rounded-lg px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('members.index') || request()->routeIs('members.show') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
-                                            <span class="h-1.5 w-1.5 rounded-full bg-current/60"></span>
-                                            <span>Members</span>
-                                        </a>
-                                        @if(auth()->user()->isAdmin())
-                                            <a href="{{ route('admin.staff') }}" class="group flex items-center gap-3 rounded-lg px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('admin.staff') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
-                                                <span class="h-1.5 w-1.5 rounded-full bg-current/60"></span>
-                                                <span>Staff Accounts</span>
-                                            </a>
-                                        @endif
-                                    @endif
-                                    @if(auth()->user()->isMember())
-                                        <a href="{{ route('member.history') }}" class="group flex items-center gap-3 rounded-lg px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('member.history') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
-                                            <span class="h-1.5 w-1.5 rounded-full bg-current/60"></span>
-                                            <span>Borrow History</span>
-                                        </a>
-                                        <a href="{{ route('member.payments.history') }}" class="group flex items-center gap-3 rounded-lg px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('member.payments.history') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
-                                            <span class="h-1.5 w-1.5 rounded-full bg-current/60"></span>
-                                            <span>Payment History</span>
-                                        </a>
-                                    @endif
-                                </div>
-                            </div>
+                            <a href="{{ route('stock.global') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('stock.global') || request()->routeIs('stock.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                <x-icon name="box" class="h-4.5 w-4.5 shrink-0" />
+                                <span>Inventory</span>
+                            </a>
+                            <a href="{{ route('members.index') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('members.index') || request()->routeIs('members.show') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                <x-icon name="users" class="h-4.5 w-4.5 shrink-0" />
+                                <span>Members</span>
+                            </a>
                         </div>
                     </div>
+                    @endif
 
                     <div>
                         <div class="group relative px-4 mb-1.5">
@@ -356,15 +421,17 @@
                             </div>
                         </div>
                         <div class="space-y-1">
-                            @if(auth()->user()->isStaff())
-                                <a href="{{ route('borrows.index') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('borrows.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
-                                    <x-icon name="borrows" class="h-4.5 w-4.5 shrink-0" />
-                                    <span>Borrow &amp; Return</span>
-                                </a>
-                            @endif
+                            <a href="{{ route('borrows.index') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('borrows.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                <x-icon name="borrows" class="h-4.5 w-4.5 shrink-0" />
+                                <span>{{ auth()->user()->isStaff() ? 'Circulation' : 'Borrowing History' }}</span>
+                            </a>
                             <a href="{{ route('reservations.index') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('reservations.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
                                 <x-icon name="calendar" class="h-4.5 w-4.5 shrink-0" />
                                 <span>Reservations</span>
+                            </a>
+                            <a href="{{ route('calendar.index') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('calendar.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                <x-icon name="calendar" class="h-4.5 w-4.5 shrink-0" />
+                                <span>Calendar</span>
                             </a>
                             <a href="{{ route('reviews.index') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('reviews.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
                                 <x-icon name="star" class="h-4.5 w-4.5 shrink-0" />
@@ -419,152 +486,144 @@
 
     <!-- Desktop Sidebar -->
     <div :class="sidebarCollapsed ? 'w-16' : 'w-64'" class="hidden md:flex md:flex-shrink-0 transition-all duration-300 w-64">
-        <div class="flex flex-col flex-1 border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-colors duration-250 overflow-hidden">
+        <div class="flex flex-col flex-1 border-r border-sidebar-border bg-sidebar dark:blueprint-bg text-sidebar-foreground transition-colors duration-250 overflow-hidden">
             
             <!-- Logo Section -->
-            <div :class="sidebarCollapsed ? 'px-0 justify-center' : 'px-6 gap-3'" class="flex h-16 flex-shrink-0 items-center overflow-hidden px-6 gap-3">
-                <div class="flex items-center gap-3 min-w-[200px]" :class="sidebarCollapsed ? 'justify-center' : 'gap-3 min-w-[200px]'">
-                    <svg class="h-6 w-6 text-[#3b82f6] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                    </svg>
+            <div class="flex h-16 flex-shrink-0 items-center overflow-hidden px-2 transition-all duration-300" :class="sidebarCollapsed ? 'justify-center' : 'gap-3'">
+                <div class="flex items-center" :class="sidebarCollapsed ? 'justify-center' : 'gap-3'">
+                    <div class="w-10 h-10 shrink-0 flex items-center justify-center rounded-xl bg-primary text-white shadow-sm">
+                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                        </svg>
+                    </div>
                     <div x-show="!sidebarCollapsed" class="flex flex-col">
-                        <span class="text-sm font-bold text-white tracking-tight leading-none">Adaptive Library</span>
+                        <span class="text-sm font-bold text-foreground tracking-tight leading-none">Adaptive Library</span>
                         <span class="text-[9px] font-bold text-muted-foreground tracking-widest uppercase mt-0.5 leading-none">Academic Edition</span>
                     </div>
                 </div>
             </div>
 
             <!-- Navigation Section -->
-            <div :class="sidebarCollapsed ? 'px-1.5' : 'px-4'" class="flex flex-1 flex-col overflow-y-auto no-scrollbar py-6 transition-all duration-300 px-4">
+            <div class="flex flex-1 flex-col overflow-y-auto no-scrollbar py-6 transition-all duration-300 px-2">
                 <nav class="flex-1 space-y-4">
                     <!-- OVERVIEW -->
                     <div>
-                        <p x-show="!sidebarCollapsed" class="px-4 text-[9px] font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Overview</p>
+                        <p x-show="!sidebarCollapsed" class="px-3 text-[9px] font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Overview</p>
                         <div class="space-y-1">
                             @auth
                             <a href="{{ route('dashboard') }}" :title="sidebarCollapsed ? 'Dashboard' : ''"
-                               :class="sidebarCollapsed ? 'justify-center px-0 py-2.5' : 'px-4 py-2 gap-3'"
-                               class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-4 py-2 gap-3 {{ request()->routeIs('dashboard') || request()->routeIs('*.dashboard') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
-                                <x-icon name="grid" class="h-4.5 w-4.5 shrink-0" />
-                                <span x-show="!sidebarCollapsed">Dashboard</span>
+                               class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-1 py-1 {{ request()->routeIs('dashboard') || request()->routeIs('*.dashboard') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}"
+                               :class="sidebarCollapsed ? 'justify-center' : 'gap-2'">
+                                <div class="w-10 h-10 shrink-0 flex items-center justify-center">
+                                    <x-icon name="grid" class="h-4.5 w-4.5" />
+                                </div>
+                                <span x-show="!sidebarCollapsed" class="pr-3">Dashboard</span>
                             </a>
                             @endauth
                             <a href="{{ route('books.index') }}" :title="sidebarCollapsed ? 'Catalog' : ''"
-                               :class="sidebarCollapsed ? 'justify-center px-0 py-2.5' : 'px-4 py-2 gap-3'"
-                               class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-4 py-2 gap-3 {{ request()->routeIs('books.index') || request()->routeIs('books.show') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
-                                <x-icon name="collection" class="h-4.5 w-4.5 shrink-0" />
-                                <span x-show="!sidebarCollapsed">Catalog</span>
+                               class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-1 py-1 {{ request()->routeIs('books.index') || request()->routeIs('books.show') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}"
+                               :class="sidebarCollapsed ? 'justify-center' : 'gap-2'">
+                                <div class="w-10 h-10 shrink-0 flex items-center justify-center">
+                                    <x-icon name="collection" class="h-4.5 w-4.5" />
+                                </div>
+                                <span x-show="!sidebarCollapsed" class="pr-3">Catalog</span>
                             </a>
                         </div>
                     </div>
 
                     <!-- LIBRARY / OPERATIONS / INTELLIGENCE: auth users only -->
                     @auth
+                    @if(auth()->user()->isStaff())
                     <div>
-                        <p x-show="!sidebarCollapsed" class="px-4 text-[9px] font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Library</p>
+                        <p x-show="!sidebarCollapsed" class="px-3 text-[9px] font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Library</p>
                         <div class="space-y-1">
-                            @if(auth()->user()->isStaff())
-                                <a href="{{ route('stock.global') }}" :title="sidebarCollapsed ? 'Stock Management' : ''"
-                                   :class="sidebarCollapsed ? 'justify-center px-0 py-2.5' : 'px-4 py-2 gap-3'"
-                                   class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-4 py-2 gap-3 {{ request()->routeIs('stock.global') || request()->routeIs('stock.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
-                                    <x-icon name="box" class="h-4.5 w-4.5 shrink-0" />
-                                    <span x-show="!sidebarCollapsed">Stock Management</span>
-                                </a>
-                            @endif
-                            <div x-data="{ open: {{ request()->routeIs('members.*', 'admin.staff', 'member.history', 'member.payments.history') ? 'true' : 'false' }} }">
-                                <button type="button" @click="open = !open"
-                                        class="group flex w-full items-center justify-between rounded-xl px-4 py-3 text-sm font-medium transition duration-200 {{ request()->routeIs('members.*', 'admin.staff', 'member.history', 'member.payments.history') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
-                                    <span class="flex items-center gap-3">
-                                        <x-icon name="users" class="h-4.5 w-4.5 shrink-0" />
-                                        <span x-show="!sidebarCollapsed">Users</span>
-                                    </span>
-                                    <x-icon name="chevron-down" class="h-3.5 w-3.5 shrink-0 transition-transform duration-200" x-bind:class="open ? 'rotate-180' : ''" />
-                                </button>
-                                <div x-show="open" x-cloak x-transition class="mt-2 space-y-1">
-                                    @if(auth()->user()->isStaff())
-                                        <a href="{{ route('members.index') }}" :title="sidebarCollapsed ? 'Members' : ''"
-                                           :class="sidebarCollapsed ? 'justify-center px-0 py-2.5' : 'px-4 py-2 gap-3'"
-                                           class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-4 py-2 gap-3 {{ request()->routeIs('members.index') || request()->routeIs('members.show') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
-                                            <span class="h-1.5 w-1.5 rounded-full bg-current/60 shrink-0"></span>
-                                            <span x-show="!sidebarCollapsed">Members</span>
-                                        </a>
-                                        @if(auth()->user()->isAdmin())
-                                            <a href="{{ route('admin.staff') }}" :title="sidebarCollapsed ? 'Staff Accounts' : ''"
-                                               :class="sidebarCollapsed ? 'justify-center px-0 py-2.5' : 'px-4 py-2 gap-3'"
-                                               class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-4 py-2 gap-3 {{ request()->routeIs('admin.staff') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
-                                                <span class="h-1.5 w-1.5 rounded-full bg-current/60 shrink-0"></span>
-                                                <span x-show="!sidebarCollapsed">Staff Accounts</span>
-                                            </a>
-                                        @endif
-                                    @endif
-                                    @if(auth()->user()->isMember())
-                                        <a href="{{ route('member.history') }}" :title="sidebarCollapsed ? 'Borrow History' : ''"
-                                           :class="sidebarCollapsed ? 'justify-center px-0 py-2.5' : 'px-4 py-2 gap-3'"
-                                           class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-4 py-2 gap-3 {{ request()->routeIs('member.history') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
-                                            <span class="h-1.5 w-1.5 rounded-full bg-current/60 shrink-0"></span>
-                                            <span x-show="!sidebarCollapsed">Borrow History</span>
-                                        </a>
-                                        <a href="{{ route('member.payments.history') }}" :title="sidebarCollapsed ? 'Payment History' : ''"
-                                           :class="sidebarCollapsed ? 'justify-center px-0 py-2.5' : 'px-4 py-2 gap-3'"
-                                           class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-4 py-2 gap-3 {{ request()->routeIs('member.payments.history') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
-                                            <span class="h-1.5 w-1.5 rounded-full bg-current/60 shrink-0"></span>
-                                            <span x-show="!sidebarCollapsed">Payment History</span>
-                                        </a>
-                                    @endif
+                            <a href="{{ route('stock.global') }}" :title="sidebarCollapsed ? 'Inventory' : ''"
+                               class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-1 py-1 {{ request()->routeIs('stock.global') || request()->routeIs('stock.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}"
+                               :class="sidebarCollapsed ? 'justify-center' : 'gap-2'">
+                                <div class="w-10 h-10 shrink-0 flex items-center justify-center">
+                                    <x-icon name="box" class="h-4.5 w-4.5" />
                                 </div>
-                            </div>
+                                <span x-show="!sidebarCollapsed" class="pr-3">Inventory</span>
+                            </a>
+                            <a href="{{ route('members.index') }}" :title="sidebarCollapsed ? 'Members' : ''"
+                               class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-1 py-1 {{ request()->routeIs('members.index') || request()->routeIs('members.show') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}"
+                               :class="sidebarCollapsed ? 'justify-center' : 'gap-2'">
+                                <div class="w-10 h-10 shrink-0 flex items-center justify-center">
+                                    <x-icon name="users" class="h-4.5 w-4.5" />
+                                </div>
+                                <span x-show="!sidebarCollapsed" class="pr-3">Members</span>
+                            </a>
                         </div>
                     </div>
+                    @endif
 
                     <div>
-                        <p x-show="!sidebarCollapsed" class="px-4 text-[9px] font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Operations</p>
+                        <p x-show="!sidebarCollapsed" class="px-3 text-[9px] font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Operations</p>
                         <div class="space-y-1">
-                            @if(auth()->user()->isStaff())
-                            <a href="{{ route('borrows.index') }}" :title="sidebarCollapsed ? 'Borrow & Return' : ''"
-                               :class="sidebarCollapsed ? 'justify-center px-0 py-2.5' : 'px-4 py-2 gap-3'"
-                               class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-4 py-2 gap-3 {{ request()->routeIs('borrows.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
-                                <x-icon name="borrows" class="h-4.5 w-4.5 shrink-0" />
-                                <span x-show="!sidebarCollapsed">Borrow & Return</span>
+                            <a href="{{ route('borrows.index') }}" :title="sidebarCollapsed ? (auth()->user()->isStaff() ? 'Circulation' : 'Borrowing History') : ''"
+                               class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-1 py-1 {{ request()->routeIs('borrows.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}"
+                               :class="sidebarCollapsed ? 'justify-center' : 'gap-2'">
+                                <div class="w-10 h-10 shrink-0 flex items-center justify-center">
+                                    <x-icon name="borrows" class="h-4.5 w-4.5" />
+                                </div>
+                                <span x-show="!sidebarCollapsed" class="pr-3">{{ auth()->user()->isStaff() ? 'Circulation' : 'Borrowing History' }}</span>
                             </a>
-                            @endif
                             <a href="{{ route('reservations.index') }}" :title="sidebarCollapsed ? 'Reservations' : ''"
-                               :class="sidebarCollapsed ? 'justify-center px-0 py-2.5' : 'px-4 py-2 gap-3'"
-                               class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-4 py-2 gap-3 {{ request()->routeIs('reservations.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
-                                <x-icon name="calendar" class="h-4.5 w-4.5 shrink-0" />
-                                <span x-show="!sidebarCollapsed">Reservations</span>
+                               class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-1 py-1 {{ request()->routeIs('reservations.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}"
+                               :class="sidebarCollapsed ? 'justify-center' : 'gap-2'">
+                                <div class="w-10 h-10 shrink-0 flex items-center justify-center">
+                                    <x-icon name="calendar" class="h-4.5 w-4.5" />
+                                </div>
+                                <span x-show="!sidebarCollapsed" class="pr-3">Reservations</span>
+                            </a>
+                            <a href="{{ route('calendar.index') }}" :title="sidebarCollapsed ? 'Calendar' : ''"
+                               class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-1 py-1 {{ request()->routeIs('calendar.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}"
+                               :class="sidebarCollapsed ? 'justify-center' : 'gap-2'">
+                                <div class="w-10 h-10 shrink-0 flex items-center justify-center">
+                                    <x-icon name="calendar" class="h-4.5 w-4.5" />
+                                </div>
+                                <span x-show="!sidebarCollapsed" class="pr-3">Calendar</span>
                             </a>
                             <a href="{{ route('reviews.index') }}" :title="sidebarCollapsed ? 'Reviews' : ''"
-                               :class="sidebarCollapsed ? 'justify-center px-0 py-2.5' : 'px-4 py-2 gap-3'"
-                               class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-4 py-2 gap-3 {{ request()->routeIs('reviews.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
-                                <x-icon name="star" class="h-4.5 w-4.5 shrink-0" />
-                                <span x-show="!sidebarCollapsed">Reviews</span>
+                               class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-1 py-1 {{ request()->routeIs('reviews.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}"
+                               :class="sidebarCollapsed ? 'justify-center' : 'gap-2'">
+                                <div class="w-10 h-10 shrink-0 flex items-center justify-center">
+                                    <x-icon name="star" class="h-4.5 w-4.5" />
+                                </div>
+                                <span x-show="!sidebarCollapsed" class="pr-3">Reviews</span>
                             </a>
                         </div>
                     </div>
 
                     <div>
-                        <p x-show="!sidebarCollapsed" class="px-4 text-[9px] font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Intelligence</p>
+                        <p x-show="!sidebarCollapsed" class="px-3 text-[9px] font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Intelligence</p>
                         <div class="space-y-1">
                             @if(auth()->user()->isStaff())
                                 <a href="{{ route('manage.analytics') }}" :title="sidebarCollapsed ? 'AI Cataloger' : ''"
-                                   :class="sidebarCollapsed ? 'justify-center px-0 py-2.5' : 'px-4 py-2 gap-3'"
-                                   class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-4 py-2 gap-3 {{ request()->routeIs('manage.analytics') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
-                                    <x-icon name="sparkles" class="h-4.5 w-4.5 shrink-0" />
-                                    <span x-show="!sidebarCollapsed">AI Cataloger</span>
+                                   class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-1 py-1 {{ request()->routeIs('manage.analytics') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}"
+                                   :class="sidebarCollapsed ? 'justify-center' : 'gap-2'">
+                                    <div class="w-10 h-10 shrink-0 flex items-center justify-center">
+                                        <x-icon name="sparkles" class="h-4.5 w-4.5" />
+                                    </div>
+                                    <span x-show="!sidebarCollapsed" class="pr-3">AI Cataloger</span>
                                 </a>
                                 <a href="{{ route('catalog.import') }}" :title="sidebarCollapsed ? 'PDF Import' : ''"
-                                   :class="sidebarCollapsed ? 'justify-center px-0 py-2.5' : 'px-4 py-2 gap-3'"
-                                   class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-4 py-2 gap-3 {{ request()->routeIs('catalog.import') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
-                                    <x-icon name="import" class="h-4.5 w-4.5 shrink-0" />
-                                    <span x-show="!sidebarCollapsed">PDF Import</span>
+                                   class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-1 py-1 {{ request()->routeIs('catalog.import') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}"
+                                   :class="sidebarCollapsed ? 'justify-center' : 'gap-2'">
+                                    <div class="w-10 h-10 shrink-0 flex items-center justify-center">
+                                        <x-icon name="import" class="h-4.5 w-4.5" />
+                                    </div>
+                                    <span x-show="!sidebarCollapsed" class="pr-3">PDF Import</span>
                                 </a>
                             @endif
                             @if(auth()->user()->isMember())
                                 <a href="{{ route('recommendations') }}" :title="sidebarCollapsed ? 'Recommendations' : ''"
-                                   :class="sidebarCollapsed ? 'justify-center px-0 py-2.5' : 'px-4 py-2 gap-3'"
-                                   class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-4 py-2 gap-3 {{ request()->routeIs('recommendations') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
-                                    <x-icon name="compass" class="h-4.5 w-4.5 shrink-0" />
-                                    <span x-show="!sidebarCollapsed">Recommendations</span>
+                                   class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-1 py-1 {{ request()->routeIs('recommendations') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}"
+                                   :class="sidebarCollapsed ? 'justify-center' : 'gap-2'">
+                                    <div class="w-10 h-10 shrink-0 flex items-center justify-center">
+                                        <x-icon name="compass" class="h-4.5 w-4.5" />
+                                    </div>
+                                    <span x-show="!sidebarCollapsed" class="pr-3">Recommendations</span>
                                 </a>
                             @endif
                         </div>
@@ -580,10 +639,9 @@
                         <a href="{{ route('register') }}" class="mt-1.5 block w-full rounded-lg border border-border px-3 py-2 text-xs font-bold text-foreground hover:bg-accent transition text-center">Register</a>
                     </div>
                     @endauth
-
-
                 </nav>
             </div>
+
         </div>
     </div>
 
@@ -601,14 +659,12 @@
                     </svg>
                 </button>
                 <button type="button" @click="sidebarCollapsed = !sidebarCollapsed" class="hidden md:flex text-muted-foreground hover:text-foreground transition focus:outline-none p-1.5 hover:bg-accent rounded-xl animate-fade-in" title="Toggle Sidebar">
-                    <!-- Expanded state: show left vertical boundary line + left collapse arrow ( |<- ) -->
                     <template x-if="!sidebarCollapsed">
                         <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M6 4v16" />
                             <path stroke-linecap="round" stroke-linejoin="round" d="M18 12H10M10 12l4-4m-4 4l4 4" />
                         </svg>
                     </template>
-                    <!-- Collapsed state: show right vertical boundary line + right expand arrow ( ->| ) -->
                     <template x-if="sidebarCollapsed">
                         <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M18 4v16" />
@@ -636,6 +692,7 @@
                 <div class="flex items-center gap-2 sm:gap-3.5 text-muted-foreground dark:text-muted-foreground">
                     
                     @auth
+                    @if(auth()->user()->getRawOriginal('role') === 'admin')
                     <!-- Role Dropdown -->
                     <div class="relative">
                         <button @click="roleMenuOpen = !roleMenuOpen" class="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-accent hover:text-accent-foreground transition">
@@ -670,6 +727,7 @@
                             @endif
                         </div>
                     </div>
+                    @endif
                     @endauth
 
 
@@ -792,9 +850,9 @@
                 <!-- User Profile Dropdown (auth only) / Guest Sign-In Button -->
                 @auth
                 <div class="relative" x-data="{ profileOpen: false }">
-                    <button @click="profileOpen = !profileOpen" class="flex items-center gap-3 focus:outline-none hover:opacity-90 transition">
+                    <button @click="profileOpen = !profileOpen" class="group flex items-center gap-3 rounded-2xl px-1.5 py-1 focus:outline-none transition hover:bg-accent/70">
                         <!-- Circular Avatar -->
-                        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold uppercase text-primary ring-2 ring-background">
+                        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-primary/20 bg-gradient-to-br from-blue-50 to-indigo-100 text-xs font-extrabold uppercase text-primary shadow-sm ring-2 ring-white transition group-hover:scale-105 dark:border-white/15 dark:from-[#234EF4] dark:to-[#4F6BFF] dark:text-white dark:ring-white/10 dark:shadow-[0_0_0_1px_rgba(255,255,255,0.08),0_8px_20px_rgba(35,78,244,0.28)]">
                             {{ \Illuminate\Support\Str::of($user->name)->explode(' ')->map(fn($p) => mb_substr($p,0,1))->take(2)->implode('') }}
                         </span>
 

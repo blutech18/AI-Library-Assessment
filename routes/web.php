@@ -77,6 +77,7 @@ Route::middleware('auth')->group(function () {
     })->name('notifications.read-one');
 
     // Reservations & Reviews (Both staff and members can view their lists, but approval is staff-only)
+    Route::get('/calendar', [PageController::class, 'calendar'])->name('calendar.index');
     Route::get('/reservations', [PageController::class, 'reservations'])->name('reservations.index');
     Route::post('/reservations/{reservation}/cancel', [PageController::class, 'cancelReservation'])->name('reservations.cancel');
     Route::get('/reviews', [PageController::class, 'reviews'])->name('reviews.index');
@@ -86,6 +87,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/my-payments', [PageController::class, 'memberPayments'])
         ->middleware('role:member')
         ->name('member.payments.history');
+    Route::get('/borrow', [PageController::class, 'borrows'])->name('borrows.index');
 
     // Staff-only management pages
     Route::middleware('role:admin,librarian')->group(function () {
@@ -106,7 +108,6 @@ Route::middleware('auth')->group(function () {
             ->name('members.role.update');
         Route::get('/members/{member}', [PageController::class, 'memberShow'])->name('members.show');
         
-        Route::get('/borrow', [PageController::class, 'borrows'])->name('borrows.index');
         Route::get('/pdf-import', [PageController::class, 'pdfImport'])->name('catalog.import');
         Route::get('/ai-cataloger', [PageController::class, 'analytics'])->name('manage.analytics');
         

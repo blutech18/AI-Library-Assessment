@@ -76,7 +76,7 @@
 
         <div class="mt-5 flex justify-end">
             <button @click="upload" :disabled="!file || busy"
-                    class="flex items-center gap-2 rounded-xl bg-[#2f54eb] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-600 shadow-sm shadow-blue-500/10 disabled:cursor-not-allowed disabled:opacity-50">
+                    class="flex items-center gap-2 rounded-xl bg-primary text-primary-foreground px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 shadow-sm shadow-blue-500/10 disabled:cursor-not-allowed disabled:opacity-50">
                 <x-icon name="spinner" x-show="busy" x-cloak class="h-4 w-4 animate-spin" />
                 <span x-text="busy ? 'Extracting…' : 'Upload & Extract'"></span>
             </button>
@@ -199,7 +199,7 @@
         <h2 class="mt-4 text-lg font-bold text-foreground">Import complete</h2>
         <p class="mt-1.5 text-sm text-muted-foreground" x-text="summary"></p>
         <div class="mt-6 flex justify-center gap-3">
-            <a href="{{ route('books.index') }}" class="rounded-xl bg-[#2f54eb] px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-600 transition shadow-sm">View Catalog</a>
+            <a href="{{ route('books.index') }}" class="rounded-xl bg-primary text-primary-foreground px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90 transition shadow-sm">View Catalog</a>
             <button @click="reset" class="rounded-xl border border-border px-5 py-2.5 text-sm font-semibold text-foreground/80 hover:bg-muted transition">Import another</button>
         </div>
     </div>

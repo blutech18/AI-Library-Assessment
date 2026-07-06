@@ -5,17 +5,17 @@
 @php $isStaff = auth()->user()->isStaff(); @endphp
 
 <div x-data="bookCatalog()">
-    <!-- Page Header (Match Products Title/Button layout) -->
+    <!-- Page Header -->
     <div class="mb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-            <h1 class="text-xl font-bold tracking-tight text-foreground font-serif">Books Directory</h1>
+            <h1 class="text-xl font-extrabold tracking-tight text-foreground">Catalog Records</h1>
             <p class="text-[11px] text-muted-foreground mt-0.5 font-medium font-sans">
-                Review metadata records, search titles, and dispatch AI cataloging tasks.
+                Review book metadata, availability, and cataloging status.
             </p>
         </div>
         @if($isStaff)
             <a href="{{ route('books.create') }}"
-               class="inline-flex items-center gap-1.5 rounded-xl bg-[#2f54eb] hover:bg-blue-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition-all duration-200">
+               class="inline-flex items-center gap-1.5 rounded-xl bg-primary text-primary-foreground hover:opacity-90 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition-all duration-200">
                 <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
                 </svg>
@@ -53,15 +53,15 @@
                 </a>
                 <a href="{{ route('books.manage', array_merge(request()->query(), ['stock_status' => 'available'])) }}" 
                    class="rounded-lg px-3 py-1 text-xs font-bold transition-all duration-200 select-none {{ request('stock_status') === 'available' ? 'bg-white dark:bg-slate-900 text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground' }}">
-                    Active
+                    Available
                 </a>
                 <a href="{{ route('books.manage', array_merge(request()->query(), ['stock_status' => 'upcoming'])) }}" 
                    class="rounded-lg px-3 py-1 text-xs font-bold transition-all duration-200 select-none {{ request('stock_status') === 'upcoming' ? 'bg-white dark:bg-slate-900 text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground' }}">
-                    Drafts
+                    Incoming
                 </a>
                 <a href="{{ route('books.manage', array_merge(request()->query(), ['stock_status' => 'unavailable'])) }}" 
                    class="rounded-lg px-3 py-1 text-xs font-bold transition-all duration-200 select-none {{ request('stock_status') === 'unavailable' ? 'bg-white dark:bg-slate-900 text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground' }}">
-                    Archived
+                    Unavailable
                 </a>
             </div>
         </form>
@@ -164,12 +164,12 @@
                                 <span class="font-mono text-foreground font-semibold" x-text="activeBook.isbn ? '#' + activeBook.isbn : 'N/A'"></span>
                             </div>
                             <div class="flex items-center justify-between text-xs">
-                                <span class="font-bold text-muted-foreground uppercase tracking-wider text-[9px]">Release Year</span>
+                                <span class="font-bold text-muted-foreground uppercase tracking-wider text-[9px]">Publication Year</span>
                                 <span class="text-foreground font-medium" x-text="activeBook.published_year || 'N/A'"></span>
                             </div>
                             <div class="flex items-center justify-between text-xs">
                                 <span class="font-bold text-muted-foreground uppercase tracking-wider text-[9px]">Availability</span>
-                                <span class="text-foreground font-bold" x-text="(activeBook.available_copies ?? 0) + ' avl / ' + (activeBook.total_copies ?? 0) + ' total'"></span>
+                                <span class="text-foreground font-bold" x-text="(activeBook.available_copies ?? 0) + ' available / ' + (activeBook.total_copies ?? 0) + ' total'"></span>
                             </div>
                             
                             <!-- AI Sync status badge -->
@@ -201,18 +201,18 @@
                         @if($isStaff)
                             <div class="flex gap-2">
                                 <a :href="activeBookEditUrl" class="flex-1 text-center rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-900 hover:opacity-95 px-3 py-2 text-xs font-bold transition shadow-sm">
-                                    Edit Details
+                                    Edit Book
                                 </a>
                                 <a :href="activeBookStockUrl" class="flex-1 text-center rounded-xl border border-border bg-card hover:bg-accent px-3 py-2 text-xs font-bold text-foreground transition shadow-sm">
-                                    Manage Stock
+                                    Manage Copies
                                 </a>
                             </div>
                             <a :href="activeBookShowUrl" class="block text-center rounded-xl border border-border bg-card hover:bg-accent px-4 py-2.5 text-xs font-bold text-foreground transition shadow-sm">
-                                View Public Catalog Page
+                                View Catalog Page
                             </a>
                         @else
                             <button @click="reserveActiveBook" :disabled="processing"
-                                    class="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#2f54eb] hover:bg-blue-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition disabled:opacity-50">
+                                    class="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary text-primary-foreground hover:opacity-90 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition disabled:opacity-50">
                                 <template x-if="!processing">
                                     <span class="flex items-center gap-1.5">
                                         <x-icon name="bookmark" class="h-3.5 w-3.5" /> Borrow Request
@@ -225,7 +225,7 @@
                                 </template>
                             </button>
                             <a :href="activeBookShowUrl" class="block text-center rounded-xl border border-border bg-card hover:bg-accent px-4 py-2.5 text-xs font-bold text-foreground transition shadow-sm">
-                                View Public Catalog Page
+                                View Catalog Page
                             </a>
                             <!-- Messages alerts -->
                             <p x-show="message" x-text="message" x-cloak class="mt-2 rounded-lg border border-red-200 bg-red-50 dark:bg-red-950/20 px-3 py-2 text-[10px] font-bold text-red-650 dark:text-red-400"></p>
@@ -243,14 +243,14 @@
         </div>
 
         <!-- Right Side: Directory Table -->
-        <div class="lg:col-span-2 overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-sm">
+        <div class="lg:col-span-2 min-w-0 overflow-x-auto rounded-xl border border-border bg-card text-card-foreground shadow-sm">
             <table class="w-full text-left text-xs border-collapse">
                 <thead class="bg-slate-50 dark:bg-slate-900 text-muted-foreground text-[10px] font-bold uppercase tracking-wider border-b border-border select-none">
                     <tr>
-                        <th class="px-4 py-3">Product Name</th>
-                        <th class="px-4 py-3">ID &amp; Date</th>
-                        <th class="px-4 py-3">Price</th>
-                        <th class="px-4 py-3">Stock</th>
+                        <th class="px-4 py-3">Book Title</th>
+                        <th class="px-4 py-3">ISBN &amp; Year</th>
+                        <th class="px-4 py-3">Loan Rule</th>
+                        <th class="px-4 py-3">Copies</th>
                         <th class="px-4 py-3">Status</th>
                     </tr>
                 </thead>
@@ -279,7 +279,7 @@
                                         <span class="font-bold text-slate-900 dark:text-white text-[13px] leading-snug truncate block max-w-[170px]">
                                             {{ $book->title }}
                                         </span>
-                                        <p class="text-[10px] text-muted-foreground mt-0.5 truncate max-w-[150px]">{{ $book->genre ?: 'General Product' }}</p>
+                                        <p class="text-[10px] text-muted-foreground mt-0.5 truncate max-w-[150px]">{{ $book->genre ?: 'General' }}</p>
                                     </div>
                                 </div>
                             </td>
@@ -305,11 +305,11 @@
                                     </span>
                                 @elseif($book->stock_status === 'upcoming')
                                     <span class="inline-flex items-center gap-1 rounded-full bg-[#f1f3f4] text-[#3c4043] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider">
-                                        <span class="h-1 w-1 rounded-full bg-[#3c4043]"></span> Draft
+                                        <span class="h-1 w-1 rounded-full bg-[#4F46E5]"></span> Incoming
                                     </span>
                                 @elseif($book->available_copies === 0 && $book->total_copies > 0)
                                     <span class="inline-flex items-center gap-1 rounded-full bg-[#fef7e0] text-[#b06000] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider">
-                                        <span class="h-1 w-1 rounded-full bg-[#b06000]"></span> out Stock
+                                        <span class="h-1 w-1 rounded-full bg-[#b06000]"></span> Reserved
                                     </span>
                                 @else
                                     <span class="inline-flex items-center gap-1 rounded-full bg-[#fce8e6] text-[#c5221f] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider">
