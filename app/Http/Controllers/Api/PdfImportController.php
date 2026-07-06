@@ -19,6 +19,20 @@ class PdfImportController extends Controller
     // AC-61, AC-62, AC-63: upload PDF and queue parsing/extraction
     public function upload(UploadCatalogRequest $request): JsonResponse
     {
+        $hasApiKey = \App\Models\User::whereNotNull('groq_api_key')
+            ->where('groq_api_key', '!=', '')
+            ->where('role', \App\Models\User::ROLE_ADMIN)
+            ->exists();
+
+        if (! $hasApiKey) {
+            return response()->json([
+                'message' => 'Server is down.',
+                'errors' => [
+                    'catalog' => ['Server is down.']
+                ]
+            ], 422);
+        }
+
         $importId = (string) Str::uuid();
         $uploadedFile = $request->file('catalog') ?? $request->file('file');
         $path = $uploadedFile->store('catalogs');
@@ -54,14 +68,32 @@ class PdfImportController extends Controller
         $imported = 0;
         $skipped = 0;
 
+        $seenTitles = [];
+
         foreach ($request->input('books') as $row) {
             $isbn = $row['isbn'] ?? null;
+            $title = trim($row['title']);
+            $titleLower = strtolower($title);
 
             if ($isbn && Book::where('isbn', $isbn)->exists()) {
                 $skipped++;
 
                 continue;
             }
+
+            if (Book::whereRaw('LOWER(title) = ?', [$titleLower])->exists()) {
+                $skipped++;
+
+                continue;
+            }
+
+            if (in_array($titleLower, $seenTitles, true)) {
+                $skipped++;
+
+                continue;
+            }
+
+            $seenTitles[] = $titleLower;
 
             $book = Book::create([
                 'title' => $row['title'],
@@ -100,10 +132,10 @@ class PdfImportController extends Controller
             'pdf_import',
         ));
 
-        return new PdfImportResource([
+        return (new PdfImportResource([
             'message' => 'Import complete.',
             'imported' => $imported,
             'skipped' => $skipped,
-        ]);
+        ]))->response();
     }
 }

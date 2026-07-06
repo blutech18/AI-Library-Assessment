@@ -22,7 +22,7 @@ class ProcessPdfCatalog implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-    public const MAX_WORDS_PER_CHUNK = 3000; // AC-62
+    public const MAX_WORDS_PER_CHUNK = 5000; // AC-62
     public int $tries = 2;
     public int $timeout = 180;
 
@@ -46,9 +46,31 @@ class ProcessPdfCatalog implements ShouldQueue
 
         try {
             $fullPath = Storage::disk('local')->path($this->storedPath);
-            $parser = new Parser();
+            $config = new \Smalot\PdfParser\Config();
+            $config->setIgnoreEncryption(true);
+            $parser = new Parser([], $config);
             $pdf = $parser->parseFile($fullPath);
-            $text = trim($pdf->getText());
+            $pages = array_slice($pdf->getPages(), 0, 5);
+            $text = '';
+            foreach ($pages as $page) {
+                $text .= $page->getText() . "\n";
+            }
+            $text = trim($text);
+
+            if ($text === '') {
+                $extracted = $this->extractWithPdftotext($fullPath);
+                if (! empty($extracted)) {
+                    $text = trim($extracted);
+                }
+            }
+
+            // Clean encoding to prevent malformed UTF-8 from breaking JSON serialization
+            $cleanText = @iconv('UTF-8', 'UTF-8//IGNORE', $text);
+            if ($cleanText !== false) {
+                $text = $cleanText;
+            } else {
+                $text = mb_convert_encoding($text, 'UTF-8', 'UTF-8');
+            }
 
             if ($text === '') {
                 $this->store($cacheKey, 'failed', [], 'No extractable text found in the PDF.');
@@ -56,7 +78,7 @@ class ProcessPdfCatalog implements ShouldQueue
                 return;
             }
 
-            $chunks = $this->chunkByWords($text, self::MAX_WORDS_PER_CHUNK);
+            $chunks = array_slice($this->chunkByWords($text, self::MAX_WORDS_PER_CHUNK), 0, 1);
             $books = [];
 
             $system = 'You extract book records from supplier catalog text. '
@@ -132,7 +154,7 @@ class ProcessPdfCatalog implements ShouldQueue
         $result = [];
 
         foreach ($books as $book) {
-            $key = $book['isbn'] ?: strtolower($book['title'] . '|' . $book['author']);
+            $key = strtolower(trim($book['title']));
             if (isset($seen[$key])) {
                 continue;
             }
@@ -150,5 +172,29 @@ class ProcessPdfCatalog implements ShouldQueue
             'books' => $books,
             'error' => $error,
         ], now()->addHour());
+    }
+
+    protected function extractWithPdftotext(string $filePath): ?string
+    {
+        try {
+            $tempTxtPath = tempnam(sys_get_temp_dir(), 'pdf_txt_');
+            
+            $process = new \Symfony\Component\Process\Process(['pdftotext', '-f', '1', '-l', '5', $filePath, $tempTxtPath]);
+            $process->run();
+            
+            if ($process->isSuccessful() && file_exists($tempTxtPath)) {
+                $text = file_get_contents($tempTxtPath);
+                @unlink($tempTxtPath);
+                return $text;
+            }
+            
+            if (file_exists($tempTxtPath)) {
+                @unlink($tempTxtPath);
+            }
+        } catch (\Throwable $e) {
+            Log::warning('pdftotext extraction failed.', ['error' => $e->getMessage()]);
+        }
+        
+        return null;
     }
 }

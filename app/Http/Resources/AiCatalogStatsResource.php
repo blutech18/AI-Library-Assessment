@@ -16,6 +16,7 @@ class AiCatalogStatsResource extends JsonResource
             'queue' => $this->resource['queue'],
             'latest' => $this->resource['latest'],
             'recently_processed' => $this->resource['recently_processed'],
+            'selectable_books' => $this->resource['selectable_books'] ?? [],
         ];
     }
 }

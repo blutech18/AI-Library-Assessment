@@ -16,12 +16,12 @@ class EventServiceProvider extends ServiceProvider
      * @var array<class-string, array<int, class-string>>
      */
     protected $listen = [
-        BookCreated::class => [
-            DispatchBookMetadataGeneration::class,
-        ],
-        BookReturned::class => [
-            NotifyNextReservation::class,
-        ],
+        // BookCreated::class => [
+        //     DispatchBookMetadataGeneration::class,
+        // ],
+        // BookReturned::class => [
+        //     NotifyNextReservation::class,
+        // ],
     ];
 
     public function boot(): void

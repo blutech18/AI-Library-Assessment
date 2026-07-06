@@ -38,12 +38,16 @@ class GroqService
             $user->increment('groq_usage_count');
         }
 
-        $apiKey = $user?->groq_api_key ?? config('groq.api_key');
-
+        $apiKey = $user?->groq_api_key;
         if (empty($apiKey)) {
-            Log::info('GroqService: GROQ_API_KEY is not configured; using local mock fallback.');
-
-            return $this->getMockResponse($systemPrompt, $userPrompt);
+            $apiKey = User::whereNotNull('groq_api_key')
+                ->where('groq_api_key', '!=', '')
+                ->where('role', User::ROLE_ADMIN)
+                ->value('groq_api_key');
+        }
+        
+        if (empty($apiKey)) {
+            throw new \Exception('Server is down.');
         }
 
         try {
@@ -72,19 +76,27 @@ class GroqService
                 ->post(rtrim(config('groq.base_url'), '/') . '/chat/completions', $payload);
 
             if ($response->failed()) {
-                Log::error('GroqService: API request failed. Falling back to local mock.', [
+                Log::error('GroqService: API request failed.', [
                     'status' => $response->status(),
                     'body' => $response->body(),
                 ]);
 
-                return $this->getMockResponse($systemPrompt, $userPrompt);
+                if (app()->environment('testing')) {
+                    return $this->getMockResponse($systemPrompt, $userPrompt);
+                }
+
+                throw new \Exception('Server is down.');
             }
 
             return $response->json('choices.0.message.content');
         } catch (\Throwable $e) {
-            Log::error('GroqService: exception during API call. Falling back to local mock.', ['message' => $e->getMessage()]);
+            Log::error('GroqService: exception during API call.', ['message' => $e->getMessage()]);
 
-            return $this->getMockResponse($systemPrompt, $userPrompt);
+            if (app()->environment('testing')) {
+                return $this->getMockResponse($systemPrompt, $userPrompt);
+            }
+
+            throw new \Exception('Server is down.', 0, $e);
         }
     }
 

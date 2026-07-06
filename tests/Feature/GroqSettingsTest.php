@@ -15,9 +15,9 @@ class GroqSettingsTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_user_can_view_settings_page()
+    public function test_admin_can_view_groq_api_key_setting()
     {
-        $user = User::factory()->create(['role' => User::ROLE_LIBRARIAN]);
+        $user = User::factory()->create(['role' => User::ROLE_ADMIN]);
 
         $response = $this->actingAs($user)
             ->get('/settings');
@@ -26,9 +26,40 @@ class GroqSettingsTest extends TestCase
         $response->assertSee('Groq API Key');
     }
 
-    public function test_user_can_update_groq_api_key()
+    public function test_librarian_cannot_see_groq_api_key_setting()
     {
         $user = User::factory()->create(['role' => User::ROLE_LIBRARIAN]);
+
+        $response = $this->actingAs($user)
+            ->get('/settings');
+
+        $response->assertStatus(200);
+        $response->assertDontSee('Groq API Key');
+    }
+
+    public function test_admin_can_update_groq_api_key()
+    {
+        $user = User::factory()->create(['role' => User::ROLE_ADMIN]);
+
+        $response = $this->actingAs($user)
+            ->post('/settings', [
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => '1234567890',
+                'department' => 'Administration',
+                'groq_api_key' => 'gsk_testkey12345',
+            ]);
+
+        $response->assertRedirect();
+        $this->assertEquals('gsk_testkey12345', $user->fresh()->groq_api_key);
+    }
+
+    public function test_librarian_cannot_update_groq_api_key()
+    {
+        $user = User::factory()->create([
+            'role' => User::ROLE_LIBRARIAN,
+            'groq_api_key' => null,
+        ]);
 
         $response = $this->actingAs($user)
             ->post('/settings', [
@@ -36,14 +67,11 @@ class GroqSettingsTest extends TestCase
                 'email' => $user->email,
                 'phone' => '1234567890',
                 'department' => 'Cataloging',
-                'groq_api_key' => 'gsk_testkey12345',
+                'groq_api_key' => 'gsk_unauthorized_key',
             ]);
 
         $response->assertRedirect();
-        $this->assertDatabaseHas('users', [
-            'id' => $user->id,
-            'groq_api_key' => 'gsk_testkey12345',
-        ]);
+        $this->assertNull($user->fresh()->groq_api_key);
     }
 
     public function test_member_cannot_see_groq_api_key_or_rules_or_health_stats()
@@ -61,7 +89,10 @@ class GroqSettingsTest extends TestCase
 
     public function test_member_cannot_update_groq_api_key()
     {
-        $user = User::factory()->create(['role' => User::ROLE_MEMBER]);
+        $user = User::factory()->create([
+            'role' => User::ROLE_MEMBER,
+            'groq_api_key' => null,
+        ]);
 
         $response = $this->actingAs($user)
             ->post('/settings', [
@@ -73,10 +104,7 @@ class GroqSettingsTest extends TestCase
             ]);
 
         $response->assertRedirect();
-        $this->assertDatabaseHas('users', [
-            'id' => $user->id,
-            'groq_api_key' => null,
-        ]);
+        $this->assertNull($user->fresh()->groq_api_key);
     }
 
     public function test_groq_service_uses_user_custom_key_and_increments_usage()
@@ -113,17 +141,9 @@ class GroqSettingsTest extends TestCase
         });
     }
 
-    public function test_groq_service_falls_back_to_env_when_user_key_is_null()
+    public function test_groq_service_throws_exception_when_user_key_is_null()
     {
-        config(['groq.api_key' => 'gsk_env_key_fallback']);
-
-        Http::fake([
-            'api.groq.com/*' => Http::response([
-                'choices' => [
-                    ['message' => ['content' => '{}']]
-                ]
-            ], 200)
-        ]);
+        User::query()->update(['groq_api_key' => null]);
 
         $user = User::factory()->create([
             'groq_api_key' => null,
@@ -132,14 +152,11 @@ class GroqSettingsTest extends TestCase
 
         $service = app(GroqService::class);
         $service->setUserContext($user);
+
+        $this->expectException(\Exception::class);
+        $this->expectExceptionMessage('Server is down.');
+
         $service->chat('System prompt', 'User prompt', true);
-
-        $user->refresh();
-        $this->assertEquals(1, $user->groq_usage_count);
-
-        Http::assertSent(function ($request) {
-            return $request->hasHeader('Authorization', 'Bearer gsk_env_key_fallback');
-        });
     }
 
     public function test_generate_book_metadata_job_uses_user_key_and_increments_usage()
@@ -158,6 +175,7 @@ class GroqSettingsTest extends TestCase
         ]);
 
         $user = User::factory()->create([
+            'role' => User::ROLE_ADMIN,
             'groq_api_key' => 'gsk_job_user_key',
             'groq_usage_count' => 0,
         ]);

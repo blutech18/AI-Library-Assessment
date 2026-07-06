@@ -39,7 +39,7 @@
     <div x-show="step === 'upload'" class="rounded-2xl border border-border bg-card text-card-foreground p-6 shadow-sm">
         <div class="group cursor-pointer rounded-xl border-2 border-dashed border-input p-8 text-center transition duration-200"
              :class="dragging ? 'border-primary bg-primary/10' : 'border-input'"
-             @click="$refs.file.click()"
+             @click="!file && $refs.file.click()"
              @dragover.prevent="dragging = true" @dragleave.prevent="dragging = false"
              @drop.prevent="handleDrop($event)">
 
@@ -50,7 +50,7 @@
                     </span>
                     <p class="mt-3 text-sm font-medium text-foreground">
                         Drag &amp; drop your PDF here, or
-                        <button type="button" @click="$refs.file.click()" class="text-primary font-semibold hover:text-primary/90 transition">browse files</button>
+                        <button type="button" @click.stop="$refs.file.click()" class="text-primary font-semibold hover:text-primary/90 transition">browse files</button>
                     </p>
                     <p class="mt-1.5 text-xs text-muted-foreground">PDF only · up to 10 MB</p>
                 </div>
@@ -65,7 +65,7 @@
                         <p class="text-sm font-bold text-foreground" x-text="file.name"></p>
                         <p class="text-xs text-muted-foreground font-mono" x-text="prettySize(file.size)"></p>
                     </div>
-                    <button type="button" @click="clearFile()" class="ml-2 rounded-lg p-1 text-muted-foreground hover:bg-muted hover:text-foreground" title="Remove">
+                    <button type="button" @click.stop="clearFile()" class="ml-2 rounded-lg p-1 text-muted-foreground hover:bg-muted hover:text-foreground" title="Remove">
                         <x-icon name="plus" class="h-4 w-4 rotate-45" />
                     </button>
                 </div>
@@ -234,6 +234,10 @@ function pdfImport() {
 
         async upload() {
             this.busy = true; this.message = '';
+            if (this.poll) {
+                clearInterval(this.poll);
+                this.poll = null;
+            }
             const fd = new FormData(); fd.append('catalog', this.file);
             const { ok, data } = await api('/catalog/upload', { method: 'POST', body: fd });
             if (!ok) { this.busy = false; this.flash(data?.message || 'Upload rejected.', true); return; }
@@ -245,7 +249,11 @@ function pdfImport() {
             const { data } = await api('/catalog/status/' + this.importId);
             if (!data) return;
             if (data.status === 'completed') {
-                clearInterval(this.poll); this.busy = false;
+                if (this.poll) {
+                    clearInterval(this.poll);
+                    this.poll = null;
+                }
+                this.busy = false;
                 this.rows = (data.books || []).map((b, i) => ({
                     title: b.title || '',
                     author: b.author || '',
@@ -260,7 +268,11 @@ function pdfImport() {
                 if (this.rows.length) { this.step = 'preview'; this.message = ''; }
                 else { this.flash('No books could be extracted from this PDF.', true); }
             } else if (data.status === 'failed') {
-                clearInterval(this.poll); this.busy = false;
+                if (this.poll) {
+                    clearInterval(this.poll);
+                    this.poll = null;
+                }
+                this.busy = false;
                 this.flash(data.error || 'Extraction failed.', true);
             }
         },
@@ -285,6 +297,10 @@ function pdfImport() {
             } else { this.flash(data?.message || 'Import failed. Please review the edited rows and try again.', true); }
         },
         reset() {
+            if (this.poll) {
+                clearInterval(this.poll);
+                this.poll = null;
+            }
             this.step = 'upload'; this.rows = []; this.file = null; this.reviewOpen = false;
             this.importId = null; this.message = ''; this.error = false; this.summary = '';
             if (this.$refs.file) this.$refs.file.value = '';

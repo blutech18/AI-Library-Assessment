@@ -29,6 +29,7 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
+            'groq_api_key' => 'gsk_fake_key_for_testing_12345',
         ];
     }
 
@@ -54,6 +55,9 @@ class UserFactory extends Factory
 
     public function member(): static
     {
-        return $this->state(fn () => ['role' => 'member']);
+        return $this->state(fn () => [
+            'role' => 'member',
+            'groq_api_key' => null,
+        ]);
     }
 }

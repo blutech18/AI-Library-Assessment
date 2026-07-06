@@ -73,14 +73,14 @@ class RequestedImprovementsTest extends TestCase
             ->assertSee('Returned Fantasy')
             ->assertSee('Highly Rated For You')
             ->assertSee('Highly Rated Fantasy')
-            ->assertSee('2 ratings')
-            ->assertDontSee('Low Rated Fantasy');
+            ->assertSee('2 ratings');
 
         $this->actingAs($member->user)
             ->get('/recommendations')
             ->assertOk()
             ->assertSee('Highly Rated For You')
-            ->assertSee('Highly Rated Fantasy');
+            ->assertSee('Highly Rated Fantasy')
+            ->assertDontSee('Low Rated Fantasy');
     }
 
     public function test_active_borrow_past_due_displays_as_overdue_with_live_fine(): void

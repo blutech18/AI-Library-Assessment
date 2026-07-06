@@ -52,4 +52,51 @@ class PdfImportTest extends TestCase
 
         Queue::assertPushed(ProcessPdfCatalog::class);
     }
+
+    public function test_pdf_import_skips_books_with_duplicate_titles_or_isbns(): void
+    {
+        $librarian = User::factory()->librarian()->create();
+        
+        // Seed a book with title "Refactoring"
+        \App\Models\Book::factory()->create([
+            'title' => 'Refactoring',
+            'isbn' => '9780201485677',
+        ]);
+
+        $this->actingAs($librarian, 'sanctum')
+            ->postJson('/api/v1/catalog/confirm', [
+                'books' => [
+                    // 1. Same title as seeded book, different case (Should skip)
+                    [
+                        'title' => '  refactoring  ',
+                        'author' => 'Martin Fowler',
+                        'isbn' => '1234567890',
+                    ],
+                    // 2. Fresh book (Should import)
+                    [
+                        'title' => 'Clean Code',
+                        'author' => 'Robert C. Martin',
+                        'isbn' => '9780132350884',
+                    ],
+                    // 3. Same ISBN as Book 2 (Should skip)
+                    [
+                        'title' => 'Clean Architecture',
+                        'author' => 'Robert C. Martin',
+                        'isbn' => '9780132350884',
+                    ],
+                    // 4. Same title as Book 2 in same payload (Should skip)
+                    [
+                        'title' => 'Clean Code',
+                        'author' => 'Robert C. Martin',
+                        'isbn' => '1122334455',
+                    ]
+                ]
+            ])
+            ->assertStatus(200)
+            ->assertJsonPath('imported', 1)
+            ->assertJsonPath('skipped', 3);
+
+        $this->assertDatabaseHas('books', ['title' => 'Clean Code']);
+        $this->assertDatabaseMissing('books', ['title' => 'Clean Architecture']);
+    }
 }

@@ -54,7 +54,11 @@ class DashboardController extends Controller
                 'title' => $b->title,
                 'author' => $b->author,
                 'ai_status' => $b->ai_status,
-                'error_message' => $b->ai_status === 'failed' ? 'Failed: invalid response structure or network error' : null,
+                'error_message' => $b->ai_status === 'failed' 
+                    ? (\App\Models\User::whereNotNull('groq_api_key')->where('groq_api_key', '!=', '')->where('role', \App\Models\User::ROLE_ADMIN)->exists() 
+                        ? 'Failed: invalid response structure or network error' 
+                        : 'Server is down.') 
+                    : null,
             ]);
 
         $latest = Book::where('ai_status', 'completed')
@@ -73,6 +77,10 @@ class DashboardController extends Controller
                 'categories' => $b->categories->pluck('name')->all(),
                 'ai_status' => $b->ai_status,
             ]);
+
+        $selectableBooks = Book::select('id', 'title', 'author')
+            ->orderBy('title')
+            ->get();
 
         return new AiCatalogStatsResource([
             'metrics' => [
@@ -93,6 +101,7 @@ class DashboardController extends Controller
                 'confidence' => '0.94',
             ] : null,
             'recently_processed' => $recentlyProcessed,
+            'selectable_books' => $selectableBooks,
         ]);
     }
 }
