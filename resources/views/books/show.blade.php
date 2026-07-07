@@ -326,10 +326,25 @@
                 <div class="flex items-center justify-between border-b border-border pb-3.5">
                     <h2 class="text-lg font-bold text-foreground font-serif tracking-tight">Reviews &amp; Ratings</h2>
                     @if(auth()->check() && auth()->user()->isMember())
-                        <button @click="showReview = !showReview" class="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card hover:bg-accent px-4 py-2.5 text-xs font-bold text-foreground shadow-sm transition">
-                            <x-icon name="plus" class="h-3.5 w-3.5" />
-                            <span>Write a Review</span>
-                        </button>
+                        @php
+                            $member = auth()->user()->member;
+                            $hasActiveBorrow = $member ? $member->borrows()
+                                ->where('book_id', $book->id)
+                                ->whereIn('status', [\App\Models\Borrow::STATUS_ACTIVE, \App\Models\Borrow::STATUS_OVERDUE])
+                                ->exists() : false;
+                            $hasReturnedBorrow = $member ? $member->borrows()
+                                ->where('book_id', $book->id)
+                                ->where('status', \App\Models\Borrow::STATUS_RETURNED)
+                                ->exists() : false;
+                        @endphp
+                        @if($hasReturnedBorrow && !$hasActiveBorrow)
+                            <button @click="showReview = !showReview" class="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card hover:bg-accent px-4 py-2.5 text-xs font-bold text-foreground shadow-sm transition">
+                                <x-icon name="plus" class="h-3.5 w-3.5" />
+                                <span>Write a Review</span>
+                            </button>
+                        @elseif($hasActiveBorrow)
+                            <span class="text-xs font-semibold text-muted-foreground">You can review this book after your current borrow is returned.</span>
+                        @endif
                     @endif
                 </div>
 

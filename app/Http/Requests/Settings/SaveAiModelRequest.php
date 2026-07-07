@@ -15,7 +15,7 @@ class SaveAiModelRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'ai_model' => ['required', 'string', 'in:llama-3.3-70b,mixtral-8x7b-32768,gemma2-9b-it'],
+            'ai_model' => ['required', 'string', 'in:llama-3.3-70b-versatile,mixtral-8x7b-32768,gemma2-9b-it'],
         ];
     }
 }

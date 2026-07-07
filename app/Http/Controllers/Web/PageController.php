@@ -1283,7 +1283,7 @@ class PageController extends Controller
         
         // Available Groq models for staff to select
         $availableModels = [
-            'llama-3.3-70b' => 'Llama 3.3 70B (Recommended)',
+            'llama-3.3-70b-versatile' => 'Llama 3.3 70B (Recommended)',
             'mixtral-8x7b-32768' => 'Mixtral 8x7B 32K (Faster)',
             'gemma2-9b-it' => 'Gemma 2 9B (Instruction-tuned)',
         ];
