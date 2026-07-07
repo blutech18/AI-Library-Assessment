@@ -125,7 +125,8 @@ class Member extends Model
         $borrowFineTotal = $this->relationLoaded('borrows')
             ? (float) $this->borrows->sum(fn (Borrow $borrow) => $borrow->live_fine_amount)
             : (float) $this->borrows()->get()->sum(fn (Borrow $borrow) => $borrow->live_fine_amount);
-        $balance = $borrowFineTotal - $this->fine_paid_total;
+        $baseFineTotal = max((float) $this->fine_total, $borrowFineTotal);
+        $balance = $baseFineTotal - $this->fine_paid_total;
 
         return round(max($balance, 0), 2);
     }

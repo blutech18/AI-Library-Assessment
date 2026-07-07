@@ -51,9 +51,6 @@ class GroqService
         }
 
         if ($this->isApiKeyInvalid) {
-            if (app()->environment('testing')) {
-                return $this->getMockResponse($systemPrompt, $userPrompt);
-            }
             throw new \Exception('Server is down.');
         }
 
@@ -67,14 +64,11 @@ class GroqService
         }
         
         if (empty($apiKey)) {
-            if (app()->environment('testing')) {
-                return $this->getMockResponse($systemPrompt, $userPrompt);
-            }
             throw new \Exception('Server is down.');
         }
 
         $requestedModel = $this->workingModel ?? $user?->preferred_ai_model ?? config('groq.model');
-        $availableModels = ['llama-3.3-70b', 'mixtral-8x7b-32768', 'gemma2-9b-it'];
+        $availableModels = ['llama-3.3-70b-versatile', 'mixtral-8x7b-32768', 'gemma2-9b-it'];
 
         $modelsToTry = [$requestedModel];
         foreach ($availableModels as $m) {
@@ -87,6 +81,10 @@ class GroqService
 
         foreach ($modelsToTry as $index => $model) {
             try {
+                if (app()->environment('testing') && !$this->isHttpFaked()) {
+                    return $this->getMockResponse($systemPrompt, $userPrompt);
+                }
+
                 $payload = [
                     'model' => $model,
                     'messages' => [
@@ -495,5 +493,18 @@ class GroqService
         $decoded = json_decode($clean, true);
 
         return json_last_error() === JSON_ERROR_NONE && is_array($decoded) ? $decoded : null;
+    }
+
+    private function isHttpFaked(): bool
+    {
+        try {
+            $reflector = new \ReflectionClass(\Illuminate\Support\Facades\Http::getFacadeRoot());
+            $property = $reflector->getProperty('stubCallbacks');
+            $property->setAccessible(true);
+            $stubs = $property->getValue(\Illuminate\Support\Facades\Http::getFacadeRoot());
+            return !empty($stubs);
+        } catch (\Throwable $e) {
+            return false;
+        }
     }
 }

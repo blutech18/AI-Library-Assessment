@@ -112,7 +112,7 @@
         <div class="mb-8 border-b border-border pb-8">
             <div class="mb-4 flex items-center justify-between gap-3">
                 <div>
-                    <h2 class="text-lg font-bold text-foreground tracking-tight">Recommended Books</h2>
+                    <h2 class="text-lg font-bold text-foreground tracking-tight">Highly Rated For You</h2>
                     <p class="text-xs text-muted-foreground mt-0.5">Top-rated books in genres from your borrows and reviews.</p>
                 </div>
                 <a href="{{ route('recommendations') }}" class="text-[11px] font-bold text-muted-foreground hover:text-foreground transition">

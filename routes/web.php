@@ -87,10 +87,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/my-payments', [PageController::class, 'memberPayments'])
         ->middleware('role:member')
         ->name('member.payments.history');
-    Route::get('/borrow', [PageController::class, 'borrows'])->name('borrows.index');
 
     // Staff-only management pages
     Route::middleware('role:admin,librarian')->group(function () {
+        Route::get('/borrow', [PageController::class, 'borrows'])->name('borrows.index');
         Route::get('/manage/books/create', [PageController::class, 'bookForm'])->name('books.create');
         Route::get('/manage/books/{book}/edit', [PageController::class, 'bookForm'])->name('books.edit');
         

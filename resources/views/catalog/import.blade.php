@@ -75,16 +75,18 @@
         </div>
 
         <div class="mt-5 flex items-center justify-between">
-            <div x-show="busy && totalChunks > 0" x-cloak class="flex-grow mr-6">
+            <div x-show="busy" x-cloak class="flex-grow mr-6">
                 <div class="flex items-center justify-between text-xs text-muted-foreground mb-1">
-                    <span>Extracting catalog... <span x-text="processedChunks"></span>/<span x-text="totalChunks"></span> chunks</span>
-                    <span class="font-bold text-primary" x-text="progressPercent + '%'"></span>
+                    <span x-text="totalChunks > 0 ? `Extracting catalog... ${processedChunks}/${totalChunks} chunks` : 'Uploading & parsing PDF...'"></span>
+                    <span class="font-bold text-primary" x-text="totalChunks > 0 ? progressPercent + '%' : ''"></span>
                 </div>
                 <div class="h-2 w-full rounded-full bg-muted overflow-hidden">
-                    <div class="h-full bg-primary transition-all duration-300" :style="{ width: progressPercent + '%' }"></div>
+                    <div class="h-full bg-primary transition-all duration-300"
+                         :class="totalChunks === 0 && 'animate-pulse'"
+                         :style="{ width: (totalChunks > 0 ? progressPercent : 15) + '%' }"></div>
                 </div>
             </div>
-            <div x-show="!busy || totalChunks === 0" class="flex-grow"></div>
+            <div x-show="!busy" class="flex-grow"></div>
 
             <button @click="upload" :disabled="!file || busy"
                     class="flex items-center gap-2 rounded-xl bg-primary text-primary-foreground px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 shadow-sm shadow-blue-500/10 disabled:cursor-not-allowed disabled:opacity-50">
