@@ -79,26 +79,34 @@
         <div class="mb-3 flex items-center justify-between">
             <h2 class="text-base font-bold text-foreground">Quick Actions</h2>
         </div>
-        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <a href="{{ route('borrows.index') }}" class="rounded-xl bg-[#234EF4] p-4 text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-                <p class="text-sm font-extrabold">Circulation</p>
-                <p class="mt-1 text-xs text-white/75">Issue and return books</p>
-                <span class="mt-5 inline-flex rounded-lg bg-white/20 px-3 py-1 text-[11px] font-bold">Open</span>
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <a href="{{ route('borrows.index') }}" class="relative overflow-hidden rounded-2xl border border-blue-500/20 bg-gradient-to-br from-blue-500 to-indigo-600 p-5 text-white shadow-lg shadow-blue-500/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-blue-500/30 flex flex-col justify-between min-h-[120px] group">
+                <div class="relative z-10">
+                    <p class="text-base font-extrabold tracking-tight">Circulation</p>
+                    <p class="mt-1 text-[11px] font-medium text-white/80">Issue and return books</p>
+                    <span class="mt-5 inline-flex rounded-xl bg-white/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider backdrop-blur-md ring-1 ring-inset ring-white/20 transition-colors group-hover:bg-white/20">Open</span>
+                </div>
             </a>
-            <a href="{{ route('reservations.index') }}" class="rounded-xl bg-[#8B3FD9] p-4 text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-                <p class="text-sm font-extrabold">Reservations</p>
-                <p class="mt-1 text-xs text-white/75">Approve hold requests</p>
-                <span class="mt-5 inline-flex rounded-lg bg-white/20 px-3 py-1 text-[11px] font-bold">Review</span>
+            <a href="{{ route('reservations.index') }}" class="relative overflow-hidden rounded-2xl border border-purple-500/20 bg-gradient-to-br from-purple-500 to-fuchsia-600 p-5 text-white shadow-lg shadow-purple-500/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-purple-500/30 flex flex-col justify-between min-h-[120px] group">
+                <div class="relative z-10">
+                    <p class="text-base font-extrabold tracking-tight">Reservations</p>
+                    <p class="mt-1 text-[11px] font-medium text-white/80">Approve hold requests</p>
+                    <span class="mt-5 inline-flex rounded-xl bg-white/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider backdrop-blur-md ring-1 ring-inset ring-white/20 transition-colors group-hover:bg-white/20">Review</span>
+                </div>
             </a>
-            <a href="{{ route('stock.global') }}" class="rounded-xl bg-[#F59E0B] p-4 text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-                <p class="text-sm font-extrabold">Inventory</p>
-                <p class="mt-1 text-xs text-white/75">Manage copies</p>
-                <span class="mt-5 inline-flex rounded-lg bg-white/20 px-3 py-1 text-[11px] font-bold">Manage</span>
+            <a href="{{ route('stock.global') }}" class="relative overflow-hidden rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500 to-orange-600 p-5 text-white shadow-lg shadow-amber-500/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-amber-500/30 flex flex-col justify-between min-h-[120px] group">
+                <div class="relative z-10">
+                    <p class="text-base font-extrabold tracking-tight">Inventory</p>
+                    <p class="mt-1 text-[11px] font-medium text-white/80">Manage copies</p>
+                    <span class="mt-5 inline-flex rounded-xl bg-white/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider backdrop-blur-md ring-1 ring-inset ring-white/20 transition-colors group-hover:bg-white/20">Manage</span>
+                </div>
             </a>
-            <a href="{{ route('members.index') }}" class="rounded-xl bg-[#D1437A] p-4 text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-                <p class="text-sm font-extrabold">Members</p>
-                <p class="mt-1 text-xs text-white/75">Borrower accounts</p>
-                <span class="mt-5 inline-flex rounded-lg bg-white/20 px-3 py-1 text-[11px] font-bold">Open</span>
+            <a href="{{ route('members.index') }}" class="relative overflow-hidden rounded-2xl border border-rose-500/20 bg-gradient-to-br from-rose-500 to-pink-600 p-5 text-white shadow-lg shadow-rose-500/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-rose-500/30 flex flex-col justify-between min-h-[120px] group">
+                <div class="relative z-10">
+                    <p class="text-base font-extrabold tracking-tight">Members</p>
+                    <p class="mt-1 text-[11px] font-medium text-white/80">Borrower accounts</p>
+                    <span class="mt-5 inline-flex rounded-xl bg-white/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider backdrop-blur-md ring-1 ring-inset ring-white/20 transition-colors group-hover:bg-white/20">Open</span>
+                </div>
             </a>
         </div>
     </section>

@@ -177,12 +177,12 @@
                                     <div class="flex justify-end gap-2">
                                         <button type="button"
                                                 @click="open(@js(route('reservations.approve', $res)), @js('Approve reservation?'), @js('Approve this hold for ' . $res->member->user->name . '. Staff can issue the book after approval.'), @js('Approve'), @js('success'))"
-                                                class="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#22C55E] px-3.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#16A34A]">
+                                                class="inline-flex min-h-10 items-center justify-center rounded-xl bg-primary px-4 text-xs font-bold text-primary-foreground shadow-sm shadow-primary/20 transition hover:opacity-90 active:scale-95">
                                             Approve
                                         </button>
                                         <button type="button"
                                                 @click="open(@js(route('reservations.deny', $res)), @js('Deny reservation?'), @js('This will close the hold request for ' . $res->book->title . '.'), @js('Deny'), @js('danger'))"
-                                                class="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#EF4444] px-3.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#DC2626]">
+                                                class="inline-flex min-h-10 items-center justify-center rounded-xl border border-border bg-background px-4 text-xs font-bold text-foreground shadow-sm transition hover:bg-muted active:scale-95">
                                             Deny
                                         </button>
                                     </div>

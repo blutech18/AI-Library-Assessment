@@ -185,32 +185,49 @@
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-sm">
-                <thead class="bg-muted text-muted-foreground text-left text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border">
+                <thead class="border-b border-border bg-muted text-left text-[11px] font-bold uppercase tracking-[0.06em] text-muted-foreground">
                     <tr>
-                        <th class="px-4 py-3.5">Book</th>
-                        <th class="px-4 py-3.5">Borrowed</th>
-                        <th class="px-4 py-3.5">Due Date</th>
-                        <th class="px-4 py-3.5">Status</th>
-                        <th class="px-4 py-3.5">Fine</th>
+                        <th class="px-5 py-3.5">Book Details</th>
+                        <th class="px-5 py-3.5">Borrowed</th>
+                        <th class="px-5 py-3.5">Due Date</th>
+                        <th class="px-5 py-3.5">Status</th>
+                        <th class="px-5 py-3.5 text-right">Fine</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-border dark:divide-slate-750">
+                <tbody class="divide-y divide-border">
                     @forelse($memberBorrows as $b)
-                        <tr class="hover:bg-slate-55 dark:hover:bg-slate-700/20 transition">
-                            <td class="px-4 py-4 font-bold text-foreground dark:text-slate-200 max-w-[200px] truncate">{{ $b->book->title ?? '—' }}</td>
-                            <td class="px-4 py-4 text-foreground/80 dark:text-muted-foreground font-mono text-xs">{{ optional($b->borrowed_at)->format('M j, Y') }}</td>
-                            <td class="px-4 py-4 text-foreground/80 dark:text-muted-foreground font-mono text-xs">{{ optional($b->due_date)->format('M j, Y') }}</td>
-                            <td class="px-4 py-4">
-                                @php
-                                    $cls = $b->status === 'returned' ? 'bg-muted text-foreground/80 dark:text-slate-350'
-                                        : ($b->status === 'overdue' ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 font-bold' : 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 font-bold');
-                                @endphp
-                                <span class="inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider {{ $cls }}">{{ $b->status }}</span>
+                        <tr class="transition hover:bg-muted/45 align-middle group">
+                            <td class="px-5 py-4 max-w-[240px]">
+                                <div class="flex items-center gap-3">
+                                    <div class="flex h-12 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted text-muted-foreground">
+                                        @include('partials.book-cover', [
+                                            'cover_image' => $b->book->cover_image,
+                                            'title' => $b->book->title,
+                                            'genre' => $b->book->genre,
+                                            'imgClass' => 'h-12 w-full object-cover'
+                                        ])
+                                    </div>
+                                    <div class="min-w-0">
+                                        <a href="{{ route('books.show', $b->book) }}" class="block max-w-[200px] truncate font-bold text-foreground transition hover:text-primary hover:underline">{{ $b->book->title ?? '—' }}</a>
+                                        <div class="mt-0.5 text-xs font-medium text-muted-foreground">{{ $b->book->author }}</div>
+                                    </div>
+                                </div>
                             </td>
-                            <td class="px-4 py-4 {{ $b->fine_amount > 0 ? 'font-bold text-red-650 dark:text-red-400' : 'text-muted-foreground' }}">${{ number_format($b->fine_amount, 2) }}</td>
+                            <td class="px-5 py-4 font-mono text-xs text-foreground/80">{{ optional($b->borrowed_at)->format('M j, Y') }}</td>
+                            <td class="px-5 py-4 font-mono text-xs text-foreground/80">{{ optional($b->due_date)->format('M j, Y') }}</td>
+                            <td class="px-5 py-4">
+                                @php
+                                    $cls = $b->status === 'returned' ? 'bg-muted text-muted-foreground'
+                                        : ($b->status === 'overdue' ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400' : 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400');
+                                @endphp
+                                <span class="library-chip {{ $cls }}">{{ ucfirst($b->status) }}</span>
+                            </td>
+                            <td class="px-5 py-4 text-right">
+                                <span class="font-bold {{ $b->fine_amount > 0 ? 'text-foreground' : 'text-muted-foreground' }}">${{ number_format($b->fine_amount, 2) }}</span>
+                            </td>
                         </tr>
                     @empty
-                        <tr><td colspan="5" class="px-4 py-6 text-center text-muted-foreground dark:text-muted-foreground">No borrow history found.</td></tr>
+                        <tr><td colspan="5" class="px-5 py-6 text-center text-muted-foreground dark:text-muted-foreground">No borrow history found.</td></tr>
                     @endforelse
                 </tbody>
             </table>

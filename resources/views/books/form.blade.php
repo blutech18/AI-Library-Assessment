@@ -115,24 +115,7 @@
                 <div class="flex items-center justify-between mb-3">
                     <h3 class="text-xs font-bold text-foreground uppercase tracking-wider">Stock Status</h3>
                     @if($editing)
-                        @php
-                            $status = $book->stock_status;
-                            $badgeClass = match($status) {
-                                'available' => 'bg-[#e6f4ea] text-[#137333]',
-                                'upcoming' => 'bg-[#f1f3f4] text-[#3c4043]',
-                                'unavailable' => 'bg-[#fce8e6] text-[#c5221f]',
-                                default => 'bg-[#fef7e0] text-[#b06000]'
-                            };
-                            $dotClass = match($status) {
-                                'available' => 'bg-[#137333]',
-                                'upcoming' => 'bg-[#3c4043]',
-                                'unavailable' => 'bg-[#c5221f]',
-                                default => 'bg-[#b06000]'
-                            };
-                        @endphp
-                        <span class="inline-flex items-center gap-1 rounded-full {{ $badgeClass }} px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider">
-                            <span class="h-1 w-1 rounded-full {{ $dotClass }}"></span> {{ ucfirst($status) }}
-                        </span>
+                        @include('partials.stock-badge', ['book' => $book])
                     @else
                         <span class="inline-flex items-center gap-1 rounded-full bg-[#f1f3f4] text-[#3c4043] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider">
                             Auto-Computed
@@ -140,31 +123,37 @@
                     @endif
                 </div>
                 <p class="text-[11px] text-muted-foreground leading-relaxed">
-                    The book's status is managed automatically by the system based on available stock and pending shipments:
+                    The book's status is managed automatically from copy counts and stock shipments.
                 </p>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 mt-3 text-[10px] text-slate-600 dark:text-slate-400">
                     <div class="flex items-start gap-2">
-                        <span class="mt-0.5 h-1.5 w-1.5 rounded-full bg-[#137333] shrink-0"></span>
+                        <span class="mt-0.5 h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0"></span>
                         <div>
-                            <span class="font-bold text-foreground">Available:</span> Stock is present on shelves (`available_copies > 0`).
+                            <span class="font-bold text-foreground">Available:</span> Copies are ready to borrow.
                         </div>
                     </div>
                     <div class="flex items-start gap-2">
-                        <span class="mt-0.5 h-1.5 w-1.5 rounded-full bg-[#3c4043] shrink-0"></span>
+                        <span class="mt-0.5 h-1.5 w-1.5 rounded-full bg-sky-500 shrink-0"></span>
                         <div>
-                            <span class="font-bold text-foreground">Upcoming (Draft):</span> Delivery shipments are expected, but no copies are currently on shelves.
+                            <span class="font-bold text-foreground">New Arrival:</span> Copies were received in the last 30 days.
                         </div>
                     </div>
                     <div class="flex items-start gap-2">
-                        <span class="mt-0.5 h-1.5 w-1.5 rounded-full bg-[#b06000] shrink-0"></span>
+                        <span class="mt-0.5 h-1.5 w-1.5 rounded-full bg-indigo-500 shrink-0"></span>
                         <div>
-                            <span class="font-bold text-foreground">New:</span> Stock was received recently (within the last 30 days).
+                            <span class="font-bold text-foreground">Incoming:</span> A pending shipment is expected, with no copies currently available.
                         </div>
                     </div>
                     <div class="flex items-start gap-2">
-                        <span class="mt-0.5 h-1.5 w-1.5 rounded-full bg-[#c5221f] shrink-0"></span>
+                        <span class="mt-0.5 h-1.5 w-1.5 rounded-full bg-amber-500 shrink-0"></span>
                         <div>
-                            <span class="font-bold text-foreground">Unavailable:</span> No copies are on hand and no deliveries are scheduled.
+                            <span class="font-bold text-foreground">Checked Out:</span> The library owns copies, but none are currently available.
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-2">
+                        <span class="mt-0.5 h-1.5 w-1.5 rounded-full bg-red-500 shrink-0"></span>
+                        <div>
+                            <span class="font-bold text-foreground">Out of Stock:</span> No copies are available and no incoming shipment is scheduled.
                         </div>
                     </div>
                 </div>
@@ -198,64 +187,13 @@
                 </button>
             </div>
 
-            <!-- Submit, Delete, and Cancel Buttons -->
-            <div class="mt-6 flex items-center justify-between border-t border-border pt-5">
-                <div>
-                    @if($editing)
-                        <button type="button" @click="deleteModalOpen = true" class="rounded-xl bg-red-650 hover:bg-red-700 px-5 py-2.5 text-xs font-bold text-white shadow-sm transition">
-                            Delete Book
-                        </button>
-                    @endif
-                </div>
-                <div class="flex items-center gap-3">
-                    <a href="{{ route('books.index') }}" class="rounded-xl border border-border bg-card px-5 py-2.5 text-xs font-bold text-muted-foreground hover:bg-accent transition shadow-sm">
-                        Cancel
-                    </a>
-                    <button @click="save" :disabled="processing" class="rounded-xl bg-primary text-primary-foreground hover:opacity-90 px-6 py-2.5 text-xs font-bold text-white shadow-sm transition disabled:opacity-50">
-                        Save Changes
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Delete Warning & Password Confirmation Modal -->
-    <div x-show="deleteModalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4" x-transition.opacity>
-        <div class="absolute inset-0 bg-slate-900/60" @click="deleteModalOpen = false; confirmPassword = ''"></div>
-        <div class="relative w-full max-w-md rounded-3xl bg-popover p-6 text-popover-foreground shadow-2xl border border-border"
-             x-transition @keydown.escape.window="deleteModalOpen = false; confirmPassword = ''">
-            
-            <div class="flex items-start gap-4">
-                <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-red-50 dark:bg-red-950/20 text-red-600">
-                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                    </svg>
-                </span>
-                <div class="min-w-0 flex-1">
-                    <h3 class="text-base font-bold text-foreground">Confirm Book Deletion</h3>
-                    <p class="mt-2 text-xs text-muted-foreground leading-relaxed">
-                        Are you sure you want to delete <strong class="text-foreground">"{{ $book?->title }}"</strong>? This action will permanently remove all borrows and reservations history. This process cannot be undone.
-                    </p>
-                </div>
-            </div>
-
-            <div class="mt-5">
-                <label class="block text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2">Verify current password</label>
-                <input type="password" x-model="confirmPassword" placeholder="Enter password to confirm"
-                       class="block w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-2.5 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:border-red-500 focus:outline-none focus:ring-1 focus:ring-red-500 shadow-sm transition">
-            </div>
-
-            <div class="mt-6 flex justify-end gap-2.5">
-                <button @click="deleteModalOpen = false; confirmPassword = ''"
-                        class="rounded-xl border border-border px-4 py-2.5 text-xs font-bold text-foreground hover:bg-accent transition shadow-sm">
+            <!-- Submit and Cancel Buttons -->
+            <div class="mt-6 flex items-center justify-end gap-3 border-t border-border pt-5">
+                <a href="{{ route('books.index') }}" class="rounded-xl border border-border bg-card px-5 py-2.5 text-xs font-bold text-muted-foreground hover:bg-accent transition shadow-sm">
                     Cancel
-                </button>
-                <button @click="confirmDelete" :disabled="processing || !confirmPassword"
-                        class="rounded-xl bg-red-600 hover:bg-red-700 px-5 py-2.5 text-xs font-bold text-white shadow-sm transition disabled:opacity-50 flex items-center gap-1.5">
-                    <template x-if="processing">
-                        <x-icon name="spinner" class="h-3.5 w-3.5 animate-spin" />
-                    </template>
-                    <span>Permanently Delete</span>
+                </a>
+                <button @click="save" :disabled="processing" class="rounded-xl bg-primary text-primary-foreground hover:opacity-90 px-6 py-2.5 text-xs font-bold text-white shadow-sm transition disabled:opacity-50">
+                    Save Changes
                 </button>
             </div>
         </div>
@@ -266,7 +204,6 @@
 function bookForm(bookId) {
     return {
         bookId, processing: false, cover: null, message: '',
-        deleteModalOpen: false, confirmPassword: '',
         coverUrl: @json($editing && $book->cover_image ? asset('storage/'.$book->cover_image) : null),
         form: {
             title: @json($book->title ?? ''),
@@ -310,25 +247,6 @@ function bookForm(bookId) {
             }
             else { 
                 this.message = data?.message || 'Please check the form for errors.'; 
-            }
-        },
-        async confirmDelete() {
-            if (!this.confirmPassword) return;
-            this.processing = true;
-            this.message = '';
-            
-            const { ok, data, status } = await api('/books/' + this.bookId, {
-                method: 'DELETE',
-                body: { password: this.confirmPassword }
-            });
-            
-            this.processing = false;
-            if (ok || status === 204) {
-                window.location = '/books';
-            } else {
-                this.deleteModalOpen = false;
-                this.confirmPassword = '';
-                this.message = data?.message || 'Could not delete book. Incorrect password.';
             }
         },
         async autoFill() {

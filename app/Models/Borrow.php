@@ -116,6 +116,11 @@ class Borrow extends Model
             $daysLate = 1;
         }
 
+        $gracePeriod = app(\App\Services\LibrarySettings::class)->gracePeriodDays();
+        if ($daysLate <= $gracePeriod) {
+            return 0.0;
+        }
+
         $finePerDay = app(\App\Services\LibrarySettings::class)->finePerDay();
 
         return round($daysLate * $finePerDay, 2);

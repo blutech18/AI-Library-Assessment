@@ -2,10 +2,12 @@
 @section('title', 'Stock Management')
 
 @section('content')
-<div x-data="{ 
+<div class="space-y-5" x-data="{ 
     selectedBooks: [], 
     showAdvancedFilters: false,
     allChecked: false,
+    deleteOpen: false,
+    confirmPassword: '',
     toggleAll() {
         this.allChecked = !this.allChecked;
         if (this.allChecked) {
@@ -15,6 +17,17 @@
         }
     }
 }">
+
+    @if(session('status'))
+        <div class="rounded-2xl border border-emerald-200 dark:border-emerald-900/40 bg-emerald-50 dark:bg-emerald-950/20 px-5 py-4 text-sm font-semibold text-emerald-800 dark:text-emerald-400 shadow-sm">
+            {{ session('status') }}
+        </div>
+    @endif
+    @if($errors->any())
+        <div class="rounded-2xl border border-red-200 dark:border-red-900/30 bg-red-50 dark:bg-red-900/20 px-5 py-4 text-sm font-semibold text-red-700 dark:text-red-400 shadow-sm">
+            {{ $errors->first() }}
+        </div>
+    @endif
 
     <!-- Page Header -->
     <div class="mb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -42,79 +55,79 @@
     </div>
 
     <!-- 4 KPI/Stats Cards Row -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-5">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <!-- Card 1: Total Titles (Blue) -->
-        <div class="rounded-xl bg-[#234EF4] p-4 text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md flex flex-col justify-between min-h-[100px]">
-            <div>
-                <p class="text-[9px] font-bold uppercase tracking-wider text-white/80">Total Titles</p>
-                <p class="text-2xl font-extrabold mt-1">{{ \App\Models\Book::count() }}</p>
+        <div class="relative overflow-hidden rounded-2xl border border-blue-500/20 bg-gradient-to-br from-blue-500 to-indigo-600 p-5 text-white shadow-lg shadow-blue-500/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-blue-500/30 flex flex-col justify-between min-h-[120px] group">
+            <div class="relative z-10">
+                <p class="text-[10px] font-extrabold uppercase tracking-widest text-white/80">Total Titles</p>
+                <p class="text-3xl font-black tracking-tight mt-1">{{ \App\Models\Book::count() }}</p>
             </div>
-            <div class="flex items-center gap-1 mt-2 text-[9px] font-bold text-white/75">
-                <span class="flex items-center">
-                    <svg class="h-2.5 w-2.5 mr-0.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <div class="relative z-10 flex items-center mt-3">
+                <span class="inline-flex items-center gap-1 rounded-full bg-emerald-500 px-2.5 py-0.5 text-[10px] font-extrabold text-white shadow-sm ring-1 ring-white/10">
+                    <svg class="h-2.5 w-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M5 10l7-7m0 0l7 7m-7-7v18" />
                     </svg>
                     +4.2%
                 </span>
-                <span class="font-sans">Last 7 days</span>
+                <span class="ml-2 text-[10px] font-medium text-white/75">Last 7 days</span>
             </div>
         </div>
 
         <!-- Card 2: Total Copies (Purple) -->
-        <div class="rounded-xl bg-[#8B3FD9] p-4 text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md flex flex-col justify-between min-h-[100px]">
-            <div>
-                <p class="text-[9px] font-bold uppercase tracking-wider text-white/80">Total Copies</p>
-                <p class="text-2xl font-extrabold mt-1">{{ \App\Models\Book::sum('total_copies') }}</p>
+        <div class="relative overflow-hidden rounded-2xl border border-purple-500/20 bg-gradient-to-br from-purple-500 to-fuchsia-600 p-5 text-white shadow-lg shadow-purple-500/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-purple-500/30 flex flex-col justify-between min-h-[120px] group">
+            <div class="relative z-10">
+                <p class="text-[10px] font-extrabold uppercase tracking-widest text-white/80">Total Copies</p>
+                <p class="text-3xl font-black tracking-tight mt-1">{{ \App\Models\Book::sum('total_copies') }}</p>
             </div>
-            <div class="flex items-center gap-1 mt-2 text-[9px] font-bold text-white/75">
-                <span class="flex items-center">
-                    <svg class="h-2.5 w-2.5 mr-0.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <div class="relative z-10 flex items-center mt-3">
+                <span class="inline-flex items-center gap-1 rounded-full bg-emerald-500 px-2.5 py-0.5 text-[10px] font-extrabold text-white shadow-sm ring-1 ring-white/10">
+                    <svg class="h-2.5 w-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M5 10l7-7m0 0l7 7m-7-7v18" />
                     </svg>
                     +12.5%
                 </span>
-                <span class="font-sans">Last 7 days</span>
+                <span class="ml-2 text-[10px] font-medium text-white/75">Last 7 days</span>
             </div>
         </div>
 
         <!-- Card 3: Available Copies (Orange) -->
-        <div class="rounded-xl bg-[#F59E0B] p-4 text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md flex flex-col justify-between min-h-[100px]">
-            <div>
-                <p class="text-[9px] font-bold uppercase tracking-wider text-white/80">Available Copies</p>
-                <p class="text-2xl font-extrabold mt-1">{{ \App\Models\Book::sum('available_copies') }}</p>
+        <div class="relative overflow-hidden rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500 to-orange-600 p-5 text-white shadow-lg shadow-amber-500/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-amber-500/30 flex flex-col justify-between min-h-[120px] group">
+            <div class="relative z-10">
+                <p class="text-[10px] font-extrabold uppercase tracking-widest text-white/80">Available Copies</p>
+                <p class="text-3xl font-black tracking-tight mt-1">{{ \App\Models\Book::sum('available_copies') }}</p>
             </div>
-            <div class="flex items-center gap-1 mt-2 text-[9px] font-bold text-white/75">
-                <span class="flex items-center">
-                    <svg class="h-2.5 w-2.5 mr-0.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <div class="relative z-10 flex items-center mt-3">
+                <span class="inline-flex items-center gap-1 rounded-full bg-rose-500 px-2.5 py-0.5 text-[10px] font-extrabold text-white shadow-sm ring-1 ring-white/10">
+                    <svg class="h-2.5 w-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
                     </svg>
                     -1.4%
                 </span>
-                <span class="font-sans">Last 7 days</span>
+                <span class="ml-2 text-[10px] font-medium text-white/75">Last 7 days</span>
             </div>
         </div>
 
         <!-- Card 4: Incoming Copies (Pink/Red) -->
-        <div class="rounded-xl bg-[#D1437A] p-4 text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md flex flex-col justify-between min-h-[100px]">
-            <div>
-                <p class="text-[9px] font-bold uppercase tracking-wider text-white/80">Incoming Copies</p>
-                <p class="text-2xl font-extrabold mt-1">{{ \App\Models\BookStock::where('status', 'pending')->count() }}</p>
+        <div class="relative overflow-hidden rounded-2xl border border-rose-500/20 bg-gradient-to-br from-rose-500 to-pink-600 p-5 text-white shadow-lg shadow-rose-500/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-rose-500/30 flex flex-col justify-between min-h-[120px] group">
+            <div class="relative z-10">
+                <p class="text-[10px] font-extrabold uppercase tracking-widest text-white/80">Incoming Copies</p>
+                <p class="text-3xl font-black tracking-tight mt-1">{{ \App\Models\BookStock::where('status', 'pending')->count() }}</p>
             </div>
-            <div class="flex items-center gap-1 mt-2 text-[9px] font-bold text-white/75">
-                <span class="flex items-center">
-                    <svg class="h-2.5 w-2.5 mr-0.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <div class="relative z-10 flex items-center mt-3">
+                <span class="inline-flex items-center gap-1 rounded-full bg-emerald-500 px-2.5 py-0.5 text-[10px] font-extrabold text-white shadow-sm ring-1 ring-white/10">
+                    <svg class="h-2.5 w-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M5 10l7-7m0 0l7 7m-7-7v18" />
                     </svg>
                     +2.1%
                 </span>
-                <span class="font-sans">Last 7 days</span>
+                <span class="ml-2 text-[10px] font-medium text-white/75">Last 7 days</span>
             </div>
         </div>
     </div>
 
     <!-- Stock Activity Section -->
-    <div class="mb-5 rounded-xl border border-border bg-card p-4 shadow-sm transition-all duration-200">
-        <h2 class="text-[10px] font-bold text-foreground uppercase tracking-wider mb-2.5">Recent Stock Activity</h2>
+    <div class="mb-5 rounded-xl border border-border bg-card p-5 shadow-sm transition-all duration-200">
+        <h2 class="text-xs font-bold text-foreground uppercase tracking-wider mb-3">Recent Stock Activity</h2>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             @forelse($recentActivity->take(4) as $entry)
                 @php
@@ -129,18 +142,18 @@
                         : 'Upcoming shipment';
                     $date = ($entry->received_date ?? $entry->expected_date ?? $entry->created_at);
                 @endphp
-                <div class="flex items-start gap-2.5 p-2 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-border transition-all duration-200 hover:border-slate-300 dark:hover:border-slate-700">
-                    <span class="mt-1.5 h-1.5 w-1.5 rounded-full {{ $dotColor }} shrink-0"></span>
+                <div class="flex items-start gap-2.5 p-3 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-border transition-all duration-200 hover:border-slate-300 dark:hover:border-slate-700">
+                    <span class="mt-2 h-1.5 w-1.5 rounded-full {{ $dotColor }} shrink-0"></span>
                     <div class="min-w-0">
-                        <p class="text-[11px] font-bold text-foreground leading-tight truncate">
+                        <p class="text-xs font-bold text-foreground leading-tight truncate">
                             {{ $label }}
                         </p>
                         @if($entry->book)
-                            <p class="text-[9px] text-muted-foreground truncate mt-0.5">
+                            <p class="text-xs text-muted-foreground truncate mt-1">
                                 {{ $entry->book->title }}
                             </p>
                         @endif
-                        <p class="text-[8px] text-muted-foreground/80 mt-0.5 font-mono">
+                        <p class="text-[10px] text-muted-foreground/80 mt-1 font-mono">
                             {{ $date ? \Carbon\Carbon::parse($date)->diffForHumans() : '—' }}
                         </p>
                     </div>
@@ -190,7 +203,7 @@
                 </a>
                 <a href="{{ route('stock.global', array_merge(request()->query(), ['stock_status' => 'unavailable'])) }}" 
                    class="rounded-lg px-3 py-1 text-xs font-bold transition-all duration-200 select-none {{ request('stock_status') === 'unavailable' ? 'bg-white dark:bg-slate-900 text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground' }}">
-                    Unavailable
+                    None Available
                 </a>
             </div>
         </form>
@@ -206,8 +219,8 @@
                     <select name="action" onchange="this.form.submit()"
                             class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs text-foreground focus:border-[#2f54eb] focus:outline-none focus:ring-1 focus:ring-[#2f54eb] transition-all duration-200">
                         <option value="">All actions</option>
-                        <option value="pending" @selected(request('action') === 'pending')>Mark received (Pending)</option>
-                        <option value="completed" @selected(request('action') === 'completed')>Completed</option>
+                        <option value="pending" @selected(request('action') === 'pending')>Pending receipt</option>
+                        <option value="completed" @selected(request('action') === 'completed')>Up to date</option>
                     </select>
                 </div>
 
@@ -303,23 +316,7 @@
                             {{ number_format($book->available_copies) }} / {{ number_format($book->total_copies) }}
                         </td>
                         <td class="px-4 py-3 whitespace-nowrap">
-                            @if($book->stock_status === 'available' || $book->stock_status === 'new')
-                                <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider">
-                                    <span class="h-1 w-1 rounded-full bg-emerald-500 dark:bg-emerald-400"></span> Available
-                                </span>
-                            @elseif($book->stock_status === 'upcoming')
-                                <span class="inline-flex items-center gap-1.5 rounded-full bg-slate-50 text-slate-700 dark:bg-slate-800/40 dark:text-slate-400 px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider">
-                                    <span class="h-1 w-1 rounded-full bg-slate-500 dark:bg-slate-400"></span> Incoming
-                                </span>
-                            @elseif($book->available_copies === 0 && $book->total_copies > 0)
-                                <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400 px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider">
-                                    <span class="h-1 w-1 rounded-full bg-amber-500 dark:bg-amber-400"></span> Reserved
-                                </span>
-                            @else
-                                <span class="inline-flex items-center gap-1.5 rounded-full bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-400 px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider">
-                                    <span class="h-1 w-1 rounded-full bg-red-500 dark:bg-red-400"></span> Unavailable
-                                </span>
-                            @endif
+                            @include('partials.stock-badge', ['book' => $book])
                         </td>
                         <td class="px-4 py-3 text-right whitespace-nowrap">
                             @if($pendingStock)
@@ -329,7 +326,7 @@
                                 </a>
                             @else
                                 <span class="text-[10px] font-semibold text-muted-foreground/50 select-none">
-                                    Completed
+                                    Up to date
                                 </span>
                             @endif
                         </td>
@@ -379,7 +376,7 @@
             <span>Edit Info</span>
         </button>
 
-        <button @click="alert('Deleting selected books...')" class="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold hover:bg-red-50 hover:text-red-600 px-4 py-2 transition-all duration-200 text-slate-700 dark:text-slate-350">
+        <button @click="deleteOpen = true" class="inline-flex items-center gap-1.5 rounded-xl bg-red-50 dark:bg-red-950/20 border border-red-200/50 dark:border-red-900/30 text-xs font-bold text-red-600 dark:text-red-400 hover:bg-red-100/80 dark:hover:bg-red-950/40 px-4 py-2 transition-all duration-200">
             <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
             </svg>
@@ -389,6 +386,60 @@
         <button @click="selectedBooks = []" class="text-muted-foreground hover:text-foreground font-bold p-1 text-sm transition-all duration-200">
             &times;
         </button>
+    </div>
+
+    <!-- Hidden Bulk Delete Form -->
+    <form id="bulk-delete-form" method="POST" action="{{ route('books.bulk-destroy') }}" class="hidden">
+        @csrf
+        @method('DELETE')
+        <input type="hidden" name="confirm_password" :value="confirmPassword">
+        <template x-for="id in selectedBooks" :key="id">
+            <input type="hidden" name="book_ids[]" :value="id">
+        </template>
+    </form>
+
+    <!-- Delete Confirmation Modal -->
+    <div x-show="deleteOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6"
+         x-transition:enter="ease-out duration-300" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+         x-transition:leave="ease-in duration-200" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
+        <div class="fixed inset-0 bg-background/85 backdrop-blur-sm" @click="deleteOpen = false; confirmPassword = ''"></div>
+        
+        <div class="relative w-full max-w-md rounded-3xl bg-card border border-border p-6 sm:p-8 shadow-2xl"
+             x-transition:enter="ease-out duration-300" x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95" x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
+             x-transition:leave="ease-in duration-200" x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100" x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95">
+            
+            <div class="mb-5 flex items-center gap-3.5">
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-500/10 text-red-600 ring-1 ring-inset ring-red-500/20">
+                    <x-icon name="trash" class="h-5 w-5" />
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold text-foreground">Delete Selected Books</h3>
+                    <p class="text-xs text-muted-foreground mt-0.5 font-bold uppercase tracking-wider">Please confirm this action</p>
+                </div>
+            </div>
+
+            <p class="text-xs text-muted-foreground leading-relaxed mb-6">
+                You are about to permanently delete <span class="font-bold text-foreground" x-text="selectedBooks.length"></span> selected book(s). This action will permanently remove all associated borrow history and reservation records. This process cannot be undone.
+            </p>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-2xs font-bold text-muted-foreground uppercase tracking-wider mb-2">Confirm Your Password</label>
+                    <input type="password" x-model="confirmPassword" placeholder="Enter your staff password" required
+                           class="block w-full rounded-2xl border border-input bg-background dark:bg-slate-900 px-4 py-3 text-sm font-medium text-foreground shadow-sm transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                </div>
+            </div>
+            
+            <div class="mt-8 flex justify-end gap-3">
+                <button type="button" @click="deleteOpen = false; confirmPassword = ''" class="rounded-2xl border border-border bg-background px-5 py-3 text-sm font-bold text-foreground hover:bg-muted transition-colors">Cancel</button>
+                <button type="button" 
+                        @click="document.getElementById('bulk-delete-form').submit()" 
+                        :disabled="!confirmPassword"
+                        class="flex items-center gap-2 rounded-2xl bg-red-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-red-500/25 hover:bg-red-500 hover:scale-[1.02] transition-all disabled:opacity-50 disabled:pointer-events-none">
+                    Permanently Delete
+                </button>
+            </div>
+        </div>
     </div>
 
 </div>

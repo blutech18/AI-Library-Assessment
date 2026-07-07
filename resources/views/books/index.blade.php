@@ -133,20 +133,23 @@
                             <span class="absolute top-2.5 left-2.5 rounded-full bg-amber-50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-amber-700 border border-amber-200">
                                 {{ number_format((float) ($book->reviews_avg_rating ?? $book->avg_rating), 1) }} stars
                             </span>
+
+                            <!-- Copies overlay at bottom-right -->
+                            <div class="absolute bottom-1.5 right-1.5 rounded-md bg-black/60 px-2 py-0.5 text-[10px] font-mono font-bold text-white/90 backdrop-blur-sm">
+                                {{ $book->available_copies }}/{{ $book->total_copies }} copies
+                            </div>
                         </div>
 
-                        <div class="p-3.5">
-                            <h3 class="font-serif font-bold text-[13px] text-foreground leading-tight group-hover:text-primary transition duration-200 line-clamp-2" title="{{ $book->title }}">
-                                {{ $book->title }}
-                            </h3>
-                            <p class="text-[11px] text-muted-foreground mt-0.5 truncate">{{ $book->author }}</p>
-                            <div class="mt-3 flex items-center justify-between gap-2">
-                                <span class="inline-flex items-center rounded-lg bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[9px] font-bold text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 truncate">
-                                    {{ $book->genre ?: 'General' }}
-                                </span>
-                                <span class="text-[10px] font-mono text-muted-foreground whitespace-nowrap">
-                                    {{ $book->reviews_count }} ratings
-                                </span>
+                        <div class="p-3.5 flex flex-col flex-grow">
+                            <div class="flex-1 min-w-0">
+                                <h3 class="font-serif font-bold text-[13px] text-foreground leading-tight group-hover:text-primary transition duration-200 line-clamp-2" title="{{ $book->title }}">
+                                    {{ $book->title }}
+                                </h3>
+                                <p class="text-[11px] text-muted-foreground mt-0.5 truncate">{{ $book->author }}</p>
+                            </div>
+                            <div class="pt-2.5 border-t border-border flex flex-wrap items-center gap-x-2 text-[10px] text-muted-foreground font-sans">
+                                <span class="font-semibold truncate max-w-[50%]">{{ $book->genre ?: 'General' }}</span>
+                                <span class="font-mono ml-auto whitespace-nowrap">{{ $book->reviews_count }} ratings</span>
                             </div>
                         </div>
                     </a>
@@ -175,38 +178,32 @@
                                 <x-icon name="spinner" class="h-3 w-3 animate-spin" />
                                 Processing...
                             </span>
-                        @elseif($book->stock_status === 'available' || $book->stock_status === 'new')
-                            <span class="inline-flex items-center justify-center rounded-full bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 border border-emerald-200/50 dark:border-emerald-850/50 leading-none">
-                                Available
-                            </span>
-                        @elseif($book->stock_status === 'upcoming')
-                            <span class="inline-flex items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-350 border border-slate-200/50 dark:border-slate-750 leading-none">
-                                Draft
-                            </span>
-                        @elseif($book->available_copies === 0 && $book->total_copies > 0)
-                            <span class="inline-flex items-center justify-center rounded-full bg-amber-50 dark:bg-amber-950/60 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-amber-705 dark:text-amber-400 border border-amber-200/50 dark:border-amber-900/50 leading-none">
-                                Reserved
-                            </span>
                         @else
-                            <span class="inline-flex items-center justify-center rounded-full bg-rose-50 dark:bg-rose-950/60 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-rose-700 dark:text-rose-400 border border-rose-200/50 dark:border-rose-900/50 leading-none">
-                                Unavailable
-                            </span>
+                            @include('partials.stock-badge', [
+                                'book' => $book,
+                                'baseClass' => 'inline-flex items-center justify-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider leading-none'
+                            ])
                         @endif
+                    </div>
+
+                    <!-- Copies overlay at bottom-right -->
+                    <div class="absolute bottom-1.5 right-1.5 rounded-md bg-black/60 px-2 py-0.5 text-[10px] font-mono font-bold text-white/90 backdrop-blur-sm">
+                        {{ $book->available_copies }}/{{ $book->total_copies }} copies
                     </div>
                 </div>
 
+
                 <!-- Card Info -->
-                <div class="p-3.5 flex flex-col justify-between flex-grow">
-                    <div>
+                <div class="p-3.5 flex flex-col flex-grow">
+                    <div class="flex-1 min-w-0">
                         <h3 class="font-serif font-bold text-[13px] text-foreground leading-tight group-hover:text-primary transition duration-200 line-clamp-2" title="{{ $book->title }}">
                             {{ $book->title }}
                         </h3>
                         <p class="text-[11px] text-muted-foreground mt-0.5 truncate">{{ $book->author }}</p>
                     </div>
 
-                    <div class="mt-3.5 pt-2.5 border-t border-border flex items-center justify-between text-[10px] text-muted-foreground font-sans">
-                        <span class="font-semibold text-[10px]">{{ $book->genre ?: 'General' }}</span>
-                        <span class="font-mono">{{ $book->available_copies }} available / {{ $book->total_copies }} total</span>
+                    <div class="pt-2.5 border-t border-border text-[10px] text-muted-foreground font-sans">
+                        <span class="font-semibold truncate">{{ $book->genre ?: 'General' }}</span>
                     </div>
                 </div>
             </a>
