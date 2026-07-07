@@ -74,7 +74,18 @@
             <input type="file" x-ref="file" accept="application/pdf" class="hidden" @change="selectFile($event.target.files[0])">
         </div>
 
-        <div class="mt-5 flex justify-end">
+        <div class="mt-5 flex items-center justify-between">
+            <div x-show="busy && totalChunks > 0" x-cloak class="flex-grow mr-6">
+                <div class="flex items-center justify-between text-xs text-muted-foreground mb-1">
+                    <span>Extracting catalog... <span x-text="processedChunks"></span>/<span x-text="totalChunks"></span> chunks</span>
+                    <span class="font-bold text-primary" x-text="progressPercent + '%'"></span>
+                </div>
+                <div class="h-2 w-full rounded-full bg-muted overflow-hidden">
+                    <div class="h-full bg-primary transition-all duration-300" :style="{ width: progressPercent + '%' }"></div>
+                </div>
+            </div>
+            <div x-show="!busy || totalChunks === 0" class="flex-grow"></div>
+
             <button @click="upload" :disabled="!file || busy"
                     class="flex items-center gap-2 rounded-xl bg-primary text-primary-foreground px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 shadow-sm shadow-blue-500/10 disabled:cursor-not-allowed disabled:opacity-50">
                 <x-icon name="spinner" x-show="busy" x-cloak class="h-4 w-4 animate-spin" />
@@ -210,11 +221,13 @@ function pdfImport() {
     return {
         step: 'upload', file: null, busy: false, dragging: false, reviewOpen: false,
         rows: [], importId: null, message: '', error: false, summary: '', poll: null,
+        processedChunks: 0, totalChunks: 0,
 
         get stepIndex() { return { upload: 0, preview: 1, done: 2 }[this.step]; },
         get selectedCount() { return this.rows.filter(r => r._selected).length; },
         get allSelected() { return this.rows.length > 0 && this.selectedCount === this.rows.length; },
         get selectedRows() { return this.rows.filter(r => r._selected); },
+        get progressPercent() { return this.totalChunks > 0 ? Math.round((this.processedChunks / this.totalChunks) * 100) : 0; },
 
         prettySize(bytes) {
             if (bytes < 1024) return bytes + ' B';
@@ -238,6 +251,7 @@ function pdfImport() {
                 clearInterval(this.poll);
                 this.poll = null;
             }
+            this.processedChunks = 0; this.totalChunks = 0;
             const fd = new FormData(); fd.append('catalog', this.file);
             const { ok, data } = await api('/catalog/upload', { method: 'POST', body: fd });
             if (!ok) { this.busy = false; this.flash(data?.message || 'Upload rejected.', true); return; }
@@ -248,6 +262,8 @@ function pdfImport() {
         async check() {
             const { data } = await api('/catalog/status/' + this.importId);
             if (!data) return;
+            if (data.processed !== undefined) this.processedChunks = data.processed;
+            if (data.total !== undefined) this.totalChunks = data.total;
             if (data.status === 'completed') {
                 if (this.poll) {
                     clearInterval(this.poll);
@@ -303,6 +319,7 @@ function pdfImport() {
             }
             this.step = 'upload'; this.rows = []; this.file = null; this.reviewOpen = false;
             this.importId = null; this.message = ''; this.error = false; this.summary = '';
+            this.processedChunks = 0; this.totalChunks = 0;
             if (this.$refs.file) this.$refs.file.value = '';
         }
     };
