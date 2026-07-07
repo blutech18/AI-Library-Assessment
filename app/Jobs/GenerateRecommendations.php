@@ -45,14 +45,18 @@ class GenerateRecommendations implements ShouldQueue
         $ids = $this->recommendedIdsFor($member);
 
         if (empty($ids)) {
-            $ids = Book::withAvg('reviews', 'rating')
-                ->withCount('reviews')
-                ->orderByDesc('reviews_avg_rating')
-                ->orderByDesc('reviews_count')
-                ->latest()
-                ->take(5)
-                ->pluck('id')
-                ->all();
+            $ids = $this->genreBasedFallback($member);
+
+            if (empty($ids)) {
+                $ids = Book::withAvg('reviews', 'rating')
+                    ->withCount('reviews')
+                    ->orderByDesc('reviews_avg_rating')
+                    ->orderByDesc('reviews_count')
+                    ->latest()
+                    ->take(5)
+                    ->pluck('id')
+                    ->all();
+            }
         }
 
         Cache::put(self::cacheKey($this->memberId), $ids, now()->addDay());
@@ -126,6 +130,59 @@ class GenerateRecommendations implements ShouldQueue
             ->sortByDesc('score')
             ->pluck('id')
             ->take(5)
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Genre-aware fallback: derive preferred genres from borrowed/reviewed books
+     * and return top-rated books in those genres (extends AC-53).
+     *
+     * @return array<int, int>
+     */
+    private function genreBasedFallback(Member $member): array
+    {
+        $borrowGenres = $member->borrows()
+            ->join('books', 'borrows.book_id', '=', 'books.id')
+            ->whereNotNull('books.genre')
+            ->pluck('books.genre');
+
+        $reviewGenres = $member->reviews()
+            ->join('books', 'reviews.book_id', '=', 'books.id')
+            ->where('reviews.rating', '>=', 4)
+            ->whereNotNull('books.genre')
+            ->pluck('books.genre');
+
+        $preferredGenres = $borrowGenres
+            ->merge($reviewGenres)
+            ->map(fn ($genre) => trim((string) $genre))
+            ->filter()
+            ->countBy()
+            ->sortDesc()
+            ->keys()
+            ->take(5)
+            ->values();
+
+        if ($preferredGenres->isEmpty()) {
+            return [];
+        }
+
+        $knownBookIds = $member->borrows()
+            ->pluck('book_id')
+            ->merge($member->reviews()->pluck('book_id'))
+            ->filter()
+            ->unique()
+            ->values();
+
+        return Book::withAvg('reviews', 'rating')
+            ->withCount('reviews')
+            ->whereIn('genre', $preferredGenres)
+            ->when($knownBookIds->isNotEmpty(), fn ($query) => $query->whereNotIn('id', $knownBookIds))
+            ->get()
+            ->filter(fn (Book $book) => (float) ($book->reviews_avg_rating ?? 0) >= 4)
+            ->sortByDesc(fn (Book $book) => ((float) $book->reviews_avg_rating * 10) + min((int) $book->reviews_count * 2, 100))
+            ->take(5)
+            ->pluck('id')
             ->values()
             ->all();
     }

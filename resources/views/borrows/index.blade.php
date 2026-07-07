@@ -174,46 +174,59 @@
     @if($isStaff)
         {{-- Return modal with live fine preview (AC-44 / AC-79) --}}
         <div x-show="returnOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4" x-transition.opacity>
-            <div class="absolute inset-0 bg-slate-900/60" @click="returnOpen = false"></div>
-            <div class="relative w-full max-w-md rounded-2xl bg-card text-card-foreground p-6 shadow-xl border border-border" x-transition @keydown.escape.window="returnOpen = false">
-                <div class="flex items-start gap-4">
-                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600">
-                        <x-icon name="borrows" class="h-5 w-5" />
-                    </span>
-                    <div>
-                        <h3 class="text-base font-bold text-foreground">Return book</h3>
-                        <p class="mt-1 text-sm text-muted-foreground">
-                            <span class="font-semibold text-foreground/90" x-text="active.book"></span>
-                            · <span x-text="active.member"></span>
-                        </p>
+            <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" @click="returnOpen = false"></div>
+            <div class="relative w-full max-w-md rounded-2xl bg-card text-card-foreground shadow-2xl border border-border overflow-hidden" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100" @keydown.escape.window="returnOpen = false">
+                <div class="bg-gradient-to-r from-emerald-500/10 to-emerald-600/5 px-6 py-5 border-b border-border">
+                    <div class="flex items-start gap-4">
+                        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 shadow-sm">
+                            <x-icon name="borrows" class="h-5 w-5" />
+                        </span>
+                        <div>
+                            <h3 class="text-base font-bold text-foreground">Return book</h3>
+                            <p class="mt-1 text-sm text-muted-foreground">
+                                <span class="font-semibold text-foreground/90" x-text="active.book"></span>
+                                <span class="mx-1 text-muted-foreground/40">&middot;</span>
+                                <span x-text="active.member"></span>
+                            </p>
+                        </div>
                     </div>
                 </div>
 
-                <div class="mt-5 space-y-4">
-                    <div class="flex items-center justify-between rounded-xl border border-blue-200/70 bg-blue-50 px-4 py-2.5 text-sm dark:border-blue-900/50 dark:bg-blue-950/30">
-                        <span class="text-blue-700 dark:text-blue-300 font-semibold">Date Today</span>
+                <div class="p-6 space-y-4">
+                    <div class="flex items-center justify-between rounded-xl border border-blue-200/70 bg-gradient-to-r from-blue-50 to-blue-50/50 px-4 py-3 text-sm dark:border-blue-900/50 dark:from-blue-950/30 dark:to-blue-950/10">
+                        <span class="text-blue-700 dark:text-blue-300 font-semibold flex items-center gap-2">
+                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+                            Date Today
+                        </span>
                         <span class="font-bold text-blue-900 dark:text-blue-100">{{ now()->format('M j, Y') }}</span>
                     </div>
-                    <div class="flex items-center justify-between rounded-xl bg-muted px-4 py-2.5 text-sm">
+                    <div class="flex items-center justify-between rounded-xl bg-muted/50 px-4 py-3 text-sm">
                         <span class="text-muted-foreground font-medium">Due date</span>
                         <span class="font-bold text-foreground" x-text="active.due"></span>
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-muted-foreground uppercase tracking-wider">Return date</label>
+                        <label class="block text-xs font-bold text-muted-foreground uppercase tracking-wider mb-1.5">Return date</label>
                         <input type="date" x-model="when" @change="previewFine()"
-                               class="mt-1.5 block w-full rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm text-foreground shadow-sm transition focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring">
+                               class="block w-full rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm text-foreground shadow-sm transition focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring">
                     </div>
-                    <div class="flex items-center justify-between rounded-xl border px-4 py-3"
+                    <div class="flex items-center justify-between rounded-xl border px-4 py-3.5"
                          :class="fine > 0 ? 'border-destructive/20 bg-destructive/10 text-destructive' : 'border-success/20 bg-success/10 text-success'">
-                         <span class="text-sm font-semibold">Calculated fine</span>
+                         <span class="text-sm font-semibold flex items-center gap-1.5">
+                             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                             </svg>
+                             Calculated fine
+                         </span>
                          <span class="text-lg font-bold" x-text="'$' + fine.toFixed(2)"></span>
                     </div>
                 </div>
 
-                <div class="mt-6 flex justify-end gap-2.5">
-                    <button @click="returnOpen = false" class="rounded-xl border border-border bg-background px-4 py-2.5 text-sm font-semibold text-foreground/85 hover:bg-muted transition">Cancel</button>
+                <div class="px-6 py-4 bg-muted/30 border-t border-border flex justify-end gap-2.5">
+                    <button @click="returnOpen = false" class="rounded-xl border border-border bg-card px-4 py-2.5 text-sm font-semibold text-foreground/85 hover:bg-accent transition">Cancel</button>
                     <button @click="confirmReturn" :disabled="busy"
-                            class="flex items-center gap-2 rounded-xl bg-success px-4 py-2.5 text-sm font-semibold text-success-foreground hover:bg-success/90 transition shadow-sm disabled:opacity-50">
+                            class="inline-flex items-center gap-2 rounded-xl bg-success hover:bg-success/90 px-4 py-2.5 text-sm font-semibold text-success-foreground shadow-sm hover:shadow-md transition-all duration-200 disabled:opacity-50">
                         <x-icon name="spinner" x-show="busy" x-cloak class="h-4 w-4 animate-spin" />
                         Confirm return
                     </button>

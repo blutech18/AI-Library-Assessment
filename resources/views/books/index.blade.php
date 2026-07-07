@@ -170,7 +170,12 @@
 
                     <!-- Quick status badge on the card -->
                     <div class="absolute top-2.5 left-2.5">
-                        @if($book->stock_status === 'available' || $book->stock_status === 'new')
+                        @if(in_array($book->ai_status, ['pending', 'processing'], true))
+                            <span class="inline-flex items-center justify-center gap-1 rounded-full bg-blue-50 dark:bg-blue-950/60 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-blue-700 dark:text-blue-400 border border-blue-200/50 dark:border-blue-900/50 leading-none">
+                                <x-icon name="spinner" class="h-3 w-3 animate-spin" />
+                                Processing...
+                            </span>
+                        @elseif($book->stock_status === 'available' || $book->stock_status === 'new')
                             <span class="inline-flex items-center justify-center rounded-full bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 border border-emerald-200/50 dark:border-emerald-850/50 leading-none">
                                 Available
                             </span>

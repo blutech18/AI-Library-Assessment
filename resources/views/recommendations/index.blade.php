@@ -104,36 +104,69 @@
         </template>
     </div>
 
+    @if($highestRatedBooks->isNotEmpty())
+        <div class="mt-10 border-t border-border pt-8">
+            <div class="mb-5">
+                <h2 class="text-lg font-bold text-foreground font-serif tracking-tight">Highest Rated Books</h2>
+                <p class="text-xs text-muted-foreground mt-0.5">Top-rated books across the library, chosen by reader reviews.</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-6 md:grid-cols-3 lg:grid-cols-5">
+                @foreach($highestRatedBooks as $book)
+                    <a href="{{ route('books.show', $book) }}" class="group relative flex flex-col rounded-2xl bg-card text-card-foreground overflow-hidden shadow-sm border border-border hover:border-primary/30 hover:shadow-lg transition-all duration-300 transform hover:-translate-y-1">
+                        <div class="relative w-full aspect-[2/3] bg-slate-50 dark:bg-slate-900 border-b border-border overflow-hidden">
+                            @include('partials.book-cover', [
+                                'cover_image' => $book->cover_image,
+                                'title' => $book->title,
+                                'genre' => $book->genre,
+                                'imgClass' => 'h-full w-full object-cover transition duration-300 group-hover:scale-105',
+                            ])
+                            <span class="absolute top-2.5 left-2.5 rounded-full bg-amber-50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-amber-700 border border-amber-200">
+                                {{ number_format((float) ($book->reviews_avg_rating ?? $book->avg_rating), 1) }} stars
+                            </span>
+                        </div>
+                        <div class="p-3.5">
+                            <h3 class="font-serif font-bold text-[13px] text-foreground leading-tight group-hover:text-primary transition duration-200 line-clamp-2">{{ $book->title }}</h3>
+                            <p class="text-[11px] text-muted-foreground mt-0.5 truncate">{{ $book->author }}</p>
+                            <div class="mt-3 flex items-center justify-between gap-2">
+                                <span class="inline-flex items-center rounded-lg bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[9px] font-bold text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 truncate">{{ $book->genre ?: 'General' }}</span>
+                                <span class="text-[10px] font-mono text-muted-foreground whitespace-nowrap">{{ $book->reviews_count ?? $book->review_count }} ratings</span>
+                            </div>
+                        </div>
+                    </a>
+                @endforeach
+            </div>
+        </div>
+    @endif
+
     @if($preferredTopRatedBooks->isNotEmpty())
         <div class="mt-10 border-t border-border pt-8">
-            <div class="mb-4">
+            <div class="mb-5">
                 <h2 class="text-lg font-bold text-foreground font-serif tracking-tight">Highly Rated For You</h2>
                 <p class="text-xs text-muted-foreground mt-0.5">Books rated 4 stars or higher in genres from your borrows and reviews.</p>
             </div>
 
             <div class="grid grid-cols-2 gap-6 md:grid-cols-3 lg:grid-cols-5">
                 @foreach($preferredTopRatedBooks as $book)
-                    <a href="{{ route('books.show', $book) }}" class="group flex flex-col justify-between rounded-2xl bg-card text-card-foreground p-4 shadow-sm border border-border hover:border-amber-400/40 hover:shadow-md transition duration-300">
-                        <div>
-                            <div class="mb-3 flex h-60 items-center justify-center overflow-hidden rounded-xl bg-slate-50 relative">
-                                @include('partials.book-cover', [
-                                    'cover_image' => $book->cover_image,
-                                    'title' => $book->title,
-                                    'genre' => $book->genre,
-                                    'imgClass' => 'h-full w-full object-cover transition duration-300 group-hover:scale-105',
-                                ])
-                                <span class="absolute top-2 left-2 rounded-lg bg-amber-50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-amber-700 border border-amber-200">
-                                    {{ number_format((float) ($book->reviews_avg_rating ?? $book->avg_rating), 1) }} stars
-                                </span>
-                            </div>
-
-                            <h3 class="line-clamp-2 font-serif font-bold text-sm text-foreground group-hover:text-[#2f54eb] leading-tight transition duration-200">{{ $book->title }}</h3>
-                            <p class="text-xs text-muted-foreground mt-1">{{ $book->author }}</p>
+                    <a href="{{ route('books.show', $book) }}" class="group relative flex flex-col rounded-2xl bg-card text-card-foreground overflow-hidden shadow-sm border border-border hover:border-amber-400/40 hover:shadow-lg transition-all duration-300 transform hover:-translate-y-1">
+                        <div class="relative w-full aspect-[2/3] bg-slate-50 dark:bg-slate-900 border-b border-border overflow-hidden">
+                            @include('partials.book-cover', [
+                                'cover_image' => $book->cover_image,
+                                'title' => $book->title,
+                                'genre' => $book->genre,
+                                'imgClass' => 'h-full w-full object-cover transition duration-300 group-hover:scale-105',
+                            ])
+                            <span class="absolute top-2.5 left-2.5 rounded-full bg-amber-50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-amber-700 border border-amber-200">
+                                {{ number_format((float) ($book->reviews_avg_rating ?? $book->avg_rating), 1) }} stars
+                            </span>
                         </div>
-
-                        <div class="mt-4 flex items-center justify-between text-xs">
-                            <span class="inline-flex items-center rounded-lg bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[9px] font-bold text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">{{ $book->genre ?: 'General' }}</span>
-                            <span class="text-[10px] font-mono text-muted-foreground">{{ $book->reviews_count ?? $book->review_count }} ratings</span>
+                        <div class="p-3.5">
+                            <h3 class="font-serif font-bold text-[13px] text-foreground leading-tight group-hover:text-[#2f54eb] transition duration-200 line-clamp-2">{{ $book->title }}</h3>
+                            <p class="text-[11px] text-muted-foreground mt-0.5 truncate">{{ $book->author }}</p>
+                            <div class="mt-3 flex items-center justify-between gap-2">
+                                <span class="inline-flex items-center rounded-lg bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[9px] font-bold text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 truncate">{{ $book->genre ?: 'General' }}</span>
+                                <span class="text-[10px] font-mono text-muted-foreground whitespace-nowrap">{{ $book->reviews_count ?? $book->review_count }} ratings</span>
+                            </div>
                         </div>
                     </a>
                 @endforeach

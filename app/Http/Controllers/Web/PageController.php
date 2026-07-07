@@ -286,7 +286,6 @@ class PageController extends Controller
 
         $reviewGenres = $member->reviews()
             ->join('books', 'reviews.book_id', '=', 'books.id')
-            ->where('reviews.rating', '>=', 4)
             ->whereNotNull('books.genre')
             ->pluck('books.genre');
 
@@ -323,7 +322,7 @@ class PageController extends Controller
             ->when($knownBookIds->isNotEmpty(), fn ($query) => $query->whereNotIn('id', $knownBookIds))
             ->get()
             ->filter(fn (Book $book) => (float) ($book->reviews_avg_rating ?? 0) >= 4)
-            ->sortByDesc(fn (Book $book) => ((float) $book->reviews_avg_rating * 10) + min((int) $book->reviews_count, 50))
+            ->sortByDesc(fn (Book $book) => ((float) $book->reviews_avg_rating * 10) + min((int) $book->reviews_count * 2, 100))
             ->take(5)
             ->values();
     }
@@ -663,13 +662,38 @@ class PageController extends Controller
     public function recommendations(): View
     {
         $preferredTopRatedBooks = collect();
+        $highestRatedBooks = collect();
         $user = auth()->user();
 
         if ($user && $user->member) {
             $preferredTopRatedBooks = $this->topRatedPreferredBooksForMember($user->member);
         }
 
-        return view('recommendations.index', compact('preferredTopRatedBooks'));
+        $highestRatedBooks = $this->highestRatedBooks($user?->member);
+
+        return view('recommendations.index', compact('preferredTopRatedBooks', 'highestRatedBooks'));
+    }
+
+    /**
+     * Highest-rated books across the entire catalog (ties to AC-79).
+     */
+    private function highestRatedBooks(?Member $member)
+    {
+        $knownBookIds = $member
+            ? $member->borrows()->pluck('book_id')
+                ->merge($member->reviews()->pluck('book_id'))
+                ->filter()->unique()->values()
+            : collect();
+
+        return Book::with('categories')
+            ->withAvg('reviews', 'rating')
+            ->withCount('reviews')
+            ->when($knownBookIds->isNotEmpty(), fn ($query) => $query->whereNotIn('id', $knownBookIds))
+            ->get()
+            ->filter(fn (Book $book) => (float) ($book->reviews_avg_rating ?? 0) >= 4)
+            ->sortByDesc(fn (Book $book) => ((float) $book->reviews_avg_rating * 10) + min((int) $book->reviews_count * 2, 100))
+            ->take(5)
+            ->values();
     }
 
     public function booksManage(Request $request): View
