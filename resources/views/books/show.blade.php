@@ -60,19 +60,25 @@
 
             <!-- Staff Actions (styled beautifully below cover) -->
             @if(auth()->check() && auth()->user()->isStaff())
-                <div class="mt-6 w-full max-w-[300px] flex gap-3">
-                    <a href="{{ route('books.edit', $book) }}" class="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-4 py-3 text-xs font-bold text-foreground hover:bg-accent transition shadow-sm">
+                <div class="mt-6 grid w-full max-w-[300px] grid-cols-2 gap-3">
+                    <a href="{{ route('books.edit', $book) }}" class="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-3 py-3 text-xs font-bold text-foreground hover:bg-accent transition shadow-sm">
                         <svg class="h-4 w-4 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                         </svg>
-                        Edit Book
+                        <span class="whitespace-nowrap">Edit Book</span>
                     </a>
-                    <a href="{{ route('stock.index', $book) }}" class="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-4 py-3 text-xs font-bold text-foreground hover:bg-accent transition shadow-sm">
+                    <a href="{{ route('stock.index', $book) }}" class="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-3 py-3 text-xs font-bold text-foreground hover:bg-accent transition shadow-sm">
                         <svg class="h-4 w-4 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
                         </svg>
-                        Manage Copies
+                        <span class="whitespace-nowrap">Manage Copies</span>
                     </a>
+                    <button type="button" @click="deleteOpen = true" class="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-xl border border-red-700 bg-red-600 px-4 py-3 text-xs font-bold text-white shadow-sm shadow-red-600/20 transition hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500/40">
+                        <svg class="h-4 w-4 text-white/90" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                        Delete Book
+                    </button>
                 </div>
             @endif
         </div>
@@ -140,23 +146,7 @@
                     <div>
                         <p class="text-[9px] font-bold text-muted-foreground uppercase tracking-wider">Availability Status</p>
                         <div class="mt-1.5 flex items-center gap-2">
-                            @if($book->stock_status === 'available' || $book->stock_status === 'new')
-                                <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider shadow-sm">
-                                    <span class="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Available
-                                </span>
-                            @elseif($book->stock_status === 'upcoming')
-                                <span class="inline-flex items-center gap-1.5 rounded-full bg-slate-50 text-slate-700 dark:bg-slate-800/40 dark:text-slate-400 px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider shadow-sm">
-                                    <span class="h-1.5 w-1.5 rounded-full bg-slate-500"></span> Incoming
-                                </span>
-                            @elseif($book->available_copies === 0 && $book->total_copies > 0)
-                                <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400 px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider shadow-sm">
-                                    <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span> Reserved
-                                </span>
-                            @else
-                                <span class="inline-flex items-center gap-1.5 rounded-full bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-400 px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider shadow-sm">
-                                    <span class="h-1.5 w-1.5 rounded-full bg-red-500"></span> Unavailable
-                                </span>
-                            @endif
+                            @include('partials.stock-badge', ['book' => $book])
                             <span class="text-xs font-extrabold text-foreground ml-1">
                                 {{ $book->available_copies }} / {{ $book->total_copies }} copies
                             </span>
@@ -421,7 +411,49 @@
 
         </div>
     </div>
+@if(auth()->check() && auth()->user()->isStaff())
+<div x-show="deleteOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4" x-transition.opacity>
+    <div class="absolute inset-0 bg-slate-900/60" @click="deleteOpen = false; confirmPassword = ''; deleteMessage = ''"></div>
+    <div class="relative w-full max-w-md rounded-3xl bg-popover p-6 text-popover-foreground shadow-2xl border border-border"
+         x-transition @keydown.escape.window="deleteOpen = false; confirmPassword = ''; deleteMessage = ''">
+        <div class="flex items-start gap-4">
+            <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-red-50 dark:bg-red-950/20 text-red-600">
+                <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+            </span>
+            <div class="min-w-0 flex-1">
+                <h3 class="text-base font-bold text-foreground">Confirm Book Deletion</h3>
+                <p class="mt-2 text-xs text-muted-foreground leading-relaxed">
+                    Are you sure you want to delete <strong class="text-foreground">"{{ $book->title }}"</strong>? This action will permanently remove all borrows and reservations history. This process cannot be undone.
+                </p>
+            </div>
+        </div>
+
+        <div class="mt-5">
+            <label class="block text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2">Verify current password</label>
+            <input type="password" x-model="confirmPassword" placeholder="Enter password to confirm"
+                   class="block w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-2.5 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:border-red-500 focus:outline-none focus:ring-1 focus:ring-red-500 shadow-sm transition">
+        </div>
+
+        <div x-show="deleteMessage" x-text="deleteMessage" class="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-semibold text-red-700 dark:border-red-900/30 dark:bg-red-950/20 dark:text-red-400"></div>
+
+        <div class="mt-6 flex justify-end gap-2.5">
+            <button type="button" @click="deleteOpen = false; confirmPassword = ''; deleteMessage = ''"
+                    class="rounded-xl border border-border px-4 py-2.5 text-xs font-bold text-foreground hover:bg-accent transition shadow-sm">
+                Cancel
+            </button>
+            <button type="button" @click="confirmDelete" :disabled="deleting || !confirmPassword"
+                    class="rounded-xl bg-red-600 hover:bg-red-700 px-5 py-2.5 text-xs font-bold text-white shadow-sm transition disabled:opacity-50 flex items-center gap-1.5">
+                <template x-if="deleting">
+                    <x-icon name="spinner" class="h-3.5 w-3.5 animate-spin" />
+                </template>
+                <span>Permanently Delete</span>
+            </button>
+        </div>
+    </div>
 </div>
+@endif
 
 <!-- Beautiful Report Modal -->
 <div x-show="showReport" x-cloak class="fixed inset-0 z-55 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
@@ -466,11 +498,14 @@
     </div>
 </div>
 
+</div>
+
 <script>
 function bookActions(bookId, available) {
     return {
         bookId, available, showReview: false, rating: 5, comment: '', message: '', error: false,
         showReport: false, reportReason: 'Damaged', reportDetails: '', reporting: false, reportMessage: '', reportError: false,
+        deleteOpen: false, confirmPassword: '', deleting: false, deleteMessage: '',
         wishlisted: false,
         init() {
             const saved = JSON.parse(localStorage.getItem('wishlist') || '[]');
@@ -520,6 +555,26 @@ function bookActions(bookId, available) {
                     this.reportMessage = '';
                 }, 1500);
             }
+        },
+        async confirmDelete() {
+            if (!this.confirmPassword) return;
+
+            this.deleting = true;
+            this.deleteMessage = '';
+
+            const { ok, data, status } = await api(`/books/${this.bookId}`, {
+                method: 'DELETE',
+                body: { password: this.confirmPassword }
+            });
+
+            this.deleting = false;
+
+            if (ok || status === 204) {
+                window.location = '/books';
+                return;
+            }
+
+            this.deleteMessage = data?.message || 'Could not delete book. Check your password and try again.';
         }
     };
 }

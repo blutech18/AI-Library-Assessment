@@ -61,7 +61,7 @@
                 </a>
                 <a href="{{ route('books.manage', array_merge(request()->query(), ['stock_status' => 'unavailable'])) }}" 
                    class="rounded-lg px-3 py-1 text-xs font-bold transition-all duration-200 select-none {{ request('stock_status') === 'unavailable' ? 'bg-white dark:bg-slate-900 text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground' }}">
-                    Unavailable
+                    None Available
                 </a>
             </div>
         </form>
@@ -299,23 +299,7 @@
                                 {{ number_format($book->available_copies) }} / {{ number_format($book->total_copies) }}
                             </td>
                             <td class="px-4 py-3 whitespace-nowrap">
-                                @if($book->stock_status === 'available' || $book->stock_status === 'new')
-                                    <span class="inline-flex items-center gap-1 rounded-full bg-[#e6f4ea] text-[#137333] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider">
-                                        <span class="h-1 w-1 rounded-full bg-[#137333]"></span> Available
-                                    </span>
-                                @elseif($book->stock_status === 'upcoming')
-                                    <span class="inline-flex items-center gap-1 rounded-full bg-[#f1f3f4] text-[#3c4043] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider">
-                                        <span class="h-1 w-1 rounded-full bg-[#4F46E5]"></span> Incoming
-                                    </span>
-                                @elseif($book->available_copies === 0 && $book->total_copies > 0)
-                                    <span class="inline-flex items-center gap-1 rounded-full bg-[#fef7e0] text-[#b06000] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider">
-                                        <span class="h-1 w-1 rounded-full bg-[#b06000]"></span> Reserved
-                                    </span>
-                                @else
-                                    <span class="inline-flex items-center gap-1 rounded-full bg-[#fce8e6] text-[#c5221f] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider">
-                                        <span class="h-1 w-1 rounded-full bg-[#c5221f]"></span> Unavailable
-                                    </span>
-                                @endif
+                                @include('partials.stock-badge', ['book' => $book])
                             </td>
                         </tr>
                     @empty

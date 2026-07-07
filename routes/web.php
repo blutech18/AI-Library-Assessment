@@ -62,6 +62,9 @@ Route::middleware('auth')->group(function () {
     // AI Model selection (admin/librarian only)
     Route::post('/settings/ai-model', [PageController::class, 'saveAiModel'])->name('system.settings.ai-model');
 
+    // Transaction Setup (admin/librarian only)
+    Route::post('/settings/transaction', [PageController::class, 'saveTransactionSettings'])->name('system.settings.transaction');
+
     // Notifications mark as read (all + individual)
     Route::post('/notifications/read', function (MarkAllNotificationsReadRequest $request) {
         auth()->user()->unreadNotifications->markAsRead();
@@ -87,12 +90,24 @@ Route::middleware('auth')->group(function () {
     Route::get('/my-payments', [PageController::class, 'memberPayments'])
         ->middleware('role:member')
         ->name('member.payments.history');
+    Route::get('/borrow', [PageController::class, 'borrows'])->defaults('queue', 'borrow')->name('borrows.index');
+    Route::get('/borrow/queue', [PageController::class, 'borrows'])
+        ->defaults('queue', 'borrow')
+        ->middleware('role:admin,librarian')
+        ->name('borrows.borrow');
+    Route::get('/return/queue', [PageController::class, 'borrows'])
+        ->defaults('queue', 'return')
+        ->middleware('role:admin,librarian')
+        ->name('borrows.return');
+    Route::get('/borrow/setup', [PageController::class, 'borrowSetup'])
+        ->middleware('role:admin,librarian')
+        ->name('borrows.setup');
 
     // Staff-only management pages
     Route::middleware('role:admin,librarian')->group(function () {
-        Route::get('/borrow', [PageController::class, 'borrows'])->name('borrows.index');
         Route::get('/manage/books/create', [PageController::class, 'bookForm'])->name('books.create');
         Route::get('/manage/books/{book}/edit', [PageController::class, 'bookForm'])->name('books.edit');
+        Route::delete('/manage/books/bulk-delete', [PageController::class, 'bulkDestroyBooks'])->name('books.bulk-destroy');
         
         Route::get('/stock', [PageController::class, 'stockGlobal'])->name('stock.global');
         Route::get('/manage/books/{book}/stock', [PageController::class, 'stock'])->name('stock.index');
@@ -103,6 +118,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/members/{member}/renew', [PageController::class, 'renewMember'])->name('members.renew');
         Route::post('/members/{member}/payments', [PageController::class, 'storeFinePayment'])->name('members.payments.store');
         Route::delete('/members/{member}', [PageController::class, 'destroyMember'])->name('members.destroy');
+        Route::post('/members/{member}/restore', [PageController::class, 'restoreMember'])->name('members.restore');
         Route::post('/members/accounts/{user}/role', [PageController::class, 'updateMemberRole'])
             ->middleware('role:admin')
             ->name('members.role.update');

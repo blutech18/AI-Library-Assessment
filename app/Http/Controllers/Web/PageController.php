@@ -564,19 +564,67 @@ class PageController extends Controller
         return view('members.create');
     }
 
-    public function destroyMember(Member $member): RedirectResponse
+    public function destroyMember(\Illuminate\Http\Request $request, Member $member): RedirectResponse
     {
         $this->authorize('delete', $member);
 
         if (auth()->user()->cannot('deleteFromMembersPage', $member)) {
-            return back()->withErrors(['member' => 'Only member accounts can be deleted from this page.']);
+            return back()->withErrors(['member' => 'Only member accounts can be archived from this page.']);
+        }
+
+        $request->validate([
+            'confirm_password' => ['required', 'string'],
+        ]);
+
+        if (! \Hash::check($request->confirm_password, auth()->user()->password)) {
+            return back()->withErrors(['confirm_password' => 'The password you entered is incorrect. Account archiving failed.']);
         }
 
         DB::transaction(function () use ($member) {
-            $member->user()->delete();
+            $member->user->update(['status' => 'archived']);
         });
 
-        return redirect()->route('members.index')->with('status', 'Member account deleted successfully. Borrow history and related records were removed with it.');
+        return redirect()->route('members.index')->with('status', 'Member account archived successfully. Historical borrow logs and records are preserved.');
+    }
+
+    public function restoreMember(Member $member): RedirectResponse
+    {
+        $this->authorize('delete', $member);
+
+        if (auth()->user()->cannot('deleteFromMembersPage', $member)) {
+            return back()->withErrors(['member' => 'Only member accounts can be restored from this page.']);
+        }
+
+        DB::transaction(function () use ($member) {
+            $member->user->update(['status' => 'active']);
+        });
+
+        return redirect()->route('members.index')->with('status', 'Member account reactivated successfully.');
+    }
+
+    public function bulkDestroyBooks(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'confirm_password' => ['required', 'string'],
+            'book_ids' => ['required', 'array'],
+            'book_ids.*' => ['exists:books,id'],
+        ]);
+
+        if (! \Hash::check($request->confirm_password, auth()->user()->password)) {
+            return back()->withErrors(['confirm_password' => 'The password you entered is incorrect. Book deletion failed.']);
+        }
+
+        DB::transaction(function () use ($request) {
+            $books = Book::whereIn('id', $request->book_ids)->get();
+            foreach ($books as $book) {
+                if ($book->cover_image) {
+                    \Illuminate\Support\Facades\Storage::disk('public')->delete($book->cover_image);
+                }
+                $book->delete(); // cascades deletes
+            }
+        });
+
+        return back()->with('status', 'Selected books deleted successfully.');
     }
 
     public function updateMemberRole(UpdateMemberRoleRequest $request, User $user): RedirectResponse
@@ -621,10 +669,15 @@ class PageController extends Controller
     }
 
     // AC-47
-    public function borrows(): View
+    public function borrows(Request $request): View
     {
         $user = auth()->user();
         $isStaff = $user && $user->isStaff();
+        $queue = $isStaff ? (string) $request->route('queue', 'borrow') : 'history';
+
+        if (! in_array($queue, ['borrow', 'return', 'history'], true)) {
+            $queue = 'borrow';
+        }
 
         if (!$isStaff) {
             $memberId = $user->member->id ?? 0;
@@ -638,7 +691,17 @@ class PageController extends Controller
                 'returned' => Borrow::where('member_id', $memberId)->where('status', 'returned')->count(),
             ];
         } else {
-            $borrows = Borrow::with(['book', 'member.user'])->latest()->paginate(15);
+            $borrowQuery = Borrow::with(['book', 'member.user']);
+
+            if ($queue === 'return') {
+                $borrowQuery->whereIn('status', [Borrow::STATUS_ACTIVE, Borrow::STATUS_OVERDUE])
+                    ->orderByRaw('CASE WHEN due_date < ? THEN 0 ELSE 1 END', [now()->toDateTimeString()])
+                    ->orderBy('due_date');
+            } else {
+                $borrowQuery->latest();
+            }
+
+            $borrows = $borrowQuery->paginate(15);
             $books = Book::where('available_copies', '>', 0)->orderBy('title')->get();
             $members = Member::with('user')->get();
 
@@ -649,7 +712,18 @@ class PageController extends Controller
             ];
         }
 
-        return view('borrows.index', compact('borrows', 'books', 'members', 'counts'));
+        return view('borrows.index', compact('borrows', 'books', 'members', 'counts', 'queue'));
+    }
+
+    public function borrowSetup(): View
+    {
+        $settings = app(\App\Services\LibrarySettings::class);
+        return view('borrows.setup', [
+            'finePerDay' => $settings->finePerDay(),
+            'defaultBorrowDuration' => $settings->defaultBorrowDuration(),
+            'maxBooksPerMember' => $settings->maxBooksPerMember(),
+            'gracePeriodDays' => $settings->gracePeriodDays(),
+        ]);
     }
 
     // AC-76
@@ -1350,6 +1424,25 @@ class PageController extends Controller
         auth()->user()->update(['preferred_ai_model' => $validated['ai_model']]);
 
         return redirect()->back()->with('success', 'AI model updated to ' . $validated['ai_model'] . '.');
+    }
+
+    public function saveTransactionSettings(\Illuminate\Http\Request $request)
+    {
+        $this->authorize('manageSystemSettings', User::class);
+        $validated = $request->validate([
+            'fine_per_day' => ['required', 'numeric', 'min:0', 'max:100'],
+            'default_borrow_duration' => ['required', 'integer', 'min:1', 'max:365'],
+            'max_books_per_member' => ['required', 'integer', 'min:1', 'max:100'],
+            'grace_period_days' => ['required', 'integer', 'min:0', 'max:365'],
+        ]);
+
+        $settings = app(\App\Services\LibrarySettings::class);
+        $settings->setFinePerDay((float) $validated['fine_per_day']);
+        $settings->setDefaultBorrowDuration((int) $validated['default_borrow_duration']);
+        $settings->setMaxBooksPerMember((int) $validated['max_books_per_member']);
+        $settings->setGracePeriodDays((int) $validated['grace_period_days']);
+
+        return redirect()->back()->with('success', 'Transaction settings updated successfully.');
     }
 
     public function reportBook(ReportBookRequest $request, Book $book)

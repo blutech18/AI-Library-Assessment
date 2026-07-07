@@ -24,7 +24,10 @@ class AuthController extends Controller
     // AC-07, AC-70: session login with role-aware redirect
     public function login(LoginRequest $request): RedirectResponse
     {
-        if (! Auth::attempt($request->only('email', 'password'), $request->boolean('remember'))) {
+        $credentials = $request->only('email', 'password');
+        $credentials['status'] = 'active';
+
+        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
             return back()
                 ->withErrors(['email' => 'The provided credentials are incorrect.'])
                 ->onlyInput('email');

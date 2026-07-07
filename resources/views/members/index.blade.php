@@ -2,7 +2,7 @@
 @section('title', 'Members')
 
 @section('content')
-<div class="space-y-6 motion-fade-up">
+<div class="space-y-6 motion-fade-up" x-data="{ archiveOpen: false, archiveUrl: '', memberName: '' }">
     {{-- Header block --}}
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-3xl border border-border bg-card p-6 shadow-sm">
         <div class="flex items-start gap-4">
@@ -128,25 +128,31 @@
                             {{-- Code --}}
                             <td class="px-6 py-5 font-mono text-[11px] font-extrabold text-muted-foreground">{{ $member->member_code }}</td>
                             
-                            {{-- Account Profile --}}
-                            <td class="px-6 py-5">
-                                <div class="flex items-center gap-3.5">
-                                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-xs font-extrabold shadow-inner border border-primary/5">
-                                        {{ strtoupper(substr($member->user->name, 0, 2)) }}
-                                    </div>
-                                    <div class="min-w-0">
-                                        @if($member->member_code === 'STAFF')
-                                            <span class="font-bold text-foreground leading-snug">{{ $member->user->name }}</span>
-                                        @else
-                                            <a href="{{ route('members.show', $member) }}" class="font-bold text-foreground hover:text-primary hover:underline transition leading-snug">{{ $member->user->name }}</a>
-                                        @endif
-                                        <p class="text-xs text-muted-foreground font-medium truncate mt-0.5">{{ $member->user->email }}</p>
-                                        <div class="mt-1.5">
-                                            <span class="inline-flex rounded-full bg-emerald-50 dark:bg-emerald-950/20 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/40">Login Active</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </td>
+                             {{-- Account Profile --}}
+                             <td class="px-6 py-5">
+                                 <div class="flex items-center gap-3">
+                                     <!-- Circular Avatar -->
+                                     <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-primary/20 bg-gradient-to-br from-blue-50 to-indigo-100 text-xs font-extrabold uppercase text-primary shadow-sm ring-2 ring-white transition dark:border-white/15 dark:from-[#234EF4] dark:to-[#4F6BFF] dark:text-white dark:ring-white/10 dark:shadow-[0_0_0_1px_rgba(255,255,255,0.08),0_8px_20px_rgba(35,78,244,0.28)]">
+                                         {{ \Illuminate\Support\Str::of($member->user->name)->explode(' ')->map(fn($p) => mb_substr($p,0,1))->take(2)->implode('') }}
+                                     </span>
+ 
+                                     <div class="text-left">
+                                         @if($member->member_code === 'STAFF')
+                                             <span class="block text-sm font-semibold text-foreground leading-none">{{ $member->user->name }}</span>
+                                         @else
+                                             <a href="{{ route('members.show', $member) }}" class="block text-sm font-semibold text-foreground hover:text-primary transition leading-none">{{ $member->user->name }}</a>
+                                         @endif
+                                         <span class="block text-[11px] text-muted-foreground font-medium mt-1 leading-none">{{ $member->user->email }}</span>
+                                         <div class="mt-1.5 flex items-center gap-1.5">
+                                             @if($member->user->status === 'archived')
+                                                 <span class="inline-flex items-center rounded-full bg-slate-500/10 px-1.5 py-0.5 text-[9px] font-bold text-slate-600 dark:text-slate-400 ring-1 ring-inset ring-slate-500/20">Archived</span>
+                                             @else
+                                                 <span class="inline-flex items-center rounded-full bg-emerald-500/10 px-1.5 py-0.5 text-[9px] font-bold text-emerald-600 dark:text-emerald-400 ring-1 ring-inset ring-emerald-500/20">Login Active</span>
+                                             @endif
+                                         </div>
+                                     </div>
+                                 </div>
+                             </td>
 
                             {{-- Role --}}
                             <td class="px-6 py-5">
@@ -159,7 +165,7 @@
                             <td class="px-6 py-5 text-center font-extrabold text-foreground/80">{{ $member->active_borrows_count }}</td>
 
                             {{-- Fine Total --}}
-                            <td class="px-6 py-5 text-right font-extrabold text-foreground/95">${{ number_format((float) $member->fine_total, 2) }}</td>
+                            <td class="px-6 py-5 text-right font-extrabold {{ (float) $member->fine_total > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-foreground/95' }}">${{ number_format((float) $member->fine_total, 2) }}</td>
 
                             {{-- Risk Profile --}}
                             <td class="px-6 py-5">
@@ -196,17 +202,24 @@
 
                             {{-- Account Actions --}}
                             <td class="px-6 py-5 text-center">
-                                @if($member->user->role === 'member')
-                                    <form method="POST" action="{{ route('members.destroy', $member) }}" onsubmit="return confirm('Delete this member account? Their borrows, reservations, and reviews will be removed as well.');">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button class="rounded-xl border border-red-200 dark:border-red-900/30 bg-red-50 dark:bg-red-900/20 px-3.5 py-2 text-xs font-bold text-red-700 dark:text-red-400 transition hover:bg-red-100 dark:hover:bg-red-900/40 active:scale-95">
-                                            Delete Account
-                                        </button>
-                                    </form>
-                                @else
-                                    <span class="text-xs text-muted-foreground font-medium">Internal Staff</span>
-                                @endif
+                                 @if($member->user->role === 'member')
+                                     @if($member->user->status === 'archived')
+                                         <form method="POST" action="{{ route('members.restore', $member) }}" onsubmit="return confirm('Reactivate this member account?');">
+                                             @csrf
+                                             <button class="rounded-xl border border-emerald-200 dark:border-emerald-900/30 bg-emerald-50 dark:bg-emerald-900/20 px-3.5 py-2 text-xs font-bold text-emerald-700 dark:text-emerald-400 transition hover:bg-emerald-100 dark:hover:bg-emerald-900/40 active:scale-95">
+                                                 Restore Account
+                                             </button>
+                                         </form>
+                                     @else
+                                         <button type="button"
+                                                 @click="archiveUrl = @js(route('members.destroy', $member)); memberName = @js($member->user->name); archiveOpen = true"
+                                                 class="rounded-xl border border-red-200 dark:border-red-900/30 bg-red-50 dark:bg-red-900/20 px-3.5 py-2 text-xs font-bold text-red-700 dark:text-red-400 transition hover:bg-red-100 dark:hover:bg-red-900/40 active:scale-95">
+                                             Archive Account
+                                         </button>
+                                     @endif
+                                 @else
+                                     <span class="text-xs text-muted-foreground font-medium">Internal Staff</span>
+                                 @endif
                             </td>
 
                             {{-- Change Role (Admins Only) --}}
@@ -242,7 +255,52 @@
             </table>
         </div>
     </div>
-</div>
 
-<div class="mt-6 flex justify-center">{{ $members->links() }}</div>
+    <div class="mt-6 flex justify-center">{{ $members->links() }}</div>
+
+    <!-- Archive Confirmation Modal -->
+<div x-show="archiveOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6"
+     x-transition:enter="ease-out duration-300" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+     x-transition:leave="ease-in duration-200" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
+    <div class="fixed inset-0 bg-background/85 backdrop-blur-sm" @click="archiveOpen = false"></div>
+    
+    <div class="relative w-full max-w-md rounded-3xl bg-card border border-border p-6 sm:p-8 shadow-2xl"
+         x-transition:enter="ease-out duration-300" x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95" x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
+         x-transition:leave="ease-in duration-200" x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100" x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95">
+        
+        <div class="mb-5 flex items-center gap-3.5">
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-500/10 text-red-600 ring-1 ring-inset ring-red-500/20">
+                <x-icon name="trash" class="h-5 w-5" />
+            </div>
+            <div>
+                <h3 class="text-lg font-bold text-foreground">Archive Member Account</h3>
+                <p class="text-xs text-muted-foreground mt-0.5">Please confirm this action</p>
+            </div>
+        </div>
+
+        <p class="text-xs text-muted-foreground leading-relaxed mb-6">
+            You are archiving the account of <span class="font-bold text-foreground" x-text="memberName"></span>. They will no longer be able to log in or borrow books. Historical borrow logs, reservations, and fine records will remain intact.
+        </p>
+        
+        <form method="POST" :action="archiveUrl">
+            @csrf
+            @method('DELETE')
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-2xs font-bold text-muted-foreground uppercase tracking-wider mb-2">Confirm Your Password</label>
+                    <input type="password" name="confirm_password" placeholder="Enter your staff password" required
+                           class="block w-full rounded-2xl border border-input bg-background dark:bg-slate-900 px-4 py-3 text-sm font-medium text-foreground shadow-sm transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                </div>
+            </div>
+            
+            <div class="mt-8 flex justify-end gap-3">
+                <button type="button" @click="archiveOpen = false" class="rounded-2xl border border-border bg-background px-5 py-3 text-sm font-bold text-foreground hover:bg-muted transition-colors">Cancel</button>
+                <button type="submit" class="flex items-center gap-2 rounded-2xl bg-red-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-red-500/25 hover:bg-red-500 hover:scale-[1.02] transition-all">
+                    Archive Account
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+</div>
 @endsection

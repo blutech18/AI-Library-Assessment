@@ -30,42 +30,42 @@
     <!-- Dashboard Content -->
     <div x-show="!loading" class="space-y-6" x-cloak>
         <!-- Metrics Row -->
-        <div class="grid grid-cols-2 gap-3.5 md:grid-cols-4">
+        <div class="grid grid-cols-2 gap-4 md:grid-cols-4">
             <!-- Processing (Orange) -->
-            <div class="rounded-xl bg-[#F59E0B] p-4 text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md flex flex-col justify-between min-h-[90px] relative overflow-hidden">
-                <div class="flex items-center justify-between">
-                    <p class="text-[9px] font-bold uppercase tracking-wider text-white/80">Processing</p>
-                    <x-icon name="spinner" class="h-4 w-4 text-white/80" ::class="metrics.processing > 0 ? 'animate-spin' : ''" />
+            <div class="relative overflow-hidden rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500 to-orange-600 p-5 text-white shadow-lg shadow-amber-500/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-amber-500/30 flex flex-col justify-between min-h-[110px] group">
+                <div class="relative z-10 flex items-center justify-between">
+                    <p class="text-[10px] font-extrabold uppercase tracking-widest text-white/80">Processing</p>
+                    <x-icon name="spinner" class="h-4.5 w-4.5 text-white/80" ::class="metrics.processing > 0 ? 'animate-spin' : ''" />
                 </div>
-                <p class="mt-2 text-2xl font-extrabold" x-text="metrics.processing"></p>
+                <p class="relative z-10 text-3xl font-black tracking-tight" x-text="metrics.processing"></p>
                 <div class="absolute bottom-0 inset-x-0 h-1 bg-white/20" x-show="metrics.processing > 0"></div>
             </div>
 
             <!-- Completed Today (Green) -->
-            <div class="rounded-xl bg-[#10B981] p-4 text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md flex flex-col justify-between min-h-[90px]">
-                <div class="flex items-center justify-between">
-                    <p class="text-[9px] font-bold uppercase tracking-wider text-white/80">Completed Today</p>
-                    <x-icon name="book" class="h-4 w-4 text-white/80" />
+            <div class="relative overflow-hidden rounded-2xl border border-emerald-500/20 bg-gradient-to-br from-emerald-500 to-teal-600 p-5 text-white shadow-lg shadow-emerald-500/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-emerald-500/30 flex flex-col justify-between min-h-[110px] group">
+                <div class="relative z-10 flex items-center justify-between">
+                    <p class="text-[10px] font-extrabold uppercase tracking-widest text-white/80">Completed Today</p>
+                    <x-icon name="book" class="h-4.5 w-4.5 text-white/80" />
                 </div>
-                <p class="mt-2 text-2xl font-extrabold" x-text="metrics.completed"></p>
+                <p class="relative z-10 text-3xl font-black tracking-tight" x-text="metrics.completed"></p>
             </div>
 
             <!-- Failed Jobs (Red) -->
-            <div class="rounded-xl bg-[#EF4444] p-4 text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md flex flex-col justify-between min-h-[90px]" :class="metrics.failed > 0 ? 'ring-2 ring-white/50' : ''">
-                <div class="flex items-center justify-between">
-                    <p class="text-[9px] font-bold uppercase tracking-wider text-white/80">Failed Jobs</p>
-                    <x-icon name="close" class="h-4 w-4 text-white/80" />
+            <div class="relative overflow-hidden rounded-2xl border border-rose-500/20 bg-gradient-to-br from-rose-500 to-pink-600 p-5 text-white shadow-lg shadow-rose-500/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-rose-500/30 flex flex-col justify-between min-h-[110px] group" :class="metrics.failed > 0 ? 'shadow-[0_0_20px_rgba(244,63,94,0.5)] border-rose-400/40' : ''">
+                <div class="relative z-10 flex items-center justify-between">
+                    <p class="text-[10px] font-extrabold uppercase tracking-widest text-white/80">Failed Jobs</p>
+                    <x-icon name="close" class="h-4.5 w-4.5 text-white/80" />
                 </div>
-                <p class="mt-2 text-2xl font-extrabold" x-text="metrics.failed"></p>
+                <p class="relative z-10 text-3xl font-black tracking-tight" x-text="metrics.failed"></p>
             </div>
 
             <!-- Average Latency (Blue) -->
-            <div class="rounded-xl bg-[#234EF4] p-4 text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md flex flex-col justify-between min-h-[90px]">
-                <div class="flex items-center justify-between">
-                    <p class="text-[9px] font-bold uppercase tracking-wider text-white/80">Avg. Latency</p>
-                    <x-icon name="chart" class="h-4 w-4 text-white/80" />
+            <div class="relative overflow-hidden rounded-2xl border border-blue-500/20 bg-gradient-to-br from-blue-500 to-indigo-600 p-5 text-white shadow-lg shadow-blue-500/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-blue-500/30 flex flex-col justify-between min-h-[110px] group">
+                <div class="relative z-10 flex items-center justify-between">
+                    <p class="text-[10px] font-extrabold uppercase tracking-widest text-white/80">Avg. Latency</p>
+                    <x-icon name="chart" class="h-4.5 w-4.5 text-white/80" />
                 </div>
-                <p class="mt-2 text-2xl font-extrabold" x-text="metrics.latency"></p>
+                <p class="relative z-10 text-3xl font-black tracking-tight" x-text="metrics.latency"></p>
             </div>
         </div>
 

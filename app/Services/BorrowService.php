@@ -35,7 +35,7 @@ class BorrowService
                 'book_id' => $book->id,
                 'member_id' => $member->id,
                 'borrowed_at' => now(),
-                'due_date' => now()->addDays(Borrow::LOAN_DAYS),
+                'due_date' => now()->addDays(app(\App\Services\LibrarySettings::class)->defaultBorrowDuration()),
                 'status' => Borrow::STATUS_ACTIVE,
                 'fine_amount' => 0,
             ]);
@@ -112,8 +112,9 @@ class BorrowService
             throw new BusinessRuleException('Membership has expired. Please renew to borrow books.');
         }
 
-        if ($member->activeBorrows()->count() >= self::MAX_ACTIVE_BORROWS) {
-            throw new BusinessRuleException('Member already has the maximum of ' . self::MAX_ACTIVE_BORROWS . ' active borrows.');
+        $maxBooks = app(\App\Services\LibrarySettings::class)->maxBooksPerMember();
+        if ($member->activeBorrows()->count() >= $maxBooks) {
+            throw new BusinessRuleException('Member already has the maximum of ' . $maxBooks . ' active borrows.');
         }
 
         if ((float) $member->live_fine_total > self::FINE_BLOCK_THRESHOLD) {

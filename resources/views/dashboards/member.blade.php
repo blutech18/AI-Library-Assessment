@@ -75,26 +75,34 @@
         <div class="mb-3 flex items-center justify-between">
             <h2 class="text-base font-bold text-foreground">Quick Actions</h2>
         </div>
-        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <a href="{{ route('books.index') }}" class="rounded-xl bg-[#234EF4] p-4 text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-                <p class="text-sm font-extrabold">Browse Catalog</p>
-                <p class="mt-1 text-xs text-white/75">Find books and authors</p>
-                <span class="mt-5 inline-flex rounded-lg bg-white/20 px-3 py-1 text-[11px] font-bold">Open</span>
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <a href="{{ route('books.index') }}" class="relative overflow-hidden rounded-2xl border border-blue-500/20 bg-gradient-to-br from-blue-500 to-indigo-600 p-5 text-white shadow-lg shadow-blue-500/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-blue-500/30 flex flex-col justify-between min-h-[120px] group">
+                <div class="relative z-10">
+                    <p class="text-base font-extrabold tracking-tight">Browse Catalog</p>
+                    <p class="mt-1 text-[11px] font-medium text-white/80">Find books and authors</p>
+                    <span class="mt-5 inline-flex rounded-xl bg-white/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider backdrop-blur-md ring-1 ring-inset ring-white/20 transition-colors group-hover:bg-white/20">Open</span>
+                </div>
             </a>
-            <a href="{{ route('reservations.index') }}" class="rounded-xl bg-[#8B3FD9] p-4 text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-                <p class="text-sm font-extrabold">Reservations</p>
-                <p class="mt-1 text-xs text-white/75">Track your hold queue</p>
-                <span class="mt-5 inline-flex rounded-lg bg-white/20 px-3 py-1 text-[11px] font-bold">View</span>
+            <a href="{{ route('reservations.index') }}" class="relative overflow-hidden rounded-2xl border border-purple-500/20 bg-gradient-to-br from-purple-500 to-fuchsia-600 p-5 text-white shadow-lg shadow-purple-500/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-purple-500/30 flex flex-col justify-between min-h-[120px] group">
+                <div class="relative z-10">
+                    <p class="text-base font-extrabold tracking-tight">Reservations</p>
+                    <p class="mt-1 text-[11px] font-medium text-white/80">Track your hold queue</p>
+                    <span class="mt-5 inline-flex rounded-xl bg-white/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider backdrop-blur-md ring-1 ring-inset ring-white/20 transition-colors group-hover:bg-white/20">View</span>
+                </div>
             </a>
-            <a href="{{ route('recommendations') }}" class="rounded-xl bg-[#22A36F] p-4 text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-                <p class="text-sm font-extrabold">Recommended Books</p>
-                <p class="mt-1 text-xs text-white/75">Personalized picks</p>
-                <span class="mt-5 inline-flex rounded-lg bg-white/20 px-3 py-1 text-[11px] font-bold">Explore</span>
+            <a href="{{ route('recommendations') }}" class="relative overflow-hidden rounded-2xl border border-emerald-500/20 bg-gradient-to-br from-emerald-500 to-teal-600 p-5 text-white shadow-lg shadow-emerald-500/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-emerald-500/30 flex flex-col justify-between min-h-[120px] group">
+                <div class="relative z-10">
+                    <p class="text-base font-extrabold tracking-tight">Recommended Books</p>
+                    <p class="mt-1 text-[11px] font-medium text-white/80">Personalized picks</p>
+                    <span class="mt-5 inline-flex rounded-xl bg-white/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider backdrop-blur-md ring-1 ring-inset ring-white/20 transition-colors group-hover:bg-white/20">Explore</span>
+                </div>
             </a>
-            <a href="{{ route('reviews.index') }}" class="rounded-xl bg-[#D1437A] p-4 text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-                <p class="text-sm font-extrabold">My Reviews</p>
-                <p class="mt-1 text-xs text-white/75">Reading feedback</p>
-                <span class="mt-5 inline-flex rounded-lg bg-white/20 px-3 py-1 text-[11px] font-bold">Open</span>
+            <a href="{{ route('reviews.index') }}" class="relative overflow-hidden rounded-2xl border border-rose-500/20 bg-gradient-to-br from-rose-500 to-pink-600 p-5 text-white shadow-lg shadow-rose-500/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-rose-500/30 flex flex-col justify-between min-h-[120px] group">
+                <div class="relative z-10">
+                    <p class="text-base font-extrabold tracking-tight">My Reviews</p>
+                    <p class="mt-1 text-[11px] font-medium text-white/80">Reading feedback</p>
+                    <span class="mt-5 inline-flex rounded-xl bg-white/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider backdrop-blur-md ring-1 ring-inset ring-white/20 transition-colors group-hover:bg-white/20">Open</span>
+                </div>
             </a>
         </div>
     </section>
@@ -114,7 +122,7 @@
                         $daysLeft = $b->due_date ? now()->startOfDay()->diffInDays($b->due_date->copy()->startOfDay(), false) : null;
                         $isLate = $daysLeft !== null && $daysLeft < 0;
                     @endphp
-                    <a href="{{ route('books.show', $b->book) }}" class="flex items-center gap-3 rounded-xl border border-border bg-white p-3 transition hover:bg-muted/50">
+                    <a href="{{ route('books.show', $b->book) }}" class="flex items-center gap-3 rounded-xl border border-border bg-white dark:bg-slate-900/50 p-3 transition hover:bg-muted/50">
                         <div class="h-12 w-9 shrink-0 overflow-hidden rounded-lg border border-border bg-muted">
                             @include('partials.book-cover', [
                                 'cover_image' => $b->book?->cover_image,
