@@ -46,6 +46,14 @@ class ProcessPdfCatalog implements ShouldQueue
 
         try {
             $fullPath = Storage::disk('local')->path($this->storedPath);
+            Log::info("ProcessPdfCatalog: Starting to parse PDF catalog.", [
+                'import_id' => $this->importId,
+                'stored_path' => $this->storedPath,
+                'full_path' => $fullPath,
+                'exists' => file_exists($fullPath),
+                'size' => file_exists($fullPath) ? filesize($fullPath) : 0,
+            ]);
+
             $config = new \Smalot\PdfParser\Config();
             $config->setIgnoreEncryption(true);
             $parser = new Parser([], $config);
@@ -72,14 +80,33 @@ class ProcessPdfCatalog implements ShouldQueue
                 $text = mb_convert_encoding($text, 'UTF-8', 'UTF-8');
             }
 
+            // Drop any invalid/malformed UTF-8 characters to prevent json_encode failures on the API request payload
+            $text = mb_convert_encoding($text, 'UTF-8', 'UTF-8');
+
+            Log::info("ProcessPdfCatalog: PDF text extracted and sanitized successfully.", [
+                'import_id' => $this->importId,
+                'extracted_length' => strlen($text),
+            ]);
+
             if ($text === '') {
+                Log::warning("ProcessPdfCatalog: No extractable text found in PDF catalog.", [
+                    'import_id' => $this->importId,
+                ]);
                 $this->store($cacheKey, 'failed', [], 'No extractable text found in the PDF.');
 
                 return;
             }
 
-            $chunks = array_slice($this->chunkByWords($text, self::MAX_WORDS_PER_CHUNK), 0, 1);
+            $allChunks = $this->chunkByWords($text, self::MAX_WORDS_PER_CHUNK);
+            $chunks = array_slice($allChunks, 0, 1);
+            $totalChunks = count($chunks);
+            Log::info("ProcessPdfCatalog: Chunked extracted text.", [
+                'import_id' => $this->importId,
+                'total_chunks' => $totalChunks,
+            ]);
             $books = [];
+
+            $this->store($cacheKey, 'processing', [], null, 0, $totalChunks);
 
             $system = 'You extract book records from supplier catalog text. '
                 . 'Respond ONLY with JSON: {"books":[{"title":string,"author":string,'
@@ -87,19 +114,34 @@ class ProcessPdfCatalog implements ShouldQueue
                 . '"published_year":integer|null,"categories":array|null}]}. '
                 . 'Include every distinct book you can find. No commentary.';
 
-            foreach ($chunks as $chunk) {
+            foreach ($chunks as $index => $chunk) {
+                Log::info("ProcessPdfCatalog: Processing chunk.", [
+                    'import_id' => $this->importId,
+                    'chunk_index' => $index + 1,
+                    'chunk_word_count' => count(preg_split('/\s+/', $chunk, -1, PREG_SPLIT_NO_EMPTY)),
+                ]);
+
                 $content = $groq->chat($system, "Catalog text:\n" . $chunk);
                 $data = $groq->decodeJson($content);
 
                 if ($data === null) {
-                    Log::warning('ProcessPdfCatalog: invalid AI chunk response, skipping chunk.', [
+                    Log::warning('ProcessPdfCatalog: Invalid AI chunk response, skipping chunk.', [
                         'import_id' => $this->importId,
+                        'chunk_index' => $index + 1,
+                        'content_preview' => $content ? substr($content, 0, 500) : 'null',
                     ]);
 
+                    $this->store($cacheKey, 'processing', [], null, $index + 1, $totalChunks);
                     continue;
                 }
 
                 $rows = $data['books'] ?? (array_is_list($data) ? $data : []);
+                Log::info("ProcessPdfCatalog: Extracted books from chunk.", [
+                    'import_id' => $this->importId,
+                    'chunk_index' => $index + 1,
+                    'books_extracted_count' => count($rows),
+                ]);
+
                 foreach ($rows as $row) {
                     if (! empty($row['title']) && ! empty($row['author'])) {
                         $books[] = [
@@ -113,17 +155,29 @@ class ProcessPdfCatalog implements ShouldQueue
                         ];
                     }
                 }
+
+                $this->store($cacheKey, 'processing', [], null, $index + 1, $totalChunks);
             }
 
-            $this->store($cacheKey, 'completed', $this->dedupe($books));
+            $deduped = $this->dedupe($books);
+            Log::info("ProcessPdfCatalog: Finished processing.", [
+                'import_id' => $this->importId,
+                'total_extracted' => count($books),
+                'total_deduped' => count($deduped),
+            ]);
+
+            $this->store($cacheKey, 'completed', $deduped);
         } catch (\Throwable $e) {
             Log::error('ProcessPdfCatalog failed.', [
                 'import_id' => $this->importId,
                 'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
             ]);
             $this->store($cacheKey, 'failed', [], 'Failed to process the PDF catalog.');
         } finally {
-            Storage::disk('local')->delete($this->storedPath);
+            if (Storage::disk('local')->exists($this->storedPath)) {
+                Storage::disk('local')->delete($this->storedPath);
+            }
         }
     }
 
@@ -165,13 +219,29 @@ class ProcessPdfCatalog implements ShouldQueue
         return $result;
     }
 
-    protected function store(string $key, string $status, array $books, ?string $error = null): void
-    {
-        Cache::put($key, [
+    protected function store(
+        string $key,
+        string $status,
+        array $books = [],
+        ?string $error = null,
+        ?int $processed = null,
+        ?int $total = null
+    ): void {
+        $data = [
             'status' => $status,
             'books' => $books,
             'error' => $error,
-        ], now()->addHour());
+        ];
+
+        if ($processed !== null) {
+            $data['processed'] = $processed;
+        }
+
+        if ($total !== null) {
+            $data['total'] = $total;
+        }
+
+        Cache::put($key, $data, now()->addHour());
     }
 
     protected function extractWithPdftotext(string $filePath): ?string
