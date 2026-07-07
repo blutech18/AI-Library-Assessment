@@ -2,14 +2,17 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\PredictOverdueRisk;
 use App\Models\Book;
 use App\Models\Borrow;
 use App\Models\Member;
 use App\Models\Reservation;
 use App\Models\User;
 use App\Notifications\GenericNotification;
+use App\Notifications\OverdueReminder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 class AcceptanceScenarioTest extends TestCase
@@ -36,6 +39,56 @@ class AcceptanceScenarioTest extends TestCase
         $this->assertEquals(Reservation::STATUS_CANCELLED, $pending->fresh()->status);
         $this->assertEquals(Reservation::STATUS_CANCELLED, $fulfilled->fresh()->status);
         $this->assertEquals(Reservation::STATUS_PENDING, $fresh->fresh()->status);
+    }
+
+    public function test_daily_maintenance_marks_overdue_borrows_and_recalculates_fines(): void
+    {
+        Notification::fake();
+
+        $member = Member::factory()->create();
+        $active = Borrow::factory()->create([
+            'status' => Borrow::STATUS_ACTIVE,
+            'due_date' => now()->subDays(3),
+            'fine_amount' => 0,
+            'member_id' => $member->id,
+        ]);
+        $notDue = Borrow::factory()->create([
+            'status' => Borrow::STATUS_ACTIVE,
+            'due_date' => now()->addDays(5),
+            'fine_amount' => 0,
+            'member_id' => $member->id,
+        ]);
+
+        $this->artisan('library:daily --no-ai')->assertExitCode(0);
+
+        $this->assertEquals(Borrow::STATUS_OVERDUE, $active->fresh()->status);
+        $this->assertGreaterThan(0, (float) $active->fresh()->fine_amount);
+        $this->assertEquals(Borrow::STATUS_ACTIVE, $notDue->fresh()->status);
+        $this->assertEquals(0, (int) $notDue->fresh()->fine_amount);
+
+        Notification::assertSentTo($member->user, OverdueReminder::class);
+    }
+
+    public function test_daily_maintenance_dispatches_ai_risk_jobs(): void
+    {
+        Queue::fake();
+
+        Member::factory()->count(3)->create();
+
+        $this->artisan('library:daily')->assertExitCode(0);
+
+        Queue::assertPushed(PredictOverdueRisk::class, 3);
+    }
+
+    public function test_daily_maintenance_skips_ai_risk_when_flag_provided(): void
+    {
+        Queue::fake();
+
+        Member::factory()->count(3)->create();
+
+        $this->artisan('library:daily --no-ai')->assertExitCode(0);
+
+        Queue::assertNotPushed(PredictOverdueRisk::class);
     }
 
     public function test_returning_book_fulfills_oldest_pending_reservation_first(): void
@@ -278,7 +331,7 @@ class AcceptanceScenarioTest extends TestCase
         $this->actingAs($member->user)
             ->get(route('books.show', $book))
             ->assertOk()
-            ->assertSee('You can review this book after your current borrow is returned.')
+            ->assertSee('Review after returning')
             ->assertDontSee('Write a Review');
     }
 

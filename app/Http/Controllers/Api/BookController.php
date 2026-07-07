@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Events\BookCreated;
+use App\Jobs\GenerateBookMetadataPreview;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Book\DeleteBookRequest;
 use App\Http\Requests\Book\GenerateBookMetadataRequest;
@@ -203,7 +206,7 @@ class BookController extends Controller
     }
  
     /**
-     * Synchronously generate book metadata for form pre-filling.
+     * Queue book metadata generation for form pre-filling.
      */
     public function aiGenerate(GenerateBookMetadataRequest $request): JsonResource|JsonResponse
     {
@@ -221,43 +224,23 @@ class BookController extends Controller
         $title = $request->input('title');
         $author = $request->input('author');
  
-        $system = 'You are a library cataloging assistant. Respond ONLY with a JSON object. '
-            . 'Keys: genre (string), description (string, 2-3 sentences), published_year (integer), '
-            . 'categories (array of 1-3 short category names). No extra text.';
- 
-        $user = "Catalog this book.\nTitle: {$title}\nAuthor: {$author}";
- 
-        try {
-            $groq = app(\App\Services\GroqService::class);
-            $content = $groq->chat($system, $user);
-            $data = $groq->decodeJson($content);
-        } catch (\Throwable $e) {
-            return response()->json([
-                'message' => 'Server is down.'
-            ], 422);
+        $cacheKey = (string) Str::uuid();
+        GenerateBookMetadataPreview::dispatch($title, $author, $cacheKey);
+
+        $result = Cache::pull($cacheKey);
+        $elapsed = 0;
+        while ($result === null && $elapsed < 15) {
+            usleep(250_000);
+            $elapsed += 0.25;
+            $result = Cache::pull($cacheKey);
         }
 
-        if ($data === null) {
+        if ($result === null) {
             return (new ApiResponseResource(['message' => 'Server is down.']))
                 ->response()
                 ->setStatusCode(422);
         }
 
-        // Match category suggested names to existing categories in the DB
-        $categoryIds = [];
-        if (! empty($data['categories']) && is_array($data['categories'])) {
-            foreach ($data['categories'] as $name) {
-                if (is_string($name) && trim($name) !== '') {
-                    $slug = \Illuminate\Support\Str::slug($name);
-                    $existing = \App\Models\Category::where('slug', $slug)->first();
-                    if ($existing) {
-                        $categoryIds[] = $existing->id;
-                    }
-                }
-            }
-        }
-        $data['category_ids'] = $categoryIds;
-
-        return new BookMetadataResource($data);
+        return new BookMetadataResource($result);
     }
 }

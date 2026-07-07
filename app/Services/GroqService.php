@@ -81,12 +81,14 @@ class GroqService
 
         foreach ($modelsToTry as $index => $model) {
             try {
-                if (app()->environment('testing') && !$this->isHttpFaked()) {
-                    return $this->getMockResponse($systemPrompt, $userPrompt);
-                }
+                $apiModel = match ($model) {
+                    'llama-3.3-70b' => 'llama-3.3-70b-versatile',
+                    'gemma2-9b-it' => 'llama-3.3-70b-versatile', // Fallback for decommissioned model
+                    default => $model,
+                };
 
                 $payload = [
-                    'model' => $model,
+                    'model' => $apiModel,
                     'messages' => [
                         ['role' => 'system', 'content' => $systemPrompt],
                         ['role' => 'user', 'content' => $userPrompt],

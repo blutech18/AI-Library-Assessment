@@ -143,6 +143,25 @@ class DemoAndFilterTest extends TestCase
         $response->assertDontSee('Available Science');
     }
 
+    public function test_catalog_book_card_shows_processing_badge_for_ai_jobs(): void
+    {
+        $member = Member::factory()->create();
+
+        Book::factory()->create([
+            'title' => 'Queued Metadata Book',
+            'ai_status' => 'processing',
+            'stock_status' => Book::STATUS_AVAILABLE,
+            'available_copies' => 1,
+            'total_copies' => 1,
+        ]);
+
+        $this->actingAs($member->user)
+            ->get(route('books.index'))
+            ->assertOk()
+            ->assertSee('Queued Metadata Book')
+            ->assertSee('Processing...');
+    }
+
     public function test_stock_management_page_filters(): void
     {
         $librarian = User::factory()->librarian()->create();
