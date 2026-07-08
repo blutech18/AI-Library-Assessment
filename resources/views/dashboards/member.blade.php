@@ -165,7 +165,7 @@
                     <div class="space-y-3 relative z-10">
                         <div>
                             <span class="text-[9px] font-bold text-white/50 uppercase tracking-widest">{{ $book->published_year ?? 'N/A' }} Edition</span>
-                            <h3 class="font-sans font-black text-base sm:text-lg text-white tracking-tight leading-tight line-clamp-2 mt-0.5" title="{{ $book->title }}">
+                            <h3 class="font-sans font-black text-base sm:text-lg text-white tracking-tight leading-tight truncate mt-0.5" title="{{ $book->title }}">
                                 {{ $book->title }}
                             </h3>
                             <p class="text-[10px] sm:text-xs text-white/90 font-bold uppercase tracking-wider mt-1 truncate">{{ $book->author }}</p>
@@ -184,9 +184,11 @@
                                 </span>
                             @endif
                             @foreach($book->categories->take(1) as $cat)
-                                <span class="rounded bg-white/15 border border-white/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white/95">
-                                    {{ $cat->name }}
-                                </span>
+                                @if(!$book->genre || strtolower(trim($cat->name)) !== strtolower(trim($book->genre)))
+                                    <span class="rounded bg-white/15 border border-white/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white/95">
+                                        {{ $cat->name }}
+                                    </span>
+                                @endif
                             @endforeach
                         </div>
                         

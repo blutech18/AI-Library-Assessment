@@ -57,6 +57,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Reviews (AC-53..AC-55)
     Route::post('reviews', [ReviewController::class, 'store']);
+    Route::post('books/{book}/report', [\App\Http\Controllers\Web\PageController::class, 'reportBook']);
 
     // AI #2 - PDF import (AC-61..AC-65)
     Route::post('catalog/upload', [PdfImportController::class, 'upload']);

@@ -72,14 +72,14 @@
     ];
 @endphp
 
-<div class="space-y-5">
-    <div class="rounded-xl border border-border bg-card px-5 py-5 text-card-foreground shadow-sm">
-        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+<div class="space-y-8">
+    <div class="rounded-2xl border border-border bg-card px-8 py-7 text-card-foreground shadow-sm">
+        <div class="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
             <div class="flex items-start gap-4">
                 <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-600 shadow-inner dark:bg-amber-950/40 dark:text-amber-300">
                     <x-icon name="star" class="h-6 w-6" />
                 </div>
-                <div>
+                <div class="flex flex-col">
                     <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">{{ $isStaff ? 'Feedback Monitor' : 'Reading Journal' }}</p>
                     <h1 class="mt-1 text-2xl font-extrabold tracking-tight text-foreground">{{ $isStaff ? 'Reader Reviews' : 'Your Reviews' }}</h1>
                     <p class="mt-1 text-sm font-medium text-muted-foreground">
@@ -87,35 +87,42 @@
                     </p>
                 </div>
             </div>
-            <div class="rounded-xl border border-border bg-muted/50 px-4 py-3 text-left sm:text-right">
-                <p class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Showing</p>
-                <p class="mt-1 text-xl font-extrabold leading-none text-foreground">{{ number_format($reviews->total()) }}</p>
+            <div class="shrink-0 self-start sm:self-auto sm:pl-8 sm:pt-1">
+                <a href="{{ route('reviews.index', request()->query()) }}"
+                   class="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-700/70 bg-slate-950/40 px-3.5 text-xs font-bold text-slate-100 shadow-sm transition hover:border-slate-500 hover:bg-slate-900">
+                    <svg class="h-4 w-4 text-slate-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 4.5v6h6M19.5 19.5v-6h-6" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 10.5a7.5 7.5 0 0112.69-5.31L19.5 10.5M19.5 13.5a7.5 7.5 0 01-12.69 5.31L4.5 13.5" />
+                    </svg>
+                    <span>Refresh</span>
+                </a>
+            </div>
             </div>
         </div>
     </div>
 
-    <div class="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
         @foreach($statCards as $card)
-            <div class="rounded-xl border p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-lg {{ $card['surface'] }}">
-                <div class="flex items-start justify-between gap-3">
+            <div class="rounded-2xl border p-7 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-lg {{ $card['surface'] }}">
+                <div class="flex items-start justify-between gap-4">
                     <span class="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-[14px] text-white" style="{{ $card['gradient'] }} box-shadow: 0 10px 20px rgba(15, 23, 42, 0.12);">
                         <x-icon :name="$card['icon']" class="h-5 w-5" />
                     </span>
                     <span class="library-chip {{ $card['chip'] }}">{{ $card['hint'] }}</span>
                 </div>
-                <p class="mt-4 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{{ $card['label'] }}</p>
-                <p class="mt-1 text-3xl font-extrabold text-foreground">{{ $card['value'] }}</p>
+                <p class="mt-5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{{ $card['label'] }}</p>
+                <p class="mt-2 text-3xl font-extrabold text-foreground">{{ $card['value'] }}</p>
             </div>
         @endforeach
     </div>
 
-    <div class="rounded-xl border border-border bg-card p-4 text-card-foreground shadow-sm">
-        <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+    <div class="rounded-2xl border border-border bg-card px-7 py-6 text-card-foreground shadow-sm">
+        <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
                 <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Filter reviews</p>
                 <h2 class="mt-1 text-base font-extrabold text-foreground">{{ $isStaff ? 'Catalog Feedback' : 'Your Reading Notes' }}</h2>
             </div>
-            <div class="flex flex-wrap gap-2">
+            <div class="flex flex-wrap gap-2.5">
                 @foreach([5, 4, 3, 2, 1] as $rating)
                     @php $activeRating = $filters['rating'] === (string) $rating; @endphp
                     <a href="{{ route('reviews.index', array_merge(request()->except('page'), ['rating' => $rating])) }}"
@@ -127,7 +134,7 @@
             </div>
         </div>
 
-        <form method="GET" action="{{ route('reviews.index') }}" class="mt-4 grid gap-3 grid-cols-1 sm:grid-cols-2 xl:grid-cols-[minmax(260px,1fr)_150px_180px_180px_auto]">
+        <form method="GET" action="{{ route('reviews.index') }}" class="mt-6 grid gap-5 grid-cols-1 sm:grid-cols-2 xl:grid-cols-[minmax(260px,1fr)_150px_180px_180px_auto]">
             <input type="hidden" name="rating" value="{{ $filters['rating'] }}">
 
             <label class="block">
@@ -182,7 +189,7 @@
     </div>
 
     @if($reviews->isEmpty())
-        <div class="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-card py-24 text-center shadow-sm">
+        <div class="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card py-24 text-center shadow-sm">
             <div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-slate-100 text-slate-500 shadow-sm dark:bg-slate-800/80 dark:text-slate-400">
                 <x-icon name="star" class="h-8 w-8 opacity-75" />
             </div>
@@ -192,7 +199,7 @@
             </p>
         </div>
     @else
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div class="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
             @foreach($reviews as $rev)
                 @php
                     $reviewerName = $rev->member->user->name ?? 'Member';
@@ -208,8 +215,8 @@
                             ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300'
                             : 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300');
                 @endphp
-                <div class="group flex min-h-[310px] flex-col overflow-hidden rounded-xl border border-border bg-card p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:shadow-primary/5">
-                    <div class="mb-4 flex items-start justify-between gap-3">
+                <div class="group flex min-h-[340px] flex-col overflow-hidden rounded-2xl border border-border bg-card p-7 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:shadow-primary/5">
+                    <div class="mb-5 flex items-start justify-between gap-3">
                         <div class="flex min-w-0 items-center gap-3">
                             <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-extrabold text-slate-700 shadow-sm ring-1 ring-border/80 dark:bg-slate-800/80 dark:text-slate-300">
                                 {{ $isStaff ? ($initials ?: 'M') : 'You' }}
@@ -225,7 +232,7 @@
                         </div>
                     </div>
 
-                    <div class="mb-5 min-h-[104px] flex-1 rounded-xl border border-border/60 bg-muted/30 p-4">
+                    <div class="mb-5 min-h-[104px] flex-1 rounded-xl border border-border/60 bg-muted/30 p-5">
                         @if($rev->comment)
                             <p class="text-[13px] leading-relaxed text-foreground/90 break-words">"{{ Str::limit($rev->comment, 240) }}"</p>
                         @else
@@ -233,7 +240,7 @@
                         @endif
                     </div>
 
-                    <div class="mt-auto border-t border-border/60 pt-4">
+                    <div class="mt-auto border-t border-border/60 pt-5">
                         <a href="{{ route('books.show', $rev->book) }}" class="-mx-2 flex items-center gap-3.5 rounded-xl p-2 transition hover:bg-muted/80 group/book">
                             <div class="h-14 w-10 shrink-0 overflow-hidden rounded-md bg-muted shadow-sm ring-1 ring-border/50">
                                 @include('partials.book-cover', [

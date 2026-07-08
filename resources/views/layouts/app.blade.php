@@ -542,6 +542,12 @@
                                 <x-icon name="star" class="h-4.5 w-4.5 shrink-0" />
                                 <span>Reviews</span>
                             </a>
+                            <a href="{{ route('reports.index') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('reports.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86l-8.1 14A2 2 0 003.92 21h16.16a2 2 0 001.73-3.14l-8.1-14a2 2 0 00-3.46 0z" />
+                                </svg>
+                                <span>Reports</span>
+                            </a>
                         </div>
                     </div>
 
@@ -752,6 +758,16 @@
                                 </div>
                                 <span x-show="!sidebarCollapsed" class="pr-3">Reviews</span>
                             </a>
+                            <a href="{{ route('reports.index') }}" :title="sidebarCollapsed ? 'Reports' : ''"
+                               class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-1 py-1 {{ request()->routeIs('reports.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}"
+                               :class="sidebarCollapsed ? 'justify-center' : 'gap-2'">
+                                <div class="w-10 h-10 shrink-0 flex items-center justify-center">
+                                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86l-8.1 14A2 2 0 003.92 21h16.16a2 2 0 001.73-3.14l-8.1-14a2 2 0 00-3.46 0z" />
+                                    </svg>
+                                </div>
+                                <span x-show="!sidebarCollapsed" class="pr-3">Reports</span>
+                            </a>
                         </div>
                     </div>
 
@@ -904,6 +920,7 @@
                                                 'reservation_cancelled' => route('reservations.index'),
                                                 'overdue_reminder'      => $currentUser && $currentUser->isMember() ? route('member.history') : route('borrows.index'),
                                                 'review_submitted'      => route('reviews.index'),
+                                                'book_reported'         => route('reports.index'),
                                                 'ai_cataloger'          => route('manage.analytics'),
                                                 'stock_received'        => route('stock.global'),
                                                 'borrow_issued',
