@@ -365,10 +365,9 @@ class PageController extends Controller
 
     public function bookForm(?Book $book = null): View
     {
-        $categories = Category::orderBy('name')->get();
         $genreOptions = app(\App\Services\BookGenreService::class)->options();
 
-        return view('books.form', compact('book', 'categories', 'genreOptions'));
+        return view('books.form', compact('book', 'genreOptions'));
     }
 
     // AC-75
