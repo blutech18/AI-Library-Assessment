@@ -36,6 +36,13 @@ class PageController extends Controller
             return $b->returned_at->diffInDays($b->borrowed_at);
         });
         $avgReturnDays = $returnedBorrows->count() > 0 ? $totalReturnDays / $returnedBorrows->count() : 0;
+        $membersWithFineData = Member::with(['borrows', 'finePayments'])->get();
+        $assessedFineTotal = (float) Borrow::sum('fine_amount');
+        $paidFineTotal = (float) \App\Models\FinePayment::sum('amount');
+        $outstandingFineTotal = $membersWithFineData->sum(fn (Member $member) => $member->live_fine_total);
+        $overdueFineTotal = Borrow::liveOverdue()
+            ->get()
+            ->sum(fn (Borrow $borrow) => $borrow->live_fine_amount);
 
         // Generate dynamic timeline activity logs
         $activity = collect();
@@ -96,6 +103,15 @@ class PageController extends Controller
             ],
             'reservation_queue' => \App\Models\Reservation::with(['book', 'member.user'])->latest()->limit(4)->get(),
             'overdue_alerts' => Borrow::with(['book', 'member.user'])->liveOverdue()->latest()->limit(4)->get(),
+            'fines' => [
+                'assessed' => round($assessedFineTotal, 2),
+                'paid' => round($paidFineTotal, 2),
+                'outstanding' => round($outstandingFineTotal, 2),
+                'overdue' => round($overdueFineTotal, 2),
+                'members_with_balance' => $membersWithFineData
+                    ->filter(fn (Member $member) => $member->live_fine_total > 0)
+                    ->count(),
+            ],
             'borrow_health' => [
                 'active' => Borrow::currentlyActive()->where('due_date', '>=', now())->count(),
                 'due_soon' => Borrow::currentlyActive()->whereBetween('due_date', [now(), now()->addHours(48)])->count(),
@@ -137,33 +153,28 @@ class PageController extends Controller
     }
 
     // AC-07 — Member dashboard (personalised)
-    public function memberDashboard(): View
+    public function memberDashboard(Request $request): View
     {
         $user = Auth::user();
         $member = $user->member;
 
-        $activeBorrows = $member
-            ? $member->borrows()->with('book')->currentlyActive()->latest()->get()
-            : collect();
+        $query = Book::with('categories')
+            ->search($request->query('search'))
+            ->inCategory($request->query('category'))
+            ->availableOnly($request->query('available'))
+            ->stockStatus($request->query('stock_status'));
 
-        $reservations = $member
-            ? \App\Models\Reservation::with('book')->where('member_id', $member->id)->latest()->limit(5)->get()
-            : collect();
+        $sort = $request->query('sort', 'latest');
+        if ($sort === 'name') {
+            $query->orderBy('books.title', 'asc');
+        } else {
+            $query->latest('books.created_at');
+        }
 
-        $reviews = $member
-            ? \App\Models\Review::with('book')->where('member_id', $member->id)->latest()->limit(5)->get()
-            : collect();
+        $books = $query->paginate(9)->withQueryString();
+        $categories = Category::orderBy('name')->get();
 
-        $stats = [
-            'member_code' => $member ? $member->member_code : 'N/A',
-            'membership_expires_at' => $member ? $member->membership_expires_at : null,
-            'membership_expired' => $member ? $member->hasExpiredMembership() : false,
-            'active_borrows' => $activeBorrows->count(),
-            'outstanding_fine' => $member ? $member->live_fine_total : 0.00,
-            'active_reservations' => $member ? \App\Models\Reservation::where('member_id', $member->id)->where('status', 'pending')->count() : 0,
-        ];
-
-        return view('dashboards.member', compact('member', 'activeBorrows', 'reservations', 'reviews', 'stats'));
+        return view('dashboards.member', compact('member', 'books', 'categories'));
     }
 
     // AC-35: member-only borrow history page
@@ -380,7 +391,7 @@ class PageController extends Controller
         ];
 
         if ($user && $user->can('isAdmin', User::class)) {
-            $membersList = Member::with('user')->withCount('activeBorrows')->latest()->get();
+            $membersList = Member::with(['user', 'borrows', 'finePayments'])->withCount('activeBorrows')->latest()->get();
             
             $librarians = User::librarians()->get();
             foreach ($librarians as $lib) {
@@ -432,7 +443,7 @@ class PageController extends Controller
 
             return view('members.index', ['members' => $paginated, 'filters' => $filters]);
         } else {
-            $members = Member::with('user')
+            $members = Member::with(['user', 'borrows', 'finePayments'])
                 ->withCount('activeBorrows')
                 ->when($filters['search'] !== '', function ($query) use ($filters) {
                     $query->where(function ($memberQuery) use ($filters) {
@@ -664,8 +675,9 @@ class PageController extends Controller
                 };
             })
             ->values();
+        $latestBorrowReceipt = $member->borrows->sortByDesc('borrowed_at')->first();
 
-        return view('members.show', compact('member', 'memberBorrows', 'borrowStatus', 'borrowStatuses'));
+        return view('members.show', compact('member', 'memberBorrows', 'borrowStatus', 'borrowStatuses', 'latestBorrowReceipt'));
     }
 
     // AC-47
@@ -686,9 +698,13 @@ class PageController extends Controller
             $members = collect();
 
             $counts = [
+                'total' => Borrow::where('member_id', $memberId)->count(),
                 'active' => Borrow::where('member_id', $memberId)->currentlyActive()->where('due_date', '>=', now())->count(),
                 'overdue' => Borrow::where('member_id', $memberId)->liveOverdue()->count(),
                 'returned' => Borrow::where('member_id', $memberId)->where('status', 'returned')->count(),
+                'cancelled' => \App\Models\Reservation::where('member_id', $memberId)
+                    ->where('status', \App\Models\Reservation::STATUS_CANCELLED)
+                    ->count(),
             ];
         } else {
             $borrowQuery = Borrow::with(['book', 'member.user']);
@@ -703,12 +719,14 @@ class PageController extends Controller
 
             $borrows = $borrowQuery->paginate(15);
             $books = Book::where('available_copies', '>', 0)->orderBy('title')->get();
-            $members = Member::with('user')->get();
+            $members = Member::with('user')->withCount('activeBorrows')->get();
 
             $counts = [
+                'total' => Borrow::count(),
                 'active' => Borrow::currentlyActive()->where('due_date', '>=', now())->count(),
                 'overdue' => Borrow::liveOverdue()->count(),
                 'returned' => Borrow::where('status', 'returned')->count(),
+                'cancelled' => \App\Models\Reservation::where('status', \App\Models\Reservation::STATUS_CANCELLED)->count(),
             ];
         }
 
@@ -873,7 +891,10 @@ class PageController extends Controller
             ->take(10)
             ->get();
 
-        return view('stock.global', compact('books', 'stats', 'recentActivity'));
+        $fineStats = $this->staffStats();
+        $tab = $request->query('tab', 'books');
+
+        return view('stock.global', compact('books', 'stats', 'recentActivity', 'fineStats', 'tab'));
     }
 
     public function reservations(Request $request): View
@@ -1369,7 +1390,29 @@ class PageController extends Controller
     public function settings(): View
     {
         $user = Auth::user();
+        $member = $user->member;
         
+        $activeBorrows = $member
+            ? $member->borrows()->with('book')->currentlyActive()->latest()->get()
+            : collect();
+
+        $reservations = $member
+            ? \App\Models\Reservation::with('book')->where('member_id', $member->id)->latest()->limit(5)->get()
+            : collect();
+
+        $reviews = $member
+            ? \App\Models\Review::with('book')->where('member_id', $member->id)->latest()->limit(5)->get()
+            : collect();
+
+        $memberStats = [
+            'member_code' => $member ? $member->member_code : 'N/A',
+            'membership_expires_at' => $member ? $member->membership_expires_at : null,
+            'membership_expired' => $member ? $member->hasExpiredMembership() : false,
+            'active_borrows' => $activeBorrows->count(),
+            'outstanding_fine' => $member ? $member->live_fine_total : 0.00,
+            'active_reservations' => $member ? \App\Models\Reservation::where('member_id', $member->id)->where('status', 'pending')->count() : 0,
+        ];
+
         // Dynamic values for system health
         $groqApiKey = $user->groq_api_key;
         $apiKeyStatus = !empty($groqApiKey) ? 'Configured' : 'Not Configured';
@@ -1393,7 +1436,20 @@ class PageController extends Controller
             ->where('groq_api_key', '!=', '')
             ->exists();
         
-        return view('dashboards.settings', compact('user', 'apiKeyStatus', 'apiKeyMasked', 'failedJobsCount', 'availableModels', 'currentModel', 'finePerDay', 'hasSystemKey'));
+        return view('dashboards.settings', compact(
+            'user', 
+            'apiKeyStatus', 
+            'apiKeyMasked', 
+            'failedJobsCount', 
+            'availableModels', 
+            'currentModel', 
+            'finePerDay', 
+            'hasSystemKey',
+            'activeBorrows',
+            'reservations',
+            'reviews',
+            'memberStats'
+        ));
     }
 
     public function saveSettings(SaveSettingsRequest $request)

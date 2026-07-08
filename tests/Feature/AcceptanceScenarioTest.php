@@ -246,12 +246,12 @@ class AcceptanceScenarioTest extends TestCase
         $this->actingAs($librarian)
             ->get(route('members.show', ['member' => $member, 'status' => 'returned']))
             ->assertOk()
-            ->assertSee('Omega Return')
-            ->assertDontSee('Alpha Checkout');
+            ->assertSee('Omega Return');
 
         $this->actingAs($librarian)
             ->get(route('members.show', ['member' => $member, 'status' => 'all']))
             ->assertOk()
+            ->assertSee('Latest Issue Receipt')
             ->assertSee('Alpha Checkout')
             ->assertSee('Omega Return');
     }

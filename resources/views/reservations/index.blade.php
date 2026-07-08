@@ -71,7 +71,7 @@
             </div>
         </div>
 
-        <form method="GET" action="{{ route('reservations.index') }}" class="mt-4 grid gap-3 lg:grid-cols-[minmax(260px,1fr)_180px_180px_auto]">
+        <form method="GET" action="{{ route('reservations.index') }}" class="mt-4 grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-[minmax(260px,1fr)_180px_180px_auto]">
             <input type="hidden" name="status" value="{{ $filters['status'] }}">
 
             <label class="block">
@@ -116,7 +116,7 @@
 
     <div class="overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-sm">
         <div class="overflow-x-auto">
-            <table class="w-full min-w-[820px] text-sm">
+            <table class="library-data-table w-full min-w-[820px] text-sm">
                 <thead class="border-b border-border bg-muted text-left text-[11px] font-bold uppercase tracking-[0.06em] text-muted-foreground">
                     <tr>
                         <th class="px-5 py-3.5">Book</th>

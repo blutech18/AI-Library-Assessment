@@ -32,6 +32,25 @@ class BorrowTest extends TestCase
         $this->assertEquals(1, $book->fresh()->available_copies);
     }
 
+    public function test_librarian_can_set_custom_due_date_when_issuing_book(): void
+    {
+        $librarian = User::factory()->librarian()->create();
+        $member = Member::factory()->create();
+        $book = Book::factory()->create(['total_copies' => 2, 'available_copies' => 2]);
+        $dueDate = now()->addDays(21)->toDateString();
+
+        $this->actingAs($librarian, 'sanctum')
+            ->postJson('/api/v1/borrows', [
+                'book_id' => $book->id,
+                'member_id' => $member->id,
+                'due_date' => $dueDate,
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.status', 'active');
+
+        $this->assertSame($dueDate, Borrow::first()->due_date->toDateString());
+    }
+
     // TC-04
     public function test_issuing_fails_when_member_has_three_active_borrows(): void
     {

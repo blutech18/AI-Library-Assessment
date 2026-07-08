@@ -62,7 +62,7 @@
     <div class="rounded-2xl border border-border bg-card text-card-foreground p-6 shadow-sm md:col-span-2 transition duration-250 min-w-0">
         <h2 class="mb-4 text-base font-bold text-foreground dark:text-slate-200 tracking-tight">Staff Accounts</h2>
         <div class="overflow-x-auto">
-            <table class="w-full text-sm">
+            <table class="library-data-table w-full text-sm">
                 <thead class="bg-muted text-muted-foreground text-left text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border">
                     <tr>
                         <th class="px-4 py-3">Name</th>

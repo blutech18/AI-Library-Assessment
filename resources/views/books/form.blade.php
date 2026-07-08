@@ -20,7 +20,7 @@
         <p x-show="message" x-text="message" x-cloak class="mb-5 rounded-xl border border-red-200 bg-red-50 dark:bg-red-950/20 px-4 py-3 text-xs font-semibold text-red-700 dark:text-red-400"></p>
 
         <!-- Cover Image Upload (Avatar Section from Screenshot) -->
-        <div class="flex items-center gap-6 mb-6 pb-6 border-b border-border">
+        <div class="flex flex-col sm:flex-row items-center gap-6 mb-6 pb-6 border-b border-border text-center sm:text-left">
             <div class="relative h-32 w-24 shrink-0 rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 overflow-hidden flex items-center justify-center cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 transition" @click="$refs.fileInput.click()">
                 <template x-if="coverUrl">
                     <img :src="coverUrl" class="h-full w-full object-contain p-2">

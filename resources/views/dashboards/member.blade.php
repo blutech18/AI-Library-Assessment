@@ -3,189 +3,217 @@
 
 @section('content')
 @php
-    $parts = explode(' ', auth()->user()->name);
-    $firstName = count($parts) > 1 && in_array(strtolower($parts[0]), ['dr.', 'dr'], true) ? $parts[0] . ' ' . $parts[1] : $parts[0];
-    $dueSoon = $activeBorrows->filter(fn($b) => $b->due_date && now()->diffInDays($b->due_date, false) <= 3 && now()->diffInDays($b->due_date, false) >= 0);
-    $overdue = $activeBorrows->filter(fn($b) => $b->status === 'overdue' || ($b->due_date && now()->gt($b->due_date)));
+    $gradients = [
+        'bg-gradient-to-br from-cyan-500 to-teal-655 dark:from-cyan-600 dark:to-teal-850',
+        'bg-gradient-to-br from-rose-500 to-red-606 dark:from-rose-700 dark:to-red-800',
+        'bg-gradient-to-br from-blue-500 to-indigo-705 dark:from-blue-700 dark:to-indigo-900',
+        'bg-gradient-to-br from-amber-500 to-orange-655 dark:from-amber-600 dark:to-orange-850',
+    ];
 @endphp
 
-<div class="mx-auto max-w-6xl space-y-5">
-    <section class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between rounded-2xl bg-white dark:blueprint-bg border border-border dark:border-white/10 p-6 shadow-sm mb-5">
-        <div class="flex items-center gap-4">
-            <div class="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary dark:bg-white/10 text-xl font-extrabold text-white shadow-lg shadow-blue-500/20 dark:shadow-none border dark:border-white/20">
-                {{ \Illuminate\Support\Str::of(auth()->user()->name)->explode(' ')->map(fn($p) => mb_substr($p, 0, 1))->take(2)->implode('') }}
-            </div>
-            <div>
-                <p class="text-[11px] font-bold uppercase tracking-[0.08em] text-primary dark:text-white/70">Adaptive Library</p>
-                <h1 class="text-2xl font-extrabold text-foreground dark:text-white">Welcome back, {{ $firstName }}!</h1>
-                <div class="mt-3 flex flex-wrap gap-2">
-                    <span class="library-chip bg-blue-100 dark:bg-white/20 text-blue-700 dark:text-white dark:border dark:border-white/20">Library Card {{ $stats['member_code'] }}</span>
-                    <span class="library-chip {{ $stats['membership_expired'] ? 'bg-red-100 dark:bg-red-500/30 text-red-700 dark:text-red-100 dark:border dark:border-red-400/30' : 'bg-emerald-100 dark:bg-emerald-500/30 text-emerald-800 dark:text-emerald-100 dark:border dark:border-emerald-400/30' }}">
-                        {{ $stats['membership_expired'] ? 'Renewal needed' : 'Active member' }}
-                    </span>
-                </div>
-            </div>
-        </div>
-    </section>
+<style>
+    /* Simplified pagination to hide Showing X to Y results descriptions */
+    .pagination-simple nav p {
+        display: none !important;
+    }
+    .pagination-simple nav > div:first-child {
+        display: none !important;
+    }
+    .pagination-simple nav > div:last-child {
+        width: auto !important;
+        justify-content: center !important;
+    }
+</style>
 
-    @if($stats['outstanding_fine'] > 0 || $overdue->isNotEmpty())
-        <div class="rounded-xl border border-red-200 dark:border-red-900/30 bg-red-50 dark:bg-red-900/20 px-4 py-3 text-sm font-semibold text-red-700 dark:text-red-400">
-            {{ $overdue->count() }} {{ Str::plural('book', $overdue->count()) }} overdue. Outstanding fine: ${{ number_format($stats['outstanding_fine'], 2) }}.
-        </div>
-    @endif
+<div class="space-y-8">
+    
+    <!-- Large Centered Header Block (Mockup style) -->
+    <div class="text-center pt-8 pb-2 max-w-3xl mx-auto space-y-3.5">
+        <span class="text-[10px] font-black uppercase tracking-[0.2em] text-primary">AdaptiveHub Library System</span>
+        <h1 class="text-3xl sm:text-4.5xl font-black tracking-tight text-foreground leading-tight">
+            Browse every book in your learning library.
+        </h1>
+        <p class="text-xs sm:text-sm font-medium text-muted-foreground max-w-xl mx-auto leading-relaxed">
+            Find assigned textbooks, practice collections, source readers, and skill books across every subject available to your student account.
+        </p>
+    </div>
 
-    <section class="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-        <div class="bg-primary px-5 py-4 text-white">
-            <p class="text-[10px] font-bold uppercase tracking-[0.1em] text-white/70">My Library Card</p>
-            <h2 class="mt-1 text-lg font-extrabold">Current Library Status</h2>
-        </div>
-        <div class="grid gap-4 p-5 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border">
-            <div class="space-y-1">
-                <p class="text-[10px] font-bold uppercase tracking-[0.08em] text-blue-600 dark:text-blue-400">Borrowed</p>
-                <div class="h-9 flex items-baseline">
-                    <span class="text-3xl font-extrabold text-foreground leading-none">{{ $stats['active_borrows'] }}</span>
-                </div>
-                <p class="text-xs text-muted-foreground">Max 3 active books</p>
-            </div>
-            <div class="space-y-1 sm:pl-4">
-                <p class="text-[10px] font-bold uppercase tracking-[0.08em] text-amber-600 dark:text-amber-500">Due Soon</p>
-                <div class="h-9 flex items-baseline">
-                    <span class="text-3xl font-extrabold text-foreground leading-none">{{ $dueSoon->count() }}</span>
-                </div>
-                <p class="text-xs text-muted-foreground">Next 3 days</p>
-            </div>
-            <div class="space-y-1 sm:pl-4">
-                <p class="text-[10px] font-bold uppercase tracking-[0.08em] text-purple-600 dark:text-purple-400">Reservations</p>
-                <div class="h-9 flex items-baseline">
-                    <span class="text-3xl font-extrabold text-foreground leading-none">{{ $stats['active_reservations'] }}</span>
-                </div>
-                <p class="text-xs text-muted-foreground">Pending holds</p>
-            </div>
-            <div class="space-y-1 sm:pl-4">
-                <p class="text-[10px] font-bold uppercase tracking-[0.08em] text-emerald-600 dark:text-emerald-400">Expires</p>
-                <div class="h-9 flex items-baseline">
-                    <span class="text-3xl font-extrabold text-foreground leading-none">{{ optional($stats['membership_expires_at'])->format('M d, Y') ?? 'No expiry' }}</span>
-                </div>
-                <p class="text-xs text-muted-foreground">Membership</p>
-            </div>
-        </div>
-    </section>
+    <!-- Floating Sticky Search Card Panel with Tag Pills (Mockup Style) -->
+    <div x-data="{ showAllTags: false }" 
+         class="sticky top-4 z-30 w-full max-w-3xl mx-auto bg-card/95 dark:bg-card/95 backdrop-blur-md rounded-3xl border border-border/80 shadow-xl p-5 space-y-4 transition-all duration-200">
+        <form method="GET" action="{{ route('member.dashboard') }}" class="relative">
+            @if(request('sort')) <input type="hidden" name="sort" value="{{ request('sort') }}"> @endif
+            @if(request('category')) <input type="hidden" name="category" value="{{ request('category') }}"> @endif
+            
+            <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-muted-foreground">
+                <x-icon name="search" class="h-5 w-5 text-primary" />
+            </span>
+            <input type="text" name="search" value="{{ request('search') }}" placeholder="Search books, subjects, grade levels, or topics..."
+                   class="w-full rounded-2xl border border-border bg-muted/20 dark:bg-slate-900 py-3 pl-11 pr-10 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary shadow-inner transition-all duration-200">
+        </form>
 
-    <section>
-        <div class="mb-3 flex items-center justify-between">
-            <h2 class="text-base font-bold text-foreground">Quick Actions</h2>
-        </div>
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <a href="{{ route('books.index') }}" class="relative overflow-hidden rounded-2xl border border-blue-500/20 bg-gradient-to-br from-blue-500 to-indigo-600 p-5 text-white shadow-lg shadow-blue-500/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-blue-500/30 flex flex-col justify-between min-h-[120px] group">
-                <div class="relative z-10">
-                    <p class="text-base font-extrabold tracking-tight">Browse Catalog</p>
-                    <p class="mt-1 text-[11px] font-medium text-white/80">Find books and authors</p>
-                    <span class="mt-5 inline-flex rounded-xl bg-white/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider backdrop-blur-md ring-1 ring-inset ring-white/20 transition-colors group-hover:bg-white/20">Open</span>
-                </div>
+        <!-- Inline Category Tags -->
+        <div class="flex flex-wrap items-center gap-1.5 pt-1 overflow-x-auto max-w-full">
+            <a href="{{ route('member.dashboard', array_merge(request()->query(), ['category' => null, 'page' => null])) }}" 
+               class="px-2.5 py-1 rounded-full text-[10px] font-bold transition border select-none whitespace-nowrap {{ !request('category') ? 'border-primary bg-primary/5 text-primary' : 'border-border bg-card text-muted-foreground hover:text-foreground' }}">
+                All
             </a>
-            <a href="{{ route('reservations.index') }}" class="relative overflow-hidden rounded-2xl border border-purple-500/20 bg-gradient-to-br from-purple-500 to-fuchsia-600 p-5 text-white shadow-lg shadow-purple-500/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-purple-500/30 flex flex-col justify-between min-h-[120px] group">
-                <div class="relative z-10">
-                    <p class="text-base font-extrabold tracking-tight">Reservations</p>
-                    <p class="mt-1 text-[11px] font-medium text-white/80">Track your hold queue</p>
-                    <span class="mt-5 inline-flex rounded-xl bg-white/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider backdrop-blur-md ring-1 ring-inset ring-white/20 transition-colors group-hover:bg-white/20">View</span>
-                </div>
-            </a>
-            <a href="{{ route('recommendations') }}" class="relative overflow-hidden rounded-2xl border border-emerald-500/20 bg-gradient-to-br from-emerald-500 to-teal-600 p-5 text-white shadow-lg shadow-emerald-500/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-emerald-500/30 flex flex-col justify-between min-h-[120px] group">
-                <div class="relative z-10">
-                    <p class="text-base font-extrabold tracking-tight">Recommended Books</p>
-                    <p class="mt-1 text-[11px] font-medium text-white/80">Personalized picks</p>
-                    <span class="mt-5 inline-flex rounded-xl bg-white/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider backdrop-blur-md ring-1 ring-inset ring-white/20 transition-colors group-hover:bg-white/20">Explore</span>
-                </div>
-            </a>
-            <a href="{{ route('reviews.index') }}" class="relative overflow-hidden rounded-2xl border border-rose-500/20 bg-gradient-to-br from-rose-500 to-pink-600 p-5 text-white shadow-lg shadow-rose-500/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-rose-500/30 flex flex-col justify-between min-h-[120px] group">
-                <div class="relative z-10">
-                    <p class="text-base font-extrabold tracking-tight">My Reviews</p>
-                    <p class="mt-1 text-[11px] font-medium text-white/80">Reading feedback</p>
-                    <span class="mt-5 inline-flex rounded-xl bg-white/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider backdrop-blur-md ring-1 ring-inset ring-white/20 transition-colors group-hover:bg-white/20">Open</span>
-                </div>
-            </a>
-        </div>
-    </section>
+            
+            @foreach($categories->take(5) as $c)
+                <a href="{{ route('member.dashboard', array_merge(request()->query(), ['category' => $c->slug, 'page' => null])) }}" 
+                   class="px-2.5 py-1 rounded-full text-[10px] font-bold transition border select-none whitespace-nowrap {{ request('category') === $c->slug ? 'border-primary bg-primary/5 text-primary' : 'border-border bg-card text-muted-foreground hover:text-foreground' }}">
+                    {{ $c->name }}
+                </a>
+            @endforeach
 
-    <section class="grid gap-5 lg:grid-cols-3">
-        <div class="rounded-2xl border border-border bg-card p-5 shadow-sm lg:col-span-2 min-w-0">
-            <div class="mb-4 flex items-center justify-between">
-                <div>
-                    <p class="text-[10px] font-bold uppercase tracking-[0.08em] text-muted-foreground">Where you left off</p>
-                    <h2 class="mt-1 text-base font-bold text-foreground">Borrowed Books</h2>
+            @if($categories->count() > 5)
+                <button @click="showAllTags = !showAllTags" type="button"
+                        class="px-2.5 py-1 rounded-full text-[10px] font-bold transition border bg-card text-muted-foreground hover:text-foreground flex items-center gap-1">
+                    <span>More Tags</span>
+                    <x-icon name="chevron-down" class="h-3 w-3 transition-transform duration-200" ::class="showAllTags ? 'rotate-180' : ''" />
+                </button>
+            @endif
+        </div>
+
+        <!-- Collapsible Extra Tags -->
+        @if($categories->count() > 5)
+            <div x-show="showAllTags" x-collapse x-cloak class="pt-2.5 border-t border-dashed border-border/80">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    @foreach($categories->skip(5) as $c)
+                        <a href="{{ route('member.dashboard', array_merge(request()->query(), ['category' => $c->slug, 'page' => null])) }}" 
+                           class="px-2.5 py-1 rounded-full text-[10px] font-bold transition border select-none whitespace-nowrap {{ request('category') === $c->slug ? 'border-primary bg-primary/5 text-primary' : 'border-border bg-card text-muted-foreground hover:text-foreground' }}">
+                            {{ $c->name }}
+                        </a>
+                    @endforeach
                 </div>
-                <a href="{{ route('borrows.index') }}" class="text-xs font-bold text-primary">View all</a>
             </div>
-            <div class="space-y-3">
-                @forelse($activeBorrows as $b)
-                    @php
-                        $daysLeft = $b->due_date ? now()->startOfDay()->diffInDays($b->due_date->copy()->startOfDay(), false) : null;
-                        $isLate = $daysLeft !== null && $daysLeft < 0;
-                    @endphp
-                    <a href="{{ route('books.show', $b->book) }}" class="flex items-center gap-3 rounded-xl border border-border bg-white dark:bg-slate-900/50 p-3 transition hover:bg-muted/50">
-                        <div class="h-12 w-9 shrink-0 overflow-hidden rounded-lg border border-border bg-muted">
-                            @include('partials.book-cover', [
-                                'cover_image' => $b->book?->cover_image,
-                                'title' => $b->book?->title ?? 'Book',
-                                'genre' => $b->book?->genre,
-                                'imgClass' => 'h-full w-full object-cover'
-                            ])
-                        </div>
-                        <div class="min-w-0 flex-1">
-                            <p class="truncate text-sm font-bold text-foreground">{{ $b->book->title ?? 'Untitled Book' }}</p>
-                            <p class="truncate text-xs text-muted-foreground">{{ $b->book->author ?? 'Unknown Author' }}</p>
-                        </div>
-                        <span class="library-chip {{ $isLate ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400' : ($daysLeft !== null && $daysLeft <= 3 ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-400' : 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400') }}">
-                            {{ $isLate ? abs($daysLeft) . 'd overdue' : ($daysLeft === 0 ? 'Due today' : 'Due ' . optional($b->due_date)->format('M j')) }}
-                        </span>
-                    </a>
-                @empty
-                    <div class="py-10 text-center">
-                        <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
-                            <x-icon name="book" class="h-6 w-6" />
-                        </div>
-                        <p class="mt-3 text-sm font-bold text-foreground">No books borrowed</p>
-                        <p class="mt-1 text-xs text-muted-foreground">Books you borrow from the library will appear here.</p>
+        @endif
+    </div>
+
+    <!-- Centered Results & Sort Options (No border-b weird white line) -->
+    <div class="flex flex-col items-center justify-center gap-3.5 max-w-7xl mx-auto pt-2">
+        <span class="text-[10px] font-black uppercase tracking-wider text-muted-foreground">
+            {{ $books->total() }} Books Available
+        </span>
+        
+        <div class="flex items-center rounded-xl bg-slate-100 dark:bg-slate-800 p-0.5 border border-border shadow-sm shrink-0">
+            <a href="{{ route('member.dashboard', array_merge(request()->query(), ['sort' => 'latest', 'page' => null])) }}"
+               class="rounded-lg px-3.5 py-1 text-[10px] font-bold transition-all duration-200 select-none {{ request('sort', 'latest') === 'latest' ? 'bg-white dark:bg-slate-900 text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground' }}">
+                Latest
+            </a>
+            <a href="{{ route('member.dashboard', array_merge(request()->query(), ['sort' => 'name', 'page' => null])) }}" 
+               class="rounded-lg px-3.5 py-1 text-[10px] font-bold transition-all duration-200 select-none {{ request('sort') === 'name' ? 'bg-white dark:bg-slate-900 text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground' }}">
+                Title A-Z
+            </a>
+        </div>
+    </div>
+
+    <!-- Catalog Grid -->
+    <div class="max-w-7xl mx-auto space-y-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-8">
+            @forelse($books as $book)
+                @php
+                    $gradientClass = $gradients[$book->id % count($gradients)];
+                @endphp
+                <a href="{{ route('books.show', $book) }}" 
+                   class="group relative aspect-[3/4] rounded-3xl shadow-lg hover:shadow-xl transition-all duration-350 hover:-translate-y-1.5 flex flex-col justify-between p-7 text-white border border-white/10 overflow-hidden bg-slate-900">
+                    
+                    <!-- Cover image backdrop -->
+                    <div class="absolute inset-0 z-0 select-none pointer-events-none overflow-hidden rounded-3xl">
+                        @include('partials.book-cover', [
+                            'cover_image' => $book->cover_image,
+                            'title' => $book->title,
+                            'genre' => $book->genre,
+                            'imgClass' => 'h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 filter brightness-[0.75] saturate-[1.1]'
+                        ])
+                        <!-- Heavy dark gradient overlay to ensure readable typography -->
+                        <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/90 to-transparent"></div>
                     </div>
-                @endforelse
-            </div>
-        </div>
 
-        <div class="space-y-5 min-w-0">
-            <div class="rounded-2xl border border-border bg-card p-5 shadow-sm">
-                <div class="mb-4 flex items-center justify-between">
-                    <h2 class="text-base font-bold text-foreground">My Reservations</h2>
-                    <a href="{{ route('reservations.index') }}" class="text-xs font-bold text-primary">View all</a>
-                </div>
-                <div class="space-y-2.5">
-                    @forelse($reservations as $r)
-                        <div class="rounded-xl bg-muted p-3">
-                            <p class="truncate text-xs font-bold text-foreground">{{ $r->book->title ?? 'Book' }}</p>
-                            <div class="mt-2 flex items-center justify-between">
-                                <span class="text-[10px] font-semibold text-muted-foreground">Requested {{ $r->created_at->diffForHumans() }}</span>
-                                <span class="library-chip {{ $r->status === 'borrowed' ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400' : ($r->status === 'cancelled' ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400' : 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-400') }}">{{ ucfirst($r->status) }}</span>
+                    <!-- Top Badge row -->
+                    <div class="flex items-center justify-between w-full relative z-10">
+                        <div>
+                            @if(in_array($book->ai_status, ['pending', 'processing'], true))
+                                <span class="inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-white border border-white/20">
+                                    <x-icon name="spinner" class="h-2.5 w-2.5 animate-spin" />
+                                    Processing...
+                                </span>
+                            @else
+                                @php
+                                    $badgeBg = $book->available_copies > 0 ? 'bg-emerald-500/20 border-emerald-400/30 text-emerald-100' : 'bg-rose-500/20 border-rose-450/30 text-rose-100';
+                                    $badgeText = $book->available_copies > 0 ? 'Available' : 'No Copies';
+                                @endphp
+                                <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider border {{ $badgeBg }}">
+                                    {{ $badgeText }}
+                                </span>
+                            @endif
+                        </div>
+                        
+                        <!-- Star rating detail -->
+                        @if($book->avg_rating > 0)
+                            <div class="flex items-center gap-1 rounded-full bg-black/40 border border-white/10 px-2.5 py-0.5 text-[9px] font-extrabold text-amber-450">
+                                <span>★</span>
+                                <span>{{ number_format($book->avg_rating, 1) }}</span>
+                                <span class="text-white/60 font-bold">({{ $book->review_count }})</span>
                             </div>
-                        </div>
-                    @empty
-                        <p class="py-4 text-center text-xs text-muted-foreground">No reservations yet.</p>
-                    @endforelse
-                </div>
-            </div>
+                        @endif
+                    </div>
 
-            <div class="rounded-2xl border border-border bg-card p-5 shadow-sm">
-                <h2 class="text-base font-bold text-foreground">Recent Reviews</h2>
-                <div class="mt-4 space-y-2.5">
-                    @forelse($reviews as $rv)
-                        <div class="rounded-xl bg-muted p-3">
-                            <p class="truncate text-xs font-bold text-foreground">{{ $rv->book->title ?? 'Book' }}</p>
-                            <p class="mt-1 line-clamp-1 text-[11px] text-muted-foreground">{{ $rv->rating }} stars &middot; {{ $rv->comment ?: 'No comment' }}</p>
+                    <div class="flex-grow relative z-10"></div>
+
+                    <!-- Bottom metadata (spacious layout & larger text) -->
+                    <div class="space-y-3 relative z-10">
+                        <div>
+                            <span class="text-[9px] font-bold text-white/50 uppercase tracking-widest">{{ $book->published_year ?? 'N/A' }} Edition</span>
+                            <h3 class="font-sans font-black text-base sm:text-lg text-white tracking-tight leading-tight line-clamp-2 mt-0.5" title="{{ $book->title }}">
+                                {{ $book->title }}
+                            </h3>
+                            <p class="text-[10px] sm:text-xs text-white/90 font-bold uppercase tracking-wider mt-1 truncate">{{ $book->author }}</p>
                         </div>
-                    @empty
-                        <p class="py-4 text-center text-xs text-muted-foreground">Reviews you write will appear here.</p>
-                    @endforelse
+                        
+                        @if(!empty($book->description))
+                            <p class="text-[10.5px] leading-relaxed text-white/70 line-clamp-3 font-medium select-none">
+                                {{ Str::limit($book->description, 110) }}
+                            </p>
+                        @endif
+                        
+                        <div class="flex flex-wrap gap-1.5 pt-1">
+                            @if($book->genre)
+                                <span class="rounded bg-white/15 border border-white/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white/95">
+                                    {{ $book->genre }}
+                                </span>
+                            @endif
+                            @foreach($book->categories->take(1) as $cat)
+                                <span class="rounded bg-white/15 border border-white/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white/95">
+                                    {{ $cat->name }}
+                                </span>
+                            @endforeach
+                        </div>
+                        
+                        <div class="text-[10px] sm:text-xs font-mono font-bold text-white/60 pt-1.5 border-t border-white/10 flex justify-between items-center">
+                            <span>ISBN: {{ $book->isbn }}</span>
+                            <span>{{ $book->available_copies }}/{{ $book->total_copies }} copies</span>
+                        </div>
+                    </div>
+                </a>
+            @empty
+                <div class="col-span-full py-16 text-center">
+                    <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-primary">
+                        <x-icon name="book" class="h-7 w-7" />
+                    </div>
+                    <h2 class="mt-4 text-base font-bold text-foreground">No catalog results</h2>
+                    <p class="mt-1 text-sm text-muted-foreground">Try another title, author, or ISBN.</p>
                 </div>
-            </div>
+            @endforelse
         </div>
-    </section>
+
+        <!-- Pagination (Simple links) -->
+        @if($books->hasPages())
+            <div class="mt-8 flex justify-center pagination-simple">
+                {{ $books->links() }}
+            </div>
+        @endif
+    </div>
+
 </div>
 @endsection

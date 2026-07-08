@@ -164,7 +164,7 @@ function calendarFormatStatus(type) {
                 </div>
             </div>
 
-            <div class="grid grid-cols-7 overflow-hidden rounded-t-2xl border-b border-border bg-muted/70 text-center text-[11px] font-extrabold uppercase tracking-[0.08em] text-muted-foreground">
+            <div class="hidden sm:grid grid-cols-7 overflow-hidden rounded-t-2xl border-b border-border bg-muted/70 text-center text-[11px] font-extrabold uppercase tracking-[0.08em] text-muted-foreground">
                 @foreach(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as $weekday)
                     <div class="px-2 py-3">{{ $weekday }}</div>
                 @endforeach
@@ -362,7 +362,7 @@ function calendarFormatStatus(type) {
                 <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Role view</p>
                 <h2 class="mt-1 text-base font-extrabold text-foreground">{{ $isStaff ? 'Staff calendar' : 'Member calendar' }}</h2>
                 <p class="mt-2 text-sm font-medium leading-relaxed text-muted-foreground">
-                    {{ $isStaff ? 'Staff see circulation deadlines, member holds, review activity, and inventory dates.' : 'Members see only their own due dates, holds, returns, and reviews.' }}
+                    {{ $isStaff ? 'Staff see return queue deadlines, member holds, review activity, and inventory dates.' : 'Members see only their own due dates, holds, returns, and reviews.' }}
                 </p>
             </div>
         </aside>

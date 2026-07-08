@@ -46,16 +46,26 @@ class BookStockController extends Controller
     public function receive(ReceiveStockRequest $request, BookStock $stock): BookStockResource
     {
         $stock = DB::transaction(function () use ($stock) {
+            $stock = BookStock::whereKey($stock->id)->lockForUpdate()->firstOrFail();
+
             if ($stock->status === BookStock::STATUS_RECEIVED) {
+                $book = Book::whereKey($stock->book_id)->lockForUpdate()->firstOrFail();
+                $book->refreshStockStatus();
+
                 return $stock;
             }
+
+            if (! in_array($stock->status, [BookStock::STATUS_PENDING, BookStock::STATUS_OVERDUE], true)) {
+                throw new BusinessRuleException('Only pending or overdue stock batches can be received.');
+            }
+
+            $book = Book::whereKey($stock->book_id)->lockForUpdate()->firstOrFail();
 
             $stock->update([
                 'status' => BookStock::STATUS_RECEIVED,
                 'received_date' => now(),
             ]);
 
-            $book = Book::whereKey($stock->book_id)->lockForUpdate()->first();
             $book->increment('total_copies', $stock->quantity);
             $book->increment('available_copies', $stock->quantity);
             $book->refresh()->refreshStockStatus();

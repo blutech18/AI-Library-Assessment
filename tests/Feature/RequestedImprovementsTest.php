@@ -123,15 +123,98 @@ class RequestedImprovementsTest extends TestCase
         $this->assertEquals(2.50, $resource['fine_amount']);
     }
 
-    public function test_borrow_and_return_page_displays_date_today_for_staff(): void
+    public function test_dashboard_stats_show_live_overdue_and_accumulated_fines(): void
+    {
+        $librarian = User::factory()->librarian()->create();
+        $member = Member::factory()->create();
+        $secondMember = Member::factory()->create();
+
+        Borrow::factory()->create([
+            'member_id' => $member->id,
+            'book_id' => Book::factory()->create()->id,
+            'status' => Borrow::STATUS_ACTIVE,
+            'due_date' => now()->subDays(4),
+            'fine_amount' => 0,
+        ]);
+        Borrow::factory()->returned()->create([
+            'member_id' => $member->id,
+            'book_id' => Book::factory()->create()->id,
+            'fine_amount' => 3.00,
+        ]);
+        Borrow::factory()->returned()->create([
+            'member_id' => $secondMember->id,
+            'book_id' => Book::factory()->create()->id,
+            'fine_amount' => 2.00,
+        ]);
+        $member->finePayments()->create([
+            'amount' => 1.25,
+            'paid_at' => now(),
+        ]);
+
+        $this->actingAs($librarian, 'sanctum')
+            ->getJson('/api/v1/dashboard/stats')
+            ->assertOk()
+            ->assertJsonPath('overdue_count', 1)
+            ->assertJsonPath('fines.overdue', 2)
+            ->assertJsonPath('fines.assessed', 5)
+            ->assertJsonPath('fines.paid', 1.25)
+            ->assertJsonPath('fines.outstanding', 5.75)
+            ->assertJsonPath('fines.members_with_balance', 2);
+    }
+
+    public function test_staff_dashboard_and_member_table_show_live_fine_totals(): void
+    {
+        $librarian = User::factory()->librarian()->create();
+        $member = Member::factory()->create(['fine_total' => 0]);
+        $book = Book::factory()->create(['title' => 'Overdue Fine Book']);
+
+        Borrow::factory()->create([
+            'member_id' => $member->id,
+            'book_id' => $book->id,
+            'status' => Borrow::STATUS_ACTIVE,
+            'due_date' => now()->subDays(4),
+            'fine_amount' => 0,
+        ]);
+        $member->finePayments()->create([
+            'amount' => 0.50,
+            'paid_at' => now(),
+        ]);
+
+        $this->actingAs($librarian)
+            ->get(route('librarian.dashboard'))
+            ->assertOk()
+            ->assertSee('Fines Due')
+            ->assertSee('$1.50');
+
+        $this->actingAs($librarian)
+            ->get(route('stock.global', ['tab' => 'overdue']))
+            ->assertOk()
+            ->assertSee('Fine Summary')
+            ->assertSee('Overdue fines')
+            ->assertSee('$2.00')
+            ->assertSee('$1.50');
+
+        $this->actingAs($librarian)
+            ->get(route('members.index'))
+            ->assertOk()
+            ->assertSee($member->member_code)
+            ->assertSee('$1.50')
+            ->assertSee('$0.50 paid');
+    }
+
+    public function test_borrow_page_displays_staff_history_summary(): void
     {
         $staff = User::factory()->librarian()->create();
 
         $this->actingAs($staff)
             ->get('/borrow')
             ->assertOk()
-            ->assertSee('Date Today')
-            ->assertSee(now()->format('M j, Y'));
+            ->assertSee('Borrow History')
+            ->assertSee('All Borrow Records')
+            ->assertSee('New Borrow Transaction')
+            ->assertSee('Checkout Receipt Preview')
+            ->assertSee('Total Records')
+            ->assertSee('Cancelled Holds');
     }
 
     public function test_pdf_import_review_modal_exposes_editable_ai_suggested_fields(): void
@@ -149,6 +232,39 @@ class RequestedImprovementsTest extends TestCase
             ->assertSee('Description')
             ->assertSee('Published Year')
             ->assertSee('Accept & Import', false);
+    }
+
+    public function test_staff_data_tables_use_shared_alignment_styles(): void
+    {
+        $staff = User::factory()->librarian()->create();
+        $book = Book::factory()->create();
+
+        $this->actingAs($staff)
+            ->get(route('members.index'))
+            ->assertOk()
+            ->assertSee('library-data-table', false)
+            ->assertSee('library-table-wrap', false);
+
+        $this->actingAs($staff)
+            ->get(route('borrows.index'))
+            ->assertOk()
+            ->assertSee('library-data-table', false)
+            ->assertSee('table-actions', false);
+
+        $this->actingAs($staff)
+            ->get(route('stock.global'))
+            ->assertOk()
+            ->assertSee('library-data-table', false);
+
+        $this->actingAs($staff)
+            ->get(route('stock.index', $book))
+            ->assertOk()
+            ->assertSee('library-data-table', false);
+
+        $this->actingAs($staff)
+            ->get(route('catalog.import'))
+            ->assertOk()
+            ->assertSee('library-data-table', false);
     }
 
     public function test_recommendations_use_borrowed_and_reviewed_genres_and_skip_borrowed_books(): void

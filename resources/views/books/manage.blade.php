@@ -244,7 +244,7 @@
 
         <!-- Right Side: Directory Table -->
         <div class="lg:col-span-2 min-w-0 overflow-x-auto rounded-xl border border-border bg-card text-card-foreground shadow-sm">
-            <table class="w-full text-left text-xs border-collapse">
+            <table class="library-data-table w-full text-left text-xs border-collapse">
                 <thead class="bg-slate-50 dark:bg-slate-900 text-muted-foreground text-[10px] font-bold uppercase tracking-wider border-b border-border select-none">
                     <tr>
                         <th class="px-4 py-3">Book Title</th>

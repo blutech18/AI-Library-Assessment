@@ -92,7 +92,7 @@
 
     <!-- Table -->
     <div class="overflow-x-auto rounded-2xl border border-border bg-card shadow-sm relative z-0">
-        <table class="w-full text-left text-sm">
+        <table class="library-data-table w-full text-left text-sm">
             <thead class="bg-muted text-muted-foreground text-xs font-bold uppercase tracking-wider border-b border-border sticky top-0 z-10">
                 <tr>
                     <th class="px-4 py-5 min-w-[80px] sm:px-6">Module</th>
