@@ -17,6 +17,7 @@ class GenerateBookMetadataRequest extends FormRequest
         return [
             'title' => ['required', 'string'],
             'author' => ['required', 'string'],
+            'isbn' => ['nullable', 'string'],
         ];
     }
 }

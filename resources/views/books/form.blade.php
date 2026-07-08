@@ -5,7 +5,7 @@
 @php $editing = $book?->exists; @endphp
 @php $field = 'mt-1.5 block w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:border-[#2f54eb] focus:outline-none focus:ring-1 focus:ring-[#2f54eb] shadow-sm transition'; @endphp
 
-<div class="mx-auto max-w-3xl" x-data="bookForm({{ $editing ? $book->id : 'null' }})">
+<div class="mx-auto max-w-3xl" x-data="bookForm(@json($editing ? $book->id : null), @json($editing))">
     <div class="mb-6">
         <h1 class="text-2xl font-bold tracking-tight text-foreground font-serif">
             {{ $editing ? 'Book Information' : 'Add New Book' }}
@@ -117,10 +117,12 @@
                 <div>
                     <label class="block text-xs font-bold text-muted-foreground uppercase tracking-wider">Title *</label>
                     <input x-model="form.title" placeholder="Introduction to Algorithms" class="{{ $field }}">
+                    <p x-show="fieldError('title')" x-cloak class="mt-1 text-xs font-semibold text-red-600 dark:text-red-400" x-text="fieldError('title')"></p>
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-muted-foreground uppercase tracking-wider">Author *</label>
                     <input x-model="form.author" placeholder="Thomas H. Cormen" class="{{ $field }}">
+                    <p x-show="fieldError('author')" x-cloak class="mt-1 text-xs font-semibold text-red-600 dark:text-red-400" x-text="fieldError('author')"></p>
                     <p class="mt-1.5 text-[10px] font-semibold text-muted-foreground">
                         Start here first, then use the AI helper once title and author are filled in.
                     </p>
@@ -128,31 +130,43 @@
             </div>
 
             <!-- AI Auto-Fill section -->
-            <div class="rounded-2xl bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-100 dark:border-indigo-900/50 p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-                <div class="flex items-start gap-3">
-                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-100 dark:bg-indigo-900 text-indigo-600 dark:text-indigo-400">
+            <div class="rounded-2xl bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-100 dark:border-indigo-900/50 p-4">
+                <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div class="flex items-start gap-3">
+                        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-100 dark:bg-indigo-900 text-indigo-600 dark:text-indigo-400">
                         <x-icon name="sparkles" class="h-4.5 w-4.5" />
-                    </span>
-                    <div>
-                        <p class="text-xs font-bold text-indigo-900 dark:text-indigo-200">AI Auto-Fill Assistant</p>
-                        <p class="text-[10px] text-indigo-700/80 dark:text-indigo-300/80 mt-0.5 leading-tight">
-                            Enter the title and author first, then generate genre, description, and release year.
-                        </p>
+                        </span>
+                        <div>
+                            <p class="text-xs font-bold text-indigo-900 dark:text-indigo-200">AI Auto-Fill Assistant</p>
+                            <p class="text-[10px] text-indigo-700/80 dark:text-indigo-300/80 mt-0.5 leading-tight">
+                                Enter the title and author first, then generate genre, description, release year, and cover.
+                            </p>
+                        </div>
+                    </div>
+                    <button type="button" @click="autoFill" :disabled="processing"
+                            class="shrink-0 inline-flex min-w-[132px] items-center justify-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 px-4 py-2.5 text-xs font-bold text-white transition shadow-sm disabled:opacity-50">
+                        <template x-if="!metadataLoading">
+                            <span class="flex items-center gap-1.5">
+                                <x-icon name="sparkles" class="h-3.5 w-3.5" /> Generate Tags
+                            </span>
+                        </template>
+                        <template x-if="metadataLoading">
+                            <span class="flex items-center gap-1.5">
+                                <x-icon name="spinner" class="h-3.5 w-3.5 animate-spin" /> Working...
+                            </span>
+                        </template>
+                    </button>
+                </div>
+                <div x-show="metadataStatus" x-cloak class="mt-3">
+                    <div class="flex items-center justify-between gap-3">
+                        <p class="text-[10px] font-bold text-indigo-800 dark:text-indigo-200" x-text="metadataStatus"></p>
+                        <p x-show="metadataLoading" class="shrink-0 text-[10px] font-bold tabular-nums text-indigo-700 dark:text-indigo-300" x-text="metadataProgress + '%'"></p>
+                    </div>
+                    <div x-show="metadataLoading" class="mt-2 h-2 overflow-hidden rounded-full bg-indigo-100 dark:bg-indigo-950">
+                        <div class="h-full rounded-full bg-indigo-600 transition-all duration-300 ease-out"
+                             :style="'width: ' + metadataProgress + '%'"></div>
                     </div>
                 </div>
-                <button type="button" @click="autoFill" :disabled="processing"
-                        class="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 px-4 py-2.5 text-xs font-bold text-white transition shadow-sm disabled:opacity-50">
-                    <template x-if="!processing">
-                        <span class="flex items-center gap-1.5">
-                            <x-icon name="sparkles" class="h-3.5 w-3.5" /> Generate Tags
-                        </span>
-                    </template>
-                    <template x-if="processing">
-                        <span class="flex items-center gap-1.5">
-                            <x-icon name="spinner" class="h-3.5 w-3.5 animate-spin" /> Fetching AI...
-                        </span>
-                    </template>
-                </button>
             </div>
 
             <div>
@@ -214,6 +228,7 @@
                 <div>
                     <label class="block text-xs font-bold text-muted-foreground uppercase tracking-wider">ISBN</label>
                     <input x-model="form.isbn" placeholder="9780262033848" class="{{ $field }}">
+                    <p x-show="fieldError('isbn')" x-cloak class="mt-1 text-xs font-semibold text-red-600 dark:text-red-400" x-text="fieldError('isbn')"></p>
                 </div>
                 <div class="relative" @click.outside="yearPickerOpen = false">
                     <label class="block text-xs font-bold text-muted-foreground uppercase tracking-wider">Release Year</label>
@@ -226,6 +241,7 @@
                            @input="updateYearFromInput"
                            @keydown.escape="yearPickerOpen = false"
                            class="{{ $field }}">
+                    <p x-show="fieldError('published_year')" x-cloak class="mt-1 text-xs font-semibold text-red-600 dark:text-red-400" x-text="fieldError('published_year')"></p>
                     <div x-show="yearPickerOpen" x-cloak
                          class="absolute z-20 mt-2 w-full overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-xl">
                         <div class="flex items-center justify-between border-b border-border px-4 py-2.5">
@@ -296,6 +312,7 @@
                 <div>
                     <label class="block text-xs font-bold text-muted-foreground uppercase tracking-wider">Total Copies</label>
                     <input x-model="form.total_copies" type="number" min="0" placeholder="1" class="{{ $field }}">
+                    <p x-show="fieldError('total_copies')" x-cloak class="mt-1 text-xs font-semibold text-red-600 dark:text-red-400" x-text="fieldError('total_copies')"></p>
                 </div>
             </div>
 
@@ -413,9 +430,13 @@
 </div>
 
 <script>
-function bookForm(bookId) {
+function bookForm(bookId, isEditing) {
     return {
-        bookId, processing: false, cover: null, message: '',
+        bookId, isEditing, processing: false, cover: null, message: '', errors: {}, externalCoverUrl: '',
+        metadataLoading: false,
+        metadataStatus: '',
+        metadataProgress: 0,
+        metadataTimer: null,
         importProcessing: false,
         importMessage: '',
         importError: false,
@@ -461,6 +482,9 @@ function bookForm(bookId) {
 
             const years = this.visibleYears;
             return years.length ? years[0] + ' - ' + years[years.length - 1] : '';
+        },
+        fieldError(field) {
+            return this.errors?.[field]?.[0] || '';
         },
         clampYearPickerStart(start) {
             const latestStart = Math.max(this.minYear, this.maxYear - 11);
@@ -665,19 +689,28 @@ function bookForm(bookId) {
                 }
             });
             if (this.cover) fd.append('cover_image', this.cover);
-            if (this.bookId) fd.append('_method', 'PUT');
+            else if (this.externalCoverUrl) fd.append('cover_url', this.externalCoverUrl);
+            if (this.isEditing) fd.append('_method', 'PUT');
             return fd;
         },
         async save() {
-            this.processing = true; this.message = '';
-            const url = this.bookId ? '/books/' + this.bookId : '/books';
+            this.processing = true; this.message = ''; this.errors = {};
+            if (this.isEditing && !this.bookId) {
+                this.processing = false;
+                this.message = 'Could not identify the book being edited. Please reopen the edit page.';
+                return;
+            }
+
+            const url = this.isEditing ? '/books/' + this.bookId : '/books';
             const { ok, data } = await api(url, { method: 'POST', body: this.buildData() });
             this.processing = false;
             if (ok) { 
-                window.location = '/books'; 
+                window.location = @json(route('books.index')); 
             }
             else { 
-                this.message = data?.message || 'Please check the form for errors.'; 
+                this.errors = data?.errors || {};
+                const errors = data?.errors ? Object.values(data.errors).flat() : [];
+                this.message = errors[0] || data?.message || 'Please check the form for errors.'; 
             }
         },
         async autoFill() {
@@ -693,15 +726,33 @@ function bookForm(bookId) {
                 return false;
             }
 
-            this.processing = true; this.message = '';
+            this.processing = true;
+            this.metadataLoading = true;
+            this.message = '';
+            this.errors = {};
+            this.metadataStatus = 'Searching Open Library and Wikipedia...';
+            this.metadataProgress = 12;
+            if (this.externalCoverUrl) {
+                this.coverUrl = '';
+                this.externalCoverUrl = '';
+            }
+            clearInterval(this.metadataTimer);
+            this.metadataTimer = setInterval(() => {
+                if (this.metadataProgress < 88) {
+                    this.metadataProgress += this.metadataProgress < 50 ? 8 : 4;
+                }
+            }, 450);
 
-            const { ok, data } = await api('/books/ai-generate', {
-                method: 'POST',
-                body: { title: this.form.title, author: this.form.author }
-            });
-            
-            this.processing = false;
-            if (ok && data) {
+            try {
+                const { ok, data } = await api('/books/ai-generate', {
+                    method: 'POST',
+                    body: { title: this.form.title, author: this.form.author, isbn: this.form.isbn }
+                });
+
+                if (!ok || !data) {
+                    throw new Error(data?.message || 'Could not find metadata for this book.');
+                }
+
                 this.form.genre = onlyMissing ? (this.form.genre || data.genre || '') : (data.genre || '');
                 this.genreSearch = this.form.genre;
                 this.genreFilter = '';
@@ -711,15 +762,32 @@ function bookForm(bookId) {
                     this.publisherSearch = data.publisher_name;
                     this.publisherFilter = '';
                 }
+                if (!this.isEditing && data.isbn && (!onlyMissing || !this.form.isbn)) {
+                    this.form.isbn = data.isbn;
+                }
+                if (data.cover_url && !this.cover) {
+                    this.coverUrl = data.cover_url;
+                    this.externalCoverUrl = data.cover_url;
+                }
                 this.form.published_year = onlyMissing ? (this.form.published_year || data.published_year || '') : (data.published_year || '');
                 this.yearSearch = this.form.published_year ? String(this.form.published_year) : '';
                 if (this.form.published_year) {
                     this.yearPickerStart = this.clampYearPickerStart(Number(this.form.published_year) - 5);
                 }
+                this.metadataProgress = 100;
+                this.metadataStatus = data.cover_url
+                    ? 'Metadata and cover found. Review the fields, then save.'
+                    : 'Metadata found. Review the fields, then save.';
                 return true;
-            } else {
-                this.message = data?.message || 'Could not generate AI metadata. Please try again.';
+            } catch (error) {
+                this.metadataStatus = 'Lookup stopped. Try checking the title, author, or ISBN.';
+                this.message = error.message || 'Could not find metadata for this book.';
                 return false;
+            } finally {
+                clearInterval(this.metadataTimer);
+                this.metadataTimer = null;
+                this.metadataLoading = false;
+                this.processing = false;
             }
         }
     };
