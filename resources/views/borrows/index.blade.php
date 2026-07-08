@@ -658,11 +658,14 @@ function borrowManager(members, books, defaultBorrowDays) {
         get filteredBooks() {
             const q = this.bookSearch.toLowerCase().trim();
             if (!q) return this.booksList;
-            return this.booksList.filter(b => 
-                b.title.toLowerCase().includes(q) ||
-                (b.author || '').toLowerCase().includes(q) ||
-                (b.genre || '').toLowerCase().includes(q)
-            );
+
+            const terms = q.split(/\s+/).filter(Boolean);
+            if (!terms.length) return [];
+
+            return this.booksList.filter((book) => {
+                const title = (book.title || '').toLowerCase();
+                return terms.every((term) => title.includes(term));
+            });
         },
 
         get selectedMemberObj() {

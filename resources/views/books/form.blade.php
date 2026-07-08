@@ -6,13 +6,22 @@
 @php $field = 'mt-1.5 block w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:border-[#2f54eb] focus:outline-none focus:ring-1 focus:ring-[#2f54eb] shadow-sm transition'; @endphp
 
 <div class="mx-auto max-w-3xl" x-data="bookForm(@json($editing ? $book->id : null), @json($editing))">
-    <div class="mb-6">
-        <h1 class="text-2xl font-bold tracking-tight text-foreground font-serif">
-            {{ $editing ? 'Book Information' : 'Add New Book' }}
-        </h1>
-        <p class="text-xs text-muted-foreground mt-0.5 font-medium font-sans">
-            Configure catalog details, copies count, and cover image.
-        </p>
+    <div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+            <h1 class="text-2xl font-bold tracking-tight text-foreground font-serif">
+                {{ $editing ? 'Book Information' : 'Add New Book' }}
+            </h1>
+            <p class="text-xs text-muted-foreground mt-0.5 font-medium font-sans">
+                Configure catalog details, copies count, and cover image.
+            </p>
+        </div>
+        <a href="{{ route('books.index') }}"
+           class="inline-flex items-center gap-1.5 rounded-xl border border-border bg-background px-3.5 py-2 text-xs font-bold text-foreground shadow-sm transition-all duration-200 hover:bg-muted flex-shrink-0 self-start sm:self-auto">
+            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+            </svg>
+            Back
+        </a>
     </div>
 
     <div class="rounded-3xl bg-card text-card-foreground p-8 shadow-lg border border-border">

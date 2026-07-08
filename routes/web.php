@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\OperationsController;
 use App\Http\Controllers\Web\AuthController;
 use App\Http\Controllers\Web\PageController;
 use App\Http\Controllers\Web\StaffController;
@@ -126,6 +127,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/borrow/setup', [PageController::class, 'borrowSetup'])
         ->middleware('role:admin,librarian')
         ->name('borrows.setup');
+
+    Route::middleware('role:admin,librarian')->group(function () {
+        Route::get('/operations/import', [OperationsController::class, 'import'])->name('operations.import');
+        Route::post('/operations/import-csv', [OperationsController::class, 'importCsv'])->name('operations.import-csv');
+    });
 
     // Staff-only management pages
     Route::middleware('role:admin,librarian')->group(function () {
