@@ -231,7 +231,7 @@
             <div class="overflow-x-auto -mx-6">
                 <div class="inline-block min-w-full align-middle px-6">
                     <div class="overflow-hidden border border-border rounded-xl">
-                        <table class="min-w-full divide-y divide-border">
+                        <table class="library-data-table min-w-full divide-y divide-border">
                             <thead class="bg-muted text-muted-foreground">
                                 <tr>
                                     <th scope="col" class="px-5 py-3 text-left text-xs font-bold uppercase tracking-wider">Book</th>

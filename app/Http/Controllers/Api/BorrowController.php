@@ -40,7 +40,7 @@ class BorrowController extends Controller
         $member = Member::findOrFail($request->member_id);
         $book = Book::findOrFail($request->book_id);
 
-        $borrow = $this->borrowService->issue($member, $book);
+        $borrow = $this->borrowService->issue($member, $book, $request->validated('due_date'));
 
         return (new BorrowResource($borrow->load(['book', 'member.user'])))
             ->response()

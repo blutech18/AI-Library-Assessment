@@ -90,7 +90,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/my-payments', [PageController::class, 'memberPayments'])
         ->middleware('role:member')
         ->name('member.payments.history');
-    Route::get('/borrow', [PageController::class, 'borrows'])->defaults('queue', 'borrow')->name('borrows.index');
+    Route::get('/borrow', [PageController::class, 'borrows'])
+        ->defaults('queue', 'borrow')
+        ->middleware('role:admin,librarian')
+        ->name('borrows.index');
     Route::get('/borrow/queue', [PageController::class, 'borrows'])
         ->defaults('queue', 'borrow')
         ->middleware('role:admin,librarian')

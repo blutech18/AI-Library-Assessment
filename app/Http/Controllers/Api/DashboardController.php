@@ -7,6 +7,8 @@ use App\Http\Resources\AiCatalogStatsResource;
 use App\Http\Resources\DashboardStatsResource;
 use App\Models\Book;
 use App\Models\Borrow;
+use App\Models\FinePayment;
+use App\Models\Member;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 class DashboardController extends Controller
@@ -21,12 +23,22 @@ class DashboardController extends Controller
             ->orderByDesc('count')
             ->limit(5)
             ->pluck('count', 'genre');
+        $membersWithFineData = Member::with(['borrows', 'finePayments'])->get();
 
         return new DashboardStatsResource([
             'total_books' => Book::count(),
             'active_borrows' => Borrow::whereIn('status', [Borrow::STATUS_ACTIVE, Borrow::STATUS_OVERDUE])->count(),
-            'overdue_count' => Borrow::where('status', Borrow::STATUS_OVERDUE)->count(),
+            'overdue_count' => Borrow::liveOverdue()->count(),
             'top_genres' => $topGenres,
+            'fines' => [
+                'assessed' => round((float) Borrow::sum('fine_amount'), 2),
+                'paid' => round((float) FinePayment::sum('amount'), 2),
+                'outstanding' => round($membersWithFineData->sum(fn (Member $member) => $member->live_fine_total), 2),
+                'overdue' => round(Borrow::liveOverdue()->get()->sum(fn (Borrow $borrow) => $borrow->live_fine_amount), 2),
+                'members_with_balance' => $membersWithFineData
+                    ->filter(fn (Member $member) => $member->live_fine_total > 0)
+                    ->count(),
+            ],
             'stock_overview' => [
                 'upcoming' => Book::where('stock_status', Book::STATUS_UPCOMING)->count(),
                 'new' => Book::where('stock_status', Book::STATUS_NEW)->count(),

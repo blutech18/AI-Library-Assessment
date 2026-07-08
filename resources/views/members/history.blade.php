@@ -51,7 +51,7 @@
     </div>
 
     <div class="overflow-x-auto">
-        <table class="w-full text-sm">
+        <table class="library-data-table w-full text-sm">
             <thead class="bg-muted text-left text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border">
                 <tr>
                     <th class="px-4 py-3.5">Book</th>

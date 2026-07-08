@@ -16,6 +16,7 @@ class DashboardStatsResource extends JsonResource
             'active_borrows' => $this->resource['active_borrows'],
             'overdue_count' => $this->resource['overdue_count'],
             'top_genres' => $this->resource['top_genres'],
+            'fines' => $this->resource['fines'],
             'stock_overview' => $this->resource['stock_overview'],
         ];
     }

@@ -31,30 +31,47 @@
 
     <!-- Page Header -->
     <div class="mb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-            <h1 class="text-xl font-extrabold tracking-tight text-foreground">Inventory</h1>
-            <p class="text-[11px] text-muted-foreground mt-0.5 font-medium font-sans">
-                Manage inventory, copy counts, and availability across your library.
-            </p>
-        </div>
-        <div class="flex items-center gap-2">
-            <button @click="alert('Exporting inventory data...')" class="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3.5 py-2 text-xs font-bold text-foreground hover:bg-accent transition-all duration-200 shadow-sm">
-                <svg class="h-3.5 w-3.5 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                </svg>
-                Export
-            </button>
-            <a href="{{ route('stock.index', request('book_id', \App\Models\Book::first()?->id ?? 0)) }}"
-               class="inline-flex items-center gap-1.5 rounded-xl bg-primary text-primary-foreground hover:opacity-90 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition-all duration-200">
-                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-                </svg>
-                Add Copies
-            </a>
-        </div>
+        @if($tab === 'books')
+            <div>
+                <h1 class="text-xl font-extrabold tracking-tight text-foreground">Inventory</h1>
+                <p class="text-[11px] text-muted-foreground mt-0.5 font-medium font-sans">
+                    Manage inventory, copy counts, and availability across your library.
+                </p>
+            </div>
+            <div class="flex items-center gap-2">
+                <button @click="alert('Exporting inventory data...')" class="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3.5 py-2 text-xs font-bold text-foreground hover:bg-accent transition-all duration-200 shadow-sm">
+                    <svg class="h-3.5 w-3.5 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    Export
+                </button>
+                <a href="{{ route('stock.index', request('book_id', \App\Models\Book::first()?->id ?? 0)) }}"
+                   class="inline-flex items-center gap-1.5 rounded-xl bg-primary text-primary-foreground hover:opacity-90 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition-all duration-200">
+                    <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                    </svg>
+                    Add Copies
+                </a>
+            </div>
+        @else
+            <div>
+                <h1 class="text-xl font-extrabold tracking-tight text-foreground">Overdues & Fines Management</h1>
+                <p class="text-[11px] text-muted-foreground mt-0.5 font-medium font-sans">
+                    Track accumulated fines, overdue loan collections, and outstanding member balances.
+                </p>
+            </div>
+            <div class="flex items-center gap-2">
+                <a href="{{ route('borrows.return') }}"
+                   class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 text-white hover:bg-emerald-500 px-3.5 py-2 text-xs font-bold shadow-sm transition-all duration-200">
+                    <x-icon name="borrows" class="h-3.5 w-3.5" />
+                    Process Returns
+                </a>
+            </div>
+        @endif
     </div>
 
     <!-- 4 KPI/Stats Cards Row -->
+    @if($tab === 'books')
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <!-- Card 1: Total Titles (Blue) -->
         <div class="relative overflow-hidden rounded-2xl border border-blue-500/20 bg-gradient-to-br from-blue-500 to-indigo-600 p-5 text-white shadow-lg shadow-blue-500/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-blue-500/30 flex flex-col justify-between min-h-[120px] group">
@@ -111,7 +128,7 @@
         <div class="relative overflow-hidden rounded-2xl border border-rose-500/20 bg-gradient-to-br from-rose-500 to-pink-600 p-5 text-white shadow-lg shadow-rose-500/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-rose-500/30 flex flex-col justify-between min-h-[120px] group">
             <div class="relative z-10">
                 <p class="text-[10px] font-extrabold uppercase tracking-widest text-white/80">Incoming Copies</p>
-                <p class="text-3xl font-black tracking-tight mt-1">{{ \App\Models\BookStock::where('status', 'pending')->count() }}</p>
+                <p class="text-3xl font-black tracking-tight mt-1">{{ \App\Models\BookStock::where('status', 'pending')->sum('quantity') }}</p>
             </div>
             <div class="relative z-10 flex items-center mt-3">
                 <span class="inline-flex items-center gap-1 rounded-full bg-emerald-500 px-2.5 py-0.5 text-[10px] font-extrabold text-white shadow-sm ring-1 ring-white/10">
@@ -124,7 +141,123 @@
             </div>
         </div>
     </div>
+    @endif
 
+    @if($tab === 'overdue')
+    <!-- Fine & Overdue Summary Row -->
+    <div class="grid gap-5 lg:grid-cols-3 mb-5">
+        <!-- Fine Summary Card -->
+        <div class="rounded-2xl border border-border bg-card p-5 shadow-sm min-w-0">
+            <h2 class="text-base font-bold text-foreground mb-3 flex items-center gap-1.5 font-serif">
+                <x-icon name="credit-card" class="h-4.5 w-4.5 text-muted-foreground" />
+                <span>Fine Summary</span>
+            </h2>
+            <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                    <span class="text-sm font-semibold text-muted-foreground">Overdue fines</span>
+                    <span class="text-xl font-extrabold text-[#DC2626]">${{ number_format($fineStats['fines']['overdue'], 2) }}</span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-sm font-semibold text-muted-foreground">Outstanding</span>
+                    <span class="text-xl font-extrabold text-foreground">${{ number_format($fineStats['fines']['outstanding'], 2) }}</span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-sm font-semibold text-muted-foreground">Collected</span>
+                    <span class="text-xl font-extrabold text-emerald-600 dark:text-emerald-400">${{ number_format($fineStats['fines']['paid'], 2) }}</span>
+                </div>
+                <div class="rounded-xl bg-muted p-3 text-center text-xs font-semibold text-muted-foreground">
+                    Assessed total: <span class="font-bold text-foreground">${{ number_format($fineStats['fines']['assessed'], 2) }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Overdue Summary Card -->
+        <div id="overdue-summary" class="rounded-2xl border border-border bg-card p-5 shadow-sm min-w-0 lg:col-span-2 scroll-mt-6">
+            <div class="mb-3 flex items-center justify-between">
+                <h2 class="text-base font-bold text-foreground flex items-center gap-1.5 font-serif">
+                    <x-icon name="calendar" class="h-4.5 w-4.5 text-muted-foreground" />
+                    <span>Overdue Summary</span>
+                </h2>
+                <a href="{{ route('borrows.return') }}" class="text-xs font-bold text-primary">Process returns</a>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="library-data-table w-full text-left text-xs border-collapse">
+                    <thead class="border-b border-border bg-muted text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                        <tr>
+                            <th class="px-3 py-2">Book</th>
+                            <th class="px-3 py-2">Member</th>
+                            <th class="px-3 py-2">Due Date</th>
+                            <th class="px-3 py-2 text-right">Fine</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-border">
+                        @forelse($fineStats['overdue_alerts']->take(3) as $b)
+                            <tr class="hover:bg-muted/45">
+                                <td class="px-3 py-2.5 font-bold text-foreground truncate max-w-[150px]">{{ $b->book->title ?? 'Untitled' }}</td>
+                                <td class="px-3 py-2.5">
+                                    <p class="font-semibold text-foreground">{{ $b->member->user->name ?? 'Member' }}</p>
+                                </td>
+                                <td class="px-3 py-2.5 font-mono text-xs text-[#DC2626]">{{ optional($b->due_date)->format('M j, Y') }}</td>
+                                <td class="px-3 py-2.5 text-right font-bold text-[#DC2626]">${{ number_format($b->live_fine_amount, 2) }}</td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="4" class="px-3 py-5 text-center text-xs text-muted-foreground font-semibold">
+                                    No active overdue books.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Outstanding Fines by Member Card -->
+    <div class="rounded-2xl border border-border bg-card p-5 shadow-sm min-w-0">
+        <div class="mb-4 flex items-center justify-between">
+            <h2 class="text-base font-bold text-foreground flex items-center gap-1.5 font-serif">
+                <x-icon name="users" class="h-4.5 w-4.5 text-muted-foreground" />
+                <span>Outstanding Member Balances</span>
+            </h2>
+            <span class="library-chip bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 font-bold">
+                {{ $fineStats['fines']['members_with_balance'] }} members
+            </span>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="library-data-table w-full text-left text-xs border-collapse">
+                <thead class="border-b border-border bg-muted text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                    <tr>
+                        <th class="px-3 py-2">Member</th>
+                        <th class="px-3 py-2">Code</th>
+                        <th class="px-3 py-2 text-right">Outstanding Balance</th>
+                        <th class="px-3 py-2 text-right">Action</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-border">
+                    @forelse(\App\Models\Member::with('user')->get()->filter(fn($m) => $m->live_fine_total > 0)->take(5) as $m)
+                        <tr class="hover:bg-muted/45">
+                            <td class="px-3 py-2.5 font-bold text-foreground">{{ $m->user->name ?? 'Member' }}</td>
+                            <td class="px-3 py-2.5 font-mono text-muted-foreground">{{ $m->member_code }}</td>
+                            <td class="px-3 py-2.5 text-right font-bold text-[#DC2626]">${{ number_format($m->live_fine_total, 2) }}</td>
+                            <td class="px-3 py-2.5 text-right">
+                                <a href="{{ route('members.show', $m) }}" class="text-xs font-bold text-primary hover:underline">View Profile</a>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="4" class="px-3 py-5 text-center text-xs text-muted-foreground font-semibold">
+                                No members with outstanding balances.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+    @endif
+
+    @if($tab === 'books')
     <!-- Stock Activity Section -->
     <div class="mb-5 rounded-xl border border-border bg-card p-5 shadow-sm transition-all duration-200">
         <h2 class="text-xs font-bold text-foreground uppercase tracking-wider mb-3">Recent Stock Activity</h2>
@@ -175,7 +308,7 @@
                     <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground">
                         <x-icon name="search" class="h-3.5 w-3.5" />
                     </span>
-                    <input type="text" name="search" value="{{ request('search') }}" placeholder="Search books, ISBN, or accession"
+                    <input type="text" name="search" value="{{ request('search') }}" placeholder="Search books, ISBN, or author"
                            class="w-60 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 py-2 pl-9 pr-3 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:border-[#2f54eb] focus:outline-none focus:ring-1 focus:ring-[#2f54eb] shadow-sm transition-all duration-200">
                 </div>
 
@@ -251,9 +384,9 @@
     </div>
 
     <!-- Book Inventory Table Container -->
-    <div class="overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-sm">
+    <div class="overflow-x-auto rounded-xl border border-border bg-card text-card-foreground shadow-sm">
         
-        <table class="w-full text-left text-xs border-collapse">
+        <table class="library-data-table w-full text-left text-xs border-collapse">
             <thead class="bg-slate-50 dark:bg-slate-900 text-muted-foreground text-[10px] font-bold uppercase tracking-wider border-b border-border select-none">
                 <tr>
                     <th class="px-4 py-3 w-10 text-center">
@@ -441,6 +574,7 @@
             </div>
         </div>
     </div>
+    @endif
 
 </div>
 @endsection

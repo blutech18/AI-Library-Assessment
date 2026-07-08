@@ -117,6 +117,26 @@
         .font-serif { font-family: 'Plus Jakarta Sans', sans-serif !important; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .library-table-wrap { width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
+        .library-data-table { width: 100%; border-collapse: collapse; table-layout: auto; }
+        .library-data-table th,
+        .library-data-table td { vertical-align: middle; }
+        .library-data-table th { white-space: nowrap; }
+        .library-data-table td { overflow-wrap: anywhere; }
+        .library-data-table td :is(a, span, p, div) { min-width: 0; }
+        .library-data-table td [class*="inline-flex"] { vertical-align: middle; }
+        .library-data-table .table-actions,
+        .library-data-table td.table-actions { white-space: nowrap; text-align: right; }
+        .library-data-table thead,
+        .library-data-table tbody,
+        .library-data-table tr,
+        .library-data-table th,
+        .library-data-table td { border-color: transparent !important; }
+        .library-data-table > :not([hidden]) ~ :not([hidden]),
+        .library-data-table tbody > :not([hidden]) ~ :not([hidden]) {
+            --tw-divide-opacity: 0 !important;
+            border-color: transparent !important;
+        }
 
         .dark .dark\:blueprint-bg {
             background-image:
@@ -403,10 +423,25 @@
                             </div>
                         </div>
                         <div class="space-y-1">
-                            <a href="{{ route('stock.global') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('stock.global') || request()->routeIs('stock.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
-                                <x-icon name="box" class="h-4.5 w-4.5 shrink-0" />
-                                <span>Inventory</span>
-                            </a>
+                            <div x-data="{ open: {{ request()->routeIs('stock.global') || request()->routeIs('stock.index') ? 'true' : 'false' }} }" class="space-y-1">
+                                <button type="button" @click="open = !open" class="group flex w-full items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('stock.global') || request()->routeIs('stock.index') ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                    <x-icon name="box" class="h-4.5 w-4.5 shrink-0" />
+                                    <span class="flex-1 text-left">Inventory Management</span>
+                                    <x-icon name="chevron-down" class="h-3.5 w-3.5 shrink-0 transition-transform duration-200" x-bind:class="open ? 'rotate-180' : ''" />
+                                </button>
+                                <div x-show="open" x-collapse>
+                                    <div class="ml-6 mt-1 space-y-1 border-l border-sidebar-border pl-3">
+                                        <a href="{{ route('stock.global', ['tab' => 'books']) }}" class="group flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition duration-200 {{ request()->routeIs('stock.global') && request('tab', 'books') === 'books' ? 'bg-sidebar-primary/10 text-sidebar-primary dark:bg-sidebar-primary dark:text-sidebar-primary-foreground' : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                            <span class="h-1.5 w-1.5 rounded-full bg-current opacity-60"></span>
+                                            <span>Books Summary</span>
+                                        </a>
+                                        <a href="{{ route('stock.global', ['tab' => 'overdue']) }}" class="group flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition duration-200 {{ request()->routeIs('stock.global') && request('tab') === 'overdue' ? 'bg-sidebar-primary/10 text-sidebar-primary dark:bg-sidebar-primary dark:text-sidebar-primary-foreground' : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                            <span class="h-1.5 w-1.5 rounded-full bg-current opacity-60"></span>
+                                            <span>Overdues Summary</span>
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
                             <a href="{{ route('members.index') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('members.index') || request()->routeIs('members.show') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
                                 <x-icon name="users" class="h-4.5 w-4.5 shrink-0" />
                                 <span>Members</span>
@@ -573,14 +608,29 @@
                     <div>
                         <p x-show="!sidebarCollapsed" class="px-3 text-[9px] font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Library</p>
                         <div class="space-y-1">
-                            <a href="{{ route('stock.global') }}" :title="sidebarCollapsed ? 'Inventory' : ''"
-                               class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-1 py-1 {{ request()->routeIs('stock.global') || request()->routeIs('stock.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}"
-                               :class="sidebarCollapsed ? 'justify-center' : 'gap-2'">
-                                <div class="w-10 h-10 shrink-0 flex items-center justify-center">
-                                    <x-icon name="box" class="h-4.5 w-4.5" />
+                            <div x-data="{ open: {{ request()->routeIs('stock.global') || request()->routeIs('stock.index') ? 'true' : 'false' }} }" class="space-y-1">
+                                <button type="button" @click="sidebarCollapsed ? (sidebarCollapsed = false, open = true) : (open = !open)" 
+                                        class="group flex w-full items-center rounded-xl text-sm font-medium transition duration-200 px-1 py-1 text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                                        :class="sidebarCollapsed ? 'justify-center ' + ({{ request()->routeIs('stock.global') || request()->routeIs('stock.index') ? 'true' : 'false' }} ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : '') : 'gap-2'">
+                                    <div class="w-10 h-10 shrink-0 flex items-center justify-center">
+                                        <x-icon name="box" class="h-4.5 w-4.5" />
+                                    </div>
+                                    <span x-show="!sidebarCollapsed" class="flex-1 text-left">Inventory Management</span>
+                                    <x-icon x-show="!sidebarCollapsed" name="chevron-down" class="h-3.5 w-3.5 shrink-0 mr-3 transition-transform duration-200" x-bind:class="open ? 'rotate-180' : ''" />
+                                </button>
+                                <div x-show="open && !sidebarCollapsed" x-collapse>
+                                    <div class="ml-6 mt-1 space-y-1 border-l border-sidebar-border pl-3">
+                                        <a href="{{ route('stock.global', ['tab' => 'books']) }}" class="group flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition duration-200 {{ request()->routeIs('stock.global') && request('tab', 'books') === 'books' ? 'bg-sidebar-primary/10 text-sidebar-primary dark:bg-sidebar-primary dark:text-sidebar-primary-foreground' : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                            <span class="h-1.5 w-1.5 rounded-full bg-current opacity-60"></span>
+                                            <span>Books Summary</span>
+                                        </a>
+                                        <a href="{{ route('stock.global', ['tab' => 'overdue']) }}" class="group flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition duration-200 {{ request()->routeIs('stock.global') && request('tab') === 'overdue' ? 'bg-sidebar-primary/10 text-sidebar-primary dark:bg-sidebar-primary dark:text-sidebar-primary-foreground' : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                            <span class="h-1.5 w-1.5 rounded-full bg-current opacity-60"></span>
+                                            <span>Overdues Summary</span>
+                                        </a>
+                                    </div>
                                 </div>
-                                <span x-show="!sidebarCollapsed" class="pr-3">Inventory</span>
-                            </a>
+                            </div>
                             <a href="{{ route('members.index') }}" :title="sidebarCollapsed ? 'Members' : ''"
                                class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-1 py-1 {{ request()->routeIs('members.index') || request()->routeIs('members.show') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}"
                                :class="sidebarCollapsed ? 'justify-center' : 'gap-2'">
@@ -599,8 +649,8 @@
                             @if(auth()->user()->isStaff())
                                 <div x-data="{ open: {{ request()->routeIs('borrows.*') || request()->routeIs('reservations.index') ? 'true' : 'false' }} }" class="space-y-1">
                                     <button type="button" @click="open = !open" :title="sidebarCollapsed ? 'Transaction Management' : ''"
-                                            class="group flex w-full items-center rounded-xl text-sm font-medium transition duration-200 px-1 py-1 {{ request()->routeIs('borrows.*') || request()->routeIs('reservations.index') ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}"
-                                            :class="sidebarCollapsed ? 'justify-center' : 'gap-2'">
+                                            class="group flex w-full items-center rounded-xl text-sm font-medium transition duration-200 px-1 py-1 text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                                            :class="sidebarCollapsed ? 'justify-center ' + ({{ request()->routeIs('borrows.*') || request()->routeIs('reservations.index') ? 'true' : 'false' }} ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : '') : 'gap-2'">
                                         <div class="w-10 h-10 shrink-0 flex items-center justify-center">
                                             <x-icon name="borrows" class="h-4.5 w-4.5" />
                                         </div>
@@ -741,7 +791,7 @@
             </div>
 
             <!-- Long Search Bar close to collapsible icon -->
-            <div class="flex-1 max-w-xs ml-3 sm:ml-6 mr-auto">
+            <div class="flex-1 max-w-[120px] sm:max-w-xs ml-2 sm:ml-6 mr-auto">
                 <form method="GET" action="{{ route('books.index') }}" class="relative w-full">
                     <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400 dark:text-slate-500">
                         <x-icon name="search" class="h-4 w-4" />
@@ -757,44 +807,7 @@
                 <!-- Role / Notify / Theme Actions -->
                 <div class="flex items-center gap-2 sm:gap-3.5 text-muted-foreground dark:text-muted-foreground">
                     
-                    @auth
-                    @if(auth()->user()->getRawOriginal('role') === 'admin')
-                    <!-- Role Dropdown -->
-                    <div class="relative">
-                        <button @click="roleMenuOpen = !roleMenuOpen" class="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-accent hover:text-accent-foreground transition">
-                            <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-                            <span class="capitalize hidden sm:inline">{{ $user->role }} demo</span>
-                            <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-                            </svg>
-                        </button>
-                        <div x-show="roleMenuOpen" @click.away="roleMenuOpen = false" x-cloak class="absolute right-0 mt-2 w-48 rounded-xl bg-popover p-2 shadow-lg border border-border text-popover-foreground z-50">
-                            <p class="text-[10px] font-bold text-muted-foreground px-3 py-1.5 uppercase tracking-wider">Demo Session</p>
-                            <span class="block rounded-lg px-3 py-2 text-xs font-semibold text-foreground bg-muted mb-2">Active: {{ ucfirst($user->role) }}</span>
-                            @if(auth()->user()->getRawOriginal('role') === 'admin')
-                                <form method="POST" action="{{ route('demo.switch-role') }}" class="space-y-1">
-                                    @csrf
-                                    @if($user->role !== 'admin')
-                                        <button type="submit" name="role" value="admin" class="w-full text-left rounded-lg px-3 py-2 text-xs font-semibold text-foreground hover:bg-accent hover:text-accent-foreground transition flex items-center gap-1.5">
-                                            <span class="h-1.5 w-1.5 rounded-full bg-slate-400"></span> Switch to Admin
-                                        </button>
-                                    @endif
-                                    @if($user->role !== 'librarian')
-                                        <button type="submit" name="role" value="librarian" class="w-full text-left rounded-lg px-3 py-2 text-xs font-semibold text-foreground hover:bg-accent hover:text-accent-foreground transition flex items-center gap-1.5">
-                                            <span class="h-1.5 w-1.5 rounded-full bg-blue-400"></span> Switch to Librarian
-                                        </button>
-                                    @endif
-                                    @if($user->role !== 'member')
-                                        <button type="submit" name="role" value="member" class="w-full text-left rounded-lg px-3 py-2 text-xs font-semibold text-foreground hover:bg-accent hover:text-accent-foreground transition flex items-center gap-1.5">
-                                            <span class="h-1.5 w-1.5 rounded-full bg-amber-400"></span> Switch to Member
-                                        </button>
-                                    @endif
-                                </form>
-                            @endif
-                        </div>
-                    </div>
-                    @endif
-                    @endauth
+                    
 
 
                     <!-- Notification Bell with Dropdown Feature -->

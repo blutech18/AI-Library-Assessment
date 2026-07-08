@@ -32,6 +32,13 @@
             'icon' => 'calendar', 
             'gradient' => 'background: linear-gradient(135deg, #f97316 0%, #f43f5e 100%);'
         ],
+        [
+            'label' => 'Fines Due',
+            'value' => '$' . number_format($stats['fines']['outstanding'], 2),
+            'hint' => $stats['fines']['members_with_balance'] . ' balances',
+            'icon' => 'credit-card',
+            'gradient' => 'background: linear-gradient(135deg, #dc2626 0%, #be123c 100%);'
+        ],
     ];
 @endphp
 
@@ -60,17 +67,19 @@
         </div>
     </section>
 
-    <section class="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+    <section class="grid gap-4 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
         @foreach($statCards as $card)
-            <div class="rounded-xl border border-border bg-card p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md duration-200">
-                <div class="flex items-center justify-between">
+            <div class="rounded-xl border border-border bg-card p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md duration-200 flex flex-col justify-between">
+                <div class="flex flex-col items-start gap-2.5">
                     <span class="flex h-[42px] w-[42px] items-center justify-center rounded-[14px] text-white" style="{{ $card['gradient'] }} box-shadow: 0 10px 20px rgba(15, 23, 42, 0.12);">
                         <x-icon :name="$card['icon']" class="h-5 w-5" />
                     </span>
                     <span class="library-chip bg-muted text-muted-foreground">{{ $card['hint'] }}</span>
                 </div>
-                <p class="mt-4 text-3xl font-extrabold text-foreground">{{ $card['value'] }}</p>
-                <p class="mt-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{{ $card['label'] }}</p>
+                <div>
+                    <p class="mt-4 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{{ $card['label'] }}</p>
+                    <p class="mt-1 text-3xl font-extrabold text-foreground">{{ $card['value'] }}</p>
+                </div>
             </div>
         @endforeach
     </section>
@@ -79,11 +88,11 @@
         <div class="mb-3 flex items-center justify-between">
             <h2 class="text-base font-bold text-foreground">Quick Actions</h2>
         </div>
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <a href="{{ route('borrows.index') }}" class="relative overflow-hidden rounded-2xl border border-blue-500/20 bg-gradient-to-br from-blue-500 to-indigo-600 p-5 text-white shadow-lg shadow-blue-500/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-blue-500/30 flex flex-col justify-between min-h-[120px] group">
+        <div class="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+            <a href="{{ route('borrows.return') }}" class="relative overflow-hidden rounded-2xl border border-blue-500/20 bg-gradient-to-br from-blue-500 to-indigo-600 p-5 text-white shadow-lg shadow-blue-500/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-blue-500/30 flex flex-col justify-between min-h-[120px] group">
                 <div class="relative z-10">
-                    <p class="text-base font-extrabold tracking-tight">Circulation</p>
-                    <p class="mt-1 text-[11px] font-medium text-white/80">Issue and return books</p>
+                    <p class="text-base font-extrabold tracking-tight">Return Queue</p>
+                    <p class="mt-1 text-[11px] font-medium text-white/80">Process book returns</p>
                     <span class="mt-5 inline-flex rounded-xl bg-white/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider backdrop-blur-md ring-1 ring-inset ring-white/20 transition-colors group-hover:bg-white/20">Open</span>
                 </div>
             </a>
@@ -111,7 +120,7 @@
         </div>
     </section>
 
-    <section class="grid gap-5 lg:grid-cols-3">
+    <section class="grid gap-5 lg:grid-cols-4">
         <div class="rounded-2xl border border-border bg-card p-5 shadow-sm lg:col-span-2 min-w-0">
             <div class="mb-4 flex items-center justify-between">
                 <div>
@@ -120,41 +129,29 @@
                 </div>
                 <a href="{{ route('borrows.index') }}" class="text-xs font-bold text-primary">Process returns</a>
             </div>
-            <div class="overflow-x-auto">
-                <table class="w-full min-w-[640px] text-left text-sm">
-                    <thead class="border-b border-border bg-muted text-[11px] font-bold uppercase tracking-[0.06em] text-muted-foreground">
-                        <tr>
-                            <th class="px-3 py-3">Book</th>
-                            <th class="px-3 py-3">Member</th>
-                            <th class="px-3 py-3">Due</th>
-                            <th class="px-3 py-3 text-right">Fine</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-border">
-                        @forelse($stats['overdue_alerts'] as $b)
-                            <tr class="hover:bg-muted/45">
-                                <td class="px-3 py-3 font-bold text-foreground">{{ $b->book->title ?? 'Untitled Book' }}</td>
-                                <td class="px-3 py-3">
-                                    <p class="text-xs font-semibold text-foreground">{{ $b->member->user->name ?? 'Member' }}</p>
-                                    <p class="text-[10px] font-mono text-muted-foreground">{{ $b->member->member_code ?? 'LIB-00000' }}</p>
-                                </td>
-                                <td class="px-3 py-3 font-mono text-xs text-[#DC2626]">{{ optional($b->due_date)->format('M j, Y') }}</td>
-                                <td class="px-3 py-3 text-right font-bold text-[#DC2626]">${{ number_format($b->fine_amount, 2) }}</td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="4" class="px-3 py-10 text-center">
-                                    <p class="text-sm font-bold text-foreground">No overdue books</p>
-                                    <p class="mt-1 text-xs text-muted-foreground">Everything is on track today.</p>
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
+            <div class="space-y-3">
+                @forelse($stats['overdue_alerts'] as $b)
+                    <a href="{{ route('borrows.return') }}" class="block p-3.5 rounded-xl bg-muted/40 border border-border/40 hover:bg-muted/80 transition-all duration-200">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="min-w-0">
+                                <p class="truncate text-xs font-bold text-foreground">{{ $b->book->title ?? 'Untitled Book' }}</p>
+                                <p class="truncate text-[10px] text-muted-foreground mt-0.5">{{ $b->member->user->name ?? 'Member' }}</p>
+                            </div>
+                            <div class="text-right shrink-0">
+                                <span class="inline-flex items-center gap-1 rounded-lg bg-red-100 dark:bg-red-900/30 px-2 py-0.5 text-[10px] font-bold text-[#DC2626]">
+                                    ${{ number_format($b->live_fine_amount, 2) }}
+                                </span>
+                                <p class="text-[9px] text-[#DC2626] font-mono mt-1 font-bold">{{ optional($b->due_date)->format('M j') }}</p>
+                            </div>
+                        </div>
+                    </a>
+                @empty
+                    <p class="py-6 text-center text-xs text-muted-foreground font-semibold">No overdue books. Everything is on track!</p>
+                @endforelse
             </div>
         </div>
 
-        <div class="space-y-5 min-w-0">
+        <div class="space-y-5 min-w-0 lg:col-span-2">
             <div class="rounded-2xl border border-border bg-card p-5 shadow-sm">
                 <div class="mb-4 flex items-center justify-between">
                     <h2 class="text-base font-bold text-foreground">Reservation Queue</h2>
@@ -235,17 +232,4 @@
             </div>
         </div>
     </section>
-
-    @if($isAdminView)
-        <section class="grid gap-3 sm:grid-cols-2">
-            <div class="rounded-xl border border-border bg-card p-4 shadow-sm">
-                <p class="text-[10px] font-bold uppercase tracking-[0.08em] text-muted-foreground">Admin Accounts</p>
-                <p class="mt-2 text-3xl font-extrabold text-foreground">{{ $stats['admins'] ?? 0 }}</p>
-            </div>
-            <div class="rounded-xl border border-border bg-card p-4 shadow-sm">
-                <p class="text-[10px] font-bold uppercase tracking-[0.08em] text-muted-foreground">Librarians</p>
-                <p class="mt-2 text-3xl font-extrabold text-foreground">{{ $stats['librarians'] ?? 0 }}</p>
-            </div>
-        </section>
-    @endif
 </div>

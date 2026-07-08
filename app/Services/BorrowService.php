@@ -19,11 +19,11 @@ class BorrowService
      *
      * @throws BusinessRuleException
      */
-    public function issue(Member $member, Book $book): Borrow
+    public function issue(Member $member, Book $book, ?string $dueDate = null): Borrow
     {
         $this->assertCanBorrow($member, $book);
 
-        return DB::transaction(function () use ($member, $book) {
+        return DB::transaction(function () use ($member, $book, $dueDate) {
             // Lock the book row to avoid overselling copies.
             $book = Book::whereKey($book->id)->lockForUpdate()->first();
 
@@ -35,7 +35,9 @@ class BorrowService
                 'book_id' => $book->id,
                 'member_id' => $member->id,
                 'borrowed_at' => now(),
-                'due_date' => now()->addDays(app(\App\Services\LibrarySettings::class)->defaultBorrowDuration()),
+                'due_date' => $dueDate
+                    ? \Illuminate\Support\Carbon::parse($dueDate)->endOfDay()
+                    : now()->addDays(app(\App\Services\LibrarySettings::class)->defaultBorrowDuration()),
                 'status' => Borrow::STATUS_ACTIVE,
                 'fine_amount' => 0,
             ]);

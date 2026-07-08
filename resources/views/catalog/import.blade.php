@@ -57,15 +57,15 @@
             </template>
 
             <template x-if="file">
-                <div class="flex items-center justify-center gap-3">
-                    <span class="flex h-10 w-10 items-center justify-center rounded-lg bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400">
+                <div class="flex items-center justify-center gap-3 min-w-0">
+                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400">
                         <x-icon name="document" class="h-5 w-5" />
                     </span>
-                    <div class="text-left">
-                        <p class="text-sm font-bold text-foreground" x-text="file.name"></p>
+                    <div class="text-left min-w-0">
+                        <p class="text-sm font-bold text-foreground truncate max-w-[150px] sm:max-w-md" x-text="file.name" :title="file.name"></p>
                         <p class="text-xs text-muted-foreground font-mono" x-text="prettySize(file.size)"></p>
                     </div>
-                    <button type="button" @click.stop="clearFile()" class="ml-2 rounded-lg p-1 text-muted-foreground hover:bg-muted hover:text-foreground" title="Remove">
+                    <button type="button" @click.stop="clearFile()" class="ml-2 shrink-0 rounded-lg p-1 text-muted-foreground hover:bg-muted hover:text-foreground" title="Remove">
                         <x-icon name="plus" class="h-4 w-4 rotate-45" />
                     </button>
                 </div>
@@ -117,7 +117,7 @@
         </div>
 
         <div class="overflow-x-auto">
-            <table class="w-full text-sm">
+            <table class="library-data-table w-full text-sm">
                 <thead class="bg-muted text-left text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border">
                     <tr>
                         <th class="w-10 px-5 py-3.5"><input type="checkbox" @change="toggleAll($event)" :checked="allSelected" class="rounded border-input text-primary focus:ring-ring"></th>

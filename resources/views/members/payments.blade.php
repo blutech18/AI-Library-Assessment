@@ -49,7 +49,7 @@
     </div>
 
     <div class="overflow-x-auto">
-        <table class="w-full text-sm">
+        <table class="library-data-table w-full text-sm">
             <thead class="border-b border-border bg-muted text-left text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 <tr>
                     <th class="px-4 py-3.5">Paid At</th>
