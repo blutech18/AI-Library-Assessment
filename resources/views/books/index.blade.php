@@ -124,42 +124,45 @@
 
             <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
                 @foreach($preferredTopRatedBooks as $book)
-                    <a href="{{ route('books.show', $book) }}" class="group relative flex flex-col rounded-xl bg-card overflow-hidden border border-border shadow-sm hover:shadow-lg transition-all duration-300 transform hover:-translate-y-1">
-                        <div class="relative w-full aspect-[2/3] bg-slate-50 dark:bg-slate-900 border-b border-border overflow-hidden">
+                    <article class="group relative flex flex-row items-center library-card overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md bg-card rounded-2xl border border-border">
+                        <!-- Cover Image -->
+                        <div class="relative w-28 shrink-0 bg-slate-50 dark:bg-slate-900 border-r border-border self-stretch flex items-center justify-center overflow-hidden">
                             @include('partials.book-cover', [
                                 'cover_image' => $book->cover_image,
                                 'title' => $book->title,
                                 'genre' => $book->genre,
                                 'imgClass' => 'h-full w-full object-cover transition duration-300 group-hover:scale-105'
                             ])
-                            <span class="absolute top-2.5 left-2.5 rounded-full bg-amber-50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-amber-700 border border-amber-200">
+                            <span class="absolute top-2.5 left-2.5 rounded-full bg-amber-50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-amber-700 border border-amber-200 z-10">
                                 {{ number_format((float) ($book->reviews_avg_rating ?? $book->avg_rating), 1) }} stars
                             </span>
 
                             <!-- Copies overlay at bottom-right -->
-                            <div class="absolute bottom-1.5 right-1.5 rounded-md bg-black/60 px-2 py-0.5 text-[10px] font-mono font-bold text-white/90 backdrop-blur-sm">
+                            <div class="absolute bottom-1.5 right-1.5 rounded-md bg-black/60 px-2 py-0.5 text-[10px] font-mono font-bold text-white/90 backdrop-blur-sm z-10">
                                 {{ $book->available_copies }}/{{ $book->total_copies }} copies
                             </div>
                         </div>
 
                         <div class="p-3.5 flex flex-col flex-grow">
                             <div class="flex-1 min-w-0">
-                                <h3 class="font-serif font-bold text-[13px] text-foreground leading-tight group-hover:text-primary transition duration-200 line-clamp-2" title="{{ $book->title }}">
-                                    {{ $book->title }}
+                                <h3 class="font-serif font-bold text-[13px] text-foreground leading-tight group-hover:text-primary transition duration-200 truncate" title="{{ $book->title }}">
+                                    <a href="{{ route('books.show', $book) }}" class="after:absolute after:inset-0 focus:outline-none block truncate">
+                                        {{ $book->title }}
+                                    </a>
                                 </h3>
                                 <p class="text-[11px] text-muted-foreground mt-0.5 truncate">
                                     @foreach($book->authors as $idx => $a)
-                                        <a href="{{ route('books.by-author', $a) }}" class="hover:text-foreground transition" onclick="event.stopPropagation()">{{ $a->name }}</a>@if($idx < $book->authors->count() - 1), @endif
+                                        <a href="{{ route('books.by-author', $a) }}" class="relative z-10 hover:text-foreground transition">{{ $a->name }}</a>@if($idx < $book->authors->count() - 1), @endif
                                     @endforeach
                                     @if($book->authors->isEmpty()){{ $book->author }}@endif
                                 </p>
                             </div>
-                            <div class="pt-2.5 border-t border-border flex flex-wrap items-center gap-x-2 text-[10px] text-muted-foreground font-sans">
+                            <div class="relative z-10 pt-2.5 border-t border-border flex flex-wrap items-center gap-x-2 text-[10px] text-muted-foreground font-sans">
                                 <span class="font-semibold truncate max-w-[50%]">{{ $book->subjects->first()?->name ?? ($book->genre ?: 'General') }}</span>
                                 <span class="font-mono ml-auto whitespace-nowrap">{{ $book->reviews_count }} ratings</span>
                             </div>
                         </div>
-                    </a>
+                    </article>
                 @endforeach
             </div>
         </div>
@@ -168,18 +171,18 @@
     <!-- Catalog Grid -->
     <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
         @forelse($books as $book)
-            <a href="{{ route('books.show', $book) }}" class="group relative flex flex-col library-card overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
-                <!-- Cover Image (Poster aspect ratio) -->
-                <div class="relative w-full aspect-[2/3] bg-slate-50 dark:bg-slate-900 border-b border-border flex items-center justify-center overflow-hidden">
+            <article class="group relative flex flex-col library-card overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-primary/5 bg-card rounded-2xl border border-border">
+                <!-- Cover Image Card -->
+                <div class="relative aspect-[2/3] w-full bg-slate-50 dark:bg-slate-900 overflow-hidden flex items-center justify-center">
                     @include('partials.book-cover', [
                         'cover_image' => $book->cover_image,
                         'title' => $book->title,
                         'genre' => $book->genre,
-                        'imgClass' => 'h-full w-full object-cover transition duration-300 group-hover:scale-105'
+                        'imgClass' => 'w-full h-full object-cover transition duration-500 group-hover:scale-110'
                     ])
 
-                    <!-- Quick status badge on the card -->
-                    <div class="absolute top-2.5 left-2.5">
+                    <!-- Status Badge Overlay -->
+                    <div class="absolute top-2 left-2 z-10">
                         @if(in_array($book->ai_status, ['pending', 'processing'], true))
                             <span class="inline-flex items-center justify-center gap-1 rounded-full bg-blue-50 dark:bg-blue-950/60 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-blue-700 dark:text-blue-400 border border-blue-200/50 dark:border-blue-900/50 leading-none">
                                 <x-icon name="spinner" class="h-3 w-3 animate-spin" />
@@ -188,13 +191,13 @@
                         @else
                             @include('partials.stock-badge', [
                                 'book' => $book,
-                                'baseClass' => 'inline-flex items-center justify-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider leading-none'
+                                'baseClass' => 'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider shadow-sm backdrop-blur-md'
                             ])
                         @endif
                     </div>
-
-                    <!-- Copies overlay at bottom-right -->
-                    <div class="absolute bottom-1.5 right-1.5 rounded-md bg-black/60 px-2 py-0.5 text-[10px] font-mono font-bold text-white/90 backdrop-blur-sm">
+                    
+                    <!-- Copies Overlay -->
+                    <div class="absolute bottom-2 right-2 z-10 rounded-md bg-black/60 px-2 py-0.5 text-[10px] font-mono font-bold text-white shadow-sm backdrop-blur-md">
                         {{ $book->available_copies }}/{{ $book->total_copies }} copies
                     </div>
                 </div>
@@ -203,28 +206,30 @@
                 <!-- Card Info -->
                 <div class="p-3.5 flex flex-col flex-grow">
                     <div class="flex-1 min-w-0">
-                        <h3 class="font-serif font-bold text-[13px] text-foreground leading-tight group-hover:text-primary transition duration-200 line-clamp-2" title="{{ $book->title }}">
-                            {{ $book->title }}
+                        <h3 class="font-serif font-bold text-[13px] text-foreground leading-tight group-hover:text-primary transition duration-200 truncate" title="{{ $book->title }}">
+                            <a href="{{ route('books.show', $book) }}" class="after:absolute after:inset-0 focus:outline-none block truncate">
+                                {{ $book->title }}
+                            </a>
                         </h3>
                         <p class="text-[11px] text-muted-foreground mt-0.5 truncate">
                             @foreach($book->authors as $idx => $a)
-                                <a href="{{ route('books.by-author', $a) }}" class="hover:text-foreground transition" onclick="event.stopPropagation()">{{ $a->name }}</a>@if($idx < $book->authors->count() - 1), @endif
+                                <a href="{{ route('books.by-author', $a) }}" class="relative z-10 hover:text-foreground transition">{{ $a->name }}</a>@if($idx < $book->authors->count() - 1), @endif
                             @endforeach
                             @if($book->authors->isEmpty()){{ $book->author }}@endif
                         </p>
                     </div>
 
-                    <div class="pt-2.5 border-t border-border text-[10px] text-muted-foreground font-sans">
+                    <div class="relative z-10 pt-2.5 border-t border-border text-[10px] text-muted-foreground font-sans">
                         <div class="flex flex-wrap gap-1">
                             @forelse($book->subjects->take(2) as $subject)
-                                <span class="rounded-md bg-blue-50 dark:bg-blue-950/30 px-1.5 py-0.5 font-bold text-primary">{{ $subject->name }}</span>
+                                <a href="{{ route('books.index', ['subject' => $subject->slug]) }}" class="rounded-md bg-blue-50 dark:bg-blue-950/30 px-1.5 py-0.5 font-bold text-primary hover:bg-blue-100 transition">{{ $subject->name }}</a>
                             @empty
                                 <span class="font-semibold truncate">{{ $book->genre ?: 'General' }}</span>
                             @endforelse
                         </div>
                     </div>
                 </div>
-            </a>
+            </article>
         @empty
             <div class="col-span-full py-16 text-center">
                 <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-primary">

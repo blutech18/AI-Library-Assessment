@@ -1427,6 +1427,82 @@ class PageController extends Controller
         return view('reviews.index', compact('reviews', 'filters', 'stats', 'ratingCounts'));
     }
 
+    public function reports(Request $request): View
+    {
+        $filters = [
+            'search' => trim((string) $request->query('search', '')),
+            'reason' => (string) $request->query('reason', 'all'),
+            'date_filter' => (string) $request->query('date_filter', 'all'),
+            'sort' => (string) $request->query('sort', 'latest'),
+        ];
+
+        if (! in_array($filters['reason'], ['all', 'Damaged', 'Incorrect Info', 'Missing Pages', 'Other'], true)) {
+            $filters['reason'] = 'all';
+        }
+
+        if (! in_array($filters['date_filter'], ['all', 'today', 'week', 'month', 'older'], true)) {
+            $filters['date_filter'] = 'all';
+        }
+
+        if (! in_array($filters['sort'], ['latest', 'oldest'], true)) {
+            $filters['sort'] = 'latest';
+        }
+
+        $baseQuery = \App\Models\BookReport::query();
+
+        $stats = [
+            'total' => (clone $baseQuery)->count(),
+            'this_month' => (clone $baseQuery)->whereBetween('created_at', [now()->startOfMonth(), now()->endOfMonth()])->count(),
+            'with_details' => (clone $baseQuery)->whereNotNull('details')->where('details', '!=', '')->count(),
+            'unique_books' => (clone $baseQuery)->distinct('book_id')->count('book_id'),
+        ];
+
+        $reasonCounts = [];
+        foreach (['Damaged', 'Incorrect Info', 'Missing Pages', 'Other'] as $reason) {
+            $reasonCounts[$reason] = (clone $baseQuery)->where('reason', $reason)->count();
+        }
+
+        $query = (clone $baseQuery)->with(['book', 'user']);
+
+        if ($filters['search'] !== '') {
+            $search = $filters['search'];
+            $query->where(function ($q) use ($search) {
+                $q->where('reason', 'like', "%{$search}%")
+                    ->orWhere('details', 'like', "%{$search}%")
+                    ->orWhereHas('book', function ($bookQuery) use ($search) {
+                        $bookQuery->where('title', 'like', "%{$search}%")
+                            ->orWhere('author', 'like', "%{$search}%")
+                            ->orWhere('isbn', 'like', "%{$search}%");
+                    })
+                    ->orWhereHas('user', function ($userQuery) use ($search) {
+                        $userQuery->where('name', 'like', "%{$search}%")
+                            ->orWhere('email', 'like', "%{$search}%");
+                    });
+            });
+        }
+
+        if ($filters['reason'] !== 'all') {
+            $query->where('reason', $filters['reason']);
+        }
+
+        match ($filters['date_filter']) {
+            'today' => $query->whereDate('created_at', now()->toDateString()),
+            'week' => $query->whereBetween('created_at', [now()->startOfWeek(), now()->endOfWeek()]),
+            'month' => $query->whereBetween('created_at', [now()->startOfMonth(), now()->endOfMonth()]),
+            'older' => $query->where('created_at', '<', now()->startOfMonth()),
+            default => null,
+        };
+
+        match ($filters['sort']) {
+            'oldest' => $query->oldest(),
+            default => $query->latest(),
+        };
+
+        $reports = $query->paginate(15)->withQueryString();
+
+        return view('reports.index', compact('reports', 'filters', 'stats', 'reasonCounts'));
+    }
+
     public function activityLogs(): View
     {
         $activities = collect();
@@ -1685,7 +1761,9 @@ class PageController extends Controller
         foreach ($staff as $s) {
             $s->notify(new \App\Notifications\GenericNotification(
                 "Book reported: '" . $book->title . "' was flagged for " . $request->reason,
-                $book->title
+                $book->title,
+                route('reports.index'),
+                'book_reported'
             ));
         }
 

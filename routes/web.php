@@ -102,6 +102,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/reservations', [PageController::class, 'reservations'])->name('reservations.index');
     Route::post('/reservations/{reservation}/cancel', [PageController::class, 'cancelReservation'])->name('reservations.cancel');
     Route::get('/reviews', [PageController::class, 'reviews'])->name('reviews.index');
+    Route::get('/reports', [PageController::class, 'reports'])
+        ->middleware('role:admin,librarian')
+        ->name('reports.index');
     Route::get('/my-borrows', [PageController::class, 'memberHistory'])
         ->middleware('role:member')
         ->name('member.history');
