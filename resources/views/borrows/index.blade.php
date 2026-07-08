@@ -6,11 +6,11 @@
     $isStaff = auth()->user()->isStaff();
     $queue ??= $isStaff ? 'borrow' : 'history';
     $isReturnQueue = $isStaff && $queue === 'return';
-    $pageTitle = $isStaff ? ($isReturnQueue ? 'Return Queue' : 'Borrow History') : 'Borrowing History';
+    $pageTitle = $isStaff ? ($isReturnQueue ? 'Return Queue' : 'Borrow Request') : 'Transaction History';
     $pageSubtitle = $isStaff
         ? ($isReturnQueue ? 'Process active and overdue book returns.' : 'Issue books and review borrowed, overdue, returned, and cancelled request activity.')
         : 'Review your active loans and completed reading history.';
-    $listTitle = $isStaff ? ($isReturnQueue ? 'Books Awaiting Return' : 'All Borrow Records') : 'Borrowing History';
+    $listTitle = $isStaff ? ($isReturnQueue ? 'Books Awaiting Return' : 'Borrow Requests') : 'Transaction History';
 @endphp
 <div x-data="borrowManager(
     {{ json_encode($members->map(fn($m) => [

@@ -38,6 +38,9 @@ Route::middleware('auth')->group(function () {
         ->middleware('role:librarian')->name('librarian.dashboard');
     Route::get('/member/dashboard', [PageController::class, 'memberDashboard'])
         ->middleware('role:member')->name('member.dashboard');
+    Route::post('/member/ai-helper', [PageController::class, 'memberAiHelper'])
+        ->middleware('role:member')
+        ->name('member.ai-helper');
 
     // Admin-only staff management (not available to librarians)
     Route::middleware('role:admin')->group(function () {
@@ -47,7 +50,9 @@ Route::middleware('auth')->group(function () {
     });
 
     // Authenticated catalog management and actions
-    Route::get('/books', [PageController::class, 'booksManage'])->name('books.manage');
+    Route::get('/books', [PageController::class, 'booksManage'])
+        ->middleware('role:admin,librarian')
+        ->name('books.manage');
     Route::post('/books/{book}/report', [PageController::class, 'reportBook'])->name('books.report');
 
     // Recommendations are member-only.
