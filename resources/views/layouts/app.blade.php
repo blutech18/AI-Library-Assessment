@@ -958,6 +958,11 @@
                                                     'bg' => 'bg-teal-50 dark:bg-teal-950/40 border-teal-200 dark:border-teal-900/30',
                                                     'text' => 'text-teal-600 dark:text-teal-450'
                                                 ],
+                                                str_contains($nType, 'csv') => [
+                                                    'name' => 'import',
+                                                    'bg' => 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-900/30',
+                                                    'text' => 'text-emerald-600 dark:text-emerald-450'
+                                                ],
                                                 str_contains($nType, 'pdf') => [
                                                     'name' => 'import',
                                                     'bg' => 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-900/30',

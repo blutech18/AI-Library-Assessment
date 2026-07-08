@@ -18,13 +18,23 @@
             </p>
         </div>
         @if($isStaff)
-            <a href="{{ route('books.create') }}"
-               class="inline-flex items-center gap-1.5 rounded-xl bg-primary text-primary-foreground hover:opacity-90 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition-all duration-200">
-                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-                </svg>
-                Add Book
-            </a>
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="{{ route('operations.import') }}"
+                   class="inline-flex items-center gap-1.5 rounded-xl border border-border bg-background px-3.5 py-2 text-xs font-bold text-foreground shadow-sm transition-all duration-200 hover:bg-muted">
+                    <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M7 16.5V7m0 0L3.5 10.5M7 7l3.5 3.5M17 7v9.5m0 0l3.5-3.5M17 16.5l-3.5-3.5" />
+                    </svg>
+                    Import CSV
+                </a>
+
+                <a href="{{ route('books.create') }}"
+                   class="inline-flex items-center gap-1.5 rounded-xl bg-primary text-primary-foreground hover:opacity-90 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition-all duration-200">
+                    <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                    </svg>
+                    Add Book
+                </a>
+            </div>
         @endif
     </div>
 

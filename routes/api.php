@@ -64,6 +64,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('catalog/status/{importId}', [PdfImportController::class, 'status']);
     Route::post('catalog/confirm', [PdfImportController::class, 'confirm']);
 
+    // CSV bulk import (preview + confirm)
+    Route::post('csv/preview', [\App\Http\Controllers\Api\CsvImportController::class, 'preview']);
+    Route::post('csv/confirm', [\App\Http\Controllers\Api\CsvImportController::class, 'confirm']);
+
     // AI #3 - recommendations (AC-66, AC-67, AC-80)
     Route::get('recommendations', [RecommendationController::class, 'index']);
 
