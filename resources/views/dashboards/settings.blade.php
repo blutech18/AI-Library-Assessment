@@ -59,7 +59,7 @@
                         {{ \Illuminate\Support\Str::of($user->name)->explode(' ')->map(fn($p) => mb_substr($p, 0, 1))->take(2)->implode('') }}
                     </div>
                     <div>
-                        <p class="text-[9px] font-black uppercase tracking-[0.2em] text-white/70">AdaptiveHub Profile</p>
+                        <p class="text-[9px] font-black uppercase tracking-[0.2em] text-white/70">Adaptive Library System Profile</p>
                         <h1 class="text-2xl font-black tracking-tight text-white mt-0.5">{{ $user->name }}</h1>
                         <div class="mt-2.5 flex flex-wrap gap-2">
                             <span class="rounded-full bg-white/10 px-3 py-1 text-[10px] font-bold text-white border border-white/10 backdrop-blur-md">Card #{{ $memberStats['member_code'] }}</span>
@@ -129,7 +129,7 @@
                             
                             <div class="flex items-center justify-between w-full relative z-10">
                                 @if($late)
-                                    <span class="inline-flex items-center rounded-full bg-rose-500/20 border border-rose-450/30 px-2.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-rose-100 animate-pulse">
+                                    <span class="inline-flex items-center rounded-full bg-amber-500/20 border border-amber-500/30 px-2.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-amber-200 animate-pulse">
                                         {{ abs($dLeft) }}d Overdue
                                     </span>
                                 @elseif($dLeft !== null && $dLeft <= 3)
@@ -256,24 +256,33 @@
 @else
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-6">
         
-        <!-- Profile Card (Left) -->
-        <div class="{{ $user->isStaff() ? 'lg:col-span-7' : 'lg:col-span-12' }} rounded-2xl border border-border bg-card text-card-foreground p-6 shadow-sm">
-            <h2 class="text-base font-bold text-foreground font-serif mb-6">Profile</h2>
-            
-            <div class="flex items-center gap-4 mb-6">
-                <!-- Large circle avatar -->
-                <span class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-primary/10 text-lg font-bold uppercase text-primary ring-2 ring-background">
-                    {{ \Illuminate\Support\Str::of($user->name)->explode(' ')->map(fn($p) => mb_substr($p,0,1))->take(2)->implode('') }}
-                </span>
-                <div>
-                    <div class="text-base font-bold text-foreground">{{ $user->name }}</div>
-                    <div class="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary mt-1 ring-1 ring-inset ring-primary/20 uppercase tracking-wide">
-                        {{ $user->role }}
+        <!-- Left Side: Profile & Settings -->
+        <div class="{{ $user->isStaff() ? 'lg:col-span-7' : 'lg:col-span-12' }} space-y-6">
+            <!-- Welcome Header Card -->
+            <section class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between rounded-3xl bg-gradient-to-r from-blue-600 to-indigo-700 border border-blue-500/20 p-6 text-white shadow-lg shadow-blue-500/10 relative overflow-hidden mb-6">
+                <div class="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.12),transparent)] pointer-events-none"></div>
+                <div class="absolute -right-10 -bottom-10 h-40 w-40 rounded-full bg-white/5 blur-2xl pointer-events-none"></div>
+                
+                <div class="flex items-center gap-4 relative z-10">
+                    <div class="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/15 border border-white/15 text-xl font-black text-white shadow-inner">
+                        {{ \Illuminate\Support\Str::of($user->name)->explode(' ')->map(fn($p) => mb_substr($p,0,1))->take(2)->implode('') }}
+                    </div>
+                    <div>
+                        <p class="text-[9px] font-black uppercase tracking-[0.2em] text-white/70">Adaptive Library System Profile</p>
+                        <h1 class="text-2xl font-black tracking-tight text-white mt-0.5">{{ $user->name }}</h1>
+                        <div class="mt-2.5 flex flex-wrap gap-2">
+                            <span class="rounded-full bg-white/10 px-3 py-1 text-[10px] font-bold text-white border border-white/10 backdrop-blur-md uppercase tracking-wide">
+                                {{ $user->role }}
+                            </span>
+                        </div>
                     </div>
                 </div>
-            </div>
+            </section>
 
-            <form method="POST" action="{{ route('system.settings.save') }}" class="space-y-4">
+            <!-- Profile Settings Form -->
+            <div class="rounded-2xl border border-border bg-card text-card-foreground p-6 shadow-sm">
+                <h2 class="text-base font-bold text-foreground font-serif mb-6">Profile Settings</h2>
+                <form method="POST" action="{{ route('system.settings.save') }}" class="space-y-4">
                 @csrf
                 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -333,6 +342,37 @@
                 </div>
                 @endif
 
+                @if($user->isMember())
+                <div class="rounded-xl border border-border bg-muted/30 p-4">
+                    <label class="block text-xs font-bold text-muted-foreground uppercase tracking-wide">Reading interests</label>
+                    <div class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+                        @foreach($subjects as $subject)
+                            <div class="rounded-xl border border-border bg-card p-3">
+                                <label class="flex cursor-pointer items-center gap-2 text-xs font-extrabold text-foreground">
+                                    <input type="checkbox" name="subject_ids[]" value="{{ $subject->id }}" @checked(in_array($subject->id, old('subject_ids', $selectedSubjectIds), true))
+                                           class="h-3.5 w-3.5 rounded border-input text-primary focus:ring-primary">
+                                    <span>{{ $subject->name }}</span>
+                                </label>
+                                @if($subject->children->isNotEmpty())
+                                    <div class="mt-2 flex flex-wrap gap-1.5">
+                                        @foreach($subject->children as $child)
+                                            <label class="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-border px-2 py-1 text-[10px] font-bold text-muted-foreground">
+                                                <input type="checkbox" name="subject_ids[]" value="{{ $child->id }}" @checked(in_array($child->id, old('subject_ids', $selectedSubjectIds), true))
+                                                       class="h-3 w-3 rounded border-input text-primary focus:ring-primary">
+                                                <span>{{ $child->name }}</span>
+                                            </label>
+                                        @endforeach
+                                    </div>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+                    @error('subject_ids')
+                        <p class="mt-2 text-xs text-red-500">{{ $message }}</p>
+                    @enderror
+                </div>
+                @endif
+
                 <div class="pt-2">
                     <button type="submit"
                             class="inline-flex items-center rounded-xl bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 px-5 py-2.5 text-sm font-bold shadow-sm hover:bg-slate-800 dark:hover:bg-slate-200 transition">
@@ -341,13 +381,15 @@
                 </div>
             </form>
         </div>
+        </div>
 
         <!-- Library Rules Card (Right) -->
+        @if($user->isStaff())
         <div class="lg:col-span-5 rounded-2xl border border-border bg-card text-card-foreground p-6 shadow-sm flex flex-col justify-between">
             <div>
                 <h2 class="text-base font-bold text-foreground font-serif">Library rules</h2>
                 <p class="text-xs text-muted-foreground mt-0.5 mb-6">Read-only - configured by administrator</p>
-                
+
                 <div class="divide-y divide-border">
                     <div class="flex items-center justify-between py-3.5 text-sm">
                         <span class="text-muted-foreground font-medium">Fine rate</span>
@@ -372,8 +414,10 @@
                 </div>
             </div>
         </div>
+        @endif
 
-    </div>
+        </div>
+
 @endif
 
 <!-- System Health Row (Bottom) - Admin/Librarian Only -->
@@ -436,7 +480,7 @@
         </div>
         <div class="flex items-center gap-2.5">
             <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400">
-                <svg class="h-4.5 w-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
                 </svg>
             </div>
@@ -460,7 +504,7 @@
         </div>
         <div class="flex items-center gap-2.5">
             <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400">
-                <svg class="h-4.5 w-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                 </svg>
             </div>

@@ -101,10 +101,16 @@
                             {{ $book->genre ?: 'General Literature' }}
                         </span>
 
-                        <!-- Title & Author -->
+                        <!-- Title & Authors -->
                         <h1 class="text-3xl font-extrabold text-foreground tracking-tight leading-tight font-serif">{{ $book->title }}</h1>
                         <p class="text-sm font-semibold text-muted-foreground mt-1.5">
-                            by <span class="text-foreground font-bold">{{ $book->author }}</span>
+                            by
+                            @foreach($book->authors as $idx => $author)
+                                <a href="{{ route('books.by-author', $author) }}" class="text-foreground font-bold hover:text-primary transition">{{ $author->name }}</a>@if($idx < $book->authors->count() - 1)<span class="text-muted-foreground">, </span>@endif
+                            @endforeach
+                            @if($book->authors->isEmpty())
+                                <span class="text-foreground font-bold">{{ $book->author }}</span>
+                            @endif
                         </p>
 
                         <!-- Rating Summary Row -->
@@ -118,6 +124,17 @@
                             <span>&bull;</span>
                             <span class="hover:text-foreground transition-colors cursor-pointer">{{ $book->review_count }} Reviews</span>
                         </div>
+
+                        @if($book->subjects->isNotEmpty())
+                            <div class="mt-4 flex flex-wrap gap-2">
+                                @foreach($book->subjects as $subject)
+                                    <a href="{{ route('books.index', ['subject' => $subject->slug]) }}"
+                                       class="rounded-full bg-blue-50 dark:bg-blue-950/30 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-primary transition hover:bg-blue-100 dark:hover:bg-blue-900/40">
+                                        {{ $subject->name }}
+                                    </a>
+                                @endforeach
+                            </div>
+                        @endif
                     </div>
 
                     <!-- Heart Wishlist Toggle Button -->
@@ -243,6 +260,26 @@
                                 @endforelse
                             </div>
                         </div>
+                        <div class="flex justify-between border-b border-border/60 py-2.5 text-xs sm:col-span-2">
+                            <span class="font-bold text-muted-foreground">Publisher</span>
+                            <span class="text-foreground font-bold">
+                                @if($book->publisher)
+                                    <a href="{{ route('books.by-publisher', $book->publisher) }}" class="hover:text-primary transition">{{ $book->publisher->name }}</a>
+                                @else
+                                    <span class="text-muted-foreground/60 font-semibold">Not recorded</span>
+                                @endif
+                            </span>
+                        </div>
+                        <div class="flex justify-between border-b border-border/60 py-2.5 text-xs sm:col-span-2">
+                            <span class="font-bold text-muted-foreground">Subjects &amp; Topics</span>
+                            <div class="flex flex-wrap gap-1.5 justify-end">
+                                @forelse($book->subjects as $subject)
+                                    <a href="{{ route('books.index', ['subject' => $subject->slug]) }}" class="rounded-lg bg-indigo-50 dark:bg-indigo-950/30 px-2 py-0.5 text-[9px] font-bold text-indigo-700 dark:text-indigo-300">{{ $subject->name }}</a>
+                                @empty
+                                    <span class="text-muted-foreground/60 font-semibold">No attached subjects</span>
+                                @endforelse
+                            </div>
+                        </div>
                     </div>
 
                     <!-- Tab: Cataloging -->
@@ -285,11 +322,15 @@
                     <div class="grid grid-cols-2 gap-2 text-xs">
                         <div>
                             <span class="text-muted-foreground">Section</span>
-                            <p class="font-bold text-foreground mt-0.5">{{ $book->genre ?: 'General' }}</p>
+                            <p class="font-bold text-foreground mt-0.5">{{ $book->shelf_section ?: 'Not assigned' }}</p>
                         </div>
                         <div>
-                            <span class="text-muted-foreground">Call number</span>
-                            <p class="font-bold text-foreground mt-0.5">{{ $book->isbn ?: 'Pending' }}</p>
+                            <span class="text-muted-foreground">Row / Bay</span>
+                            <p class="font-bold text-foreground mt-0.5">{{ $book->shelf_row ?: '—' }}</p>
+                        </div>
+                        <div class="col-span-2">
+                            <span class="text-muted-foreground">Call Number</span>
+                            <p class="font-bold font-mono text-foreground mt-0.5">{{ $book->call_number ?: 'Pending' }}</p>
                         </div>
                     </div>
                 </div>

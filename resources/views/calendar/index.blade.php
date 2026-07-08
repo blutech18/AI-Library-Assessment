@@ -5,35 +5,35 @@
 @php
     $typeStyles = [
         'due' => 'border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-500/20 dark:bg-blue-500/15 dark:text-blue-200',
-        'overdue' => 'border-red-200 bg-red-50 text-red-700 dark:border-red-500/25 dark:bg-red-500/15 dark:text-red-200',
+        'overdue' => 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/25 dark:bg-amber-500/15 dark:text-amber-200',
         'returned' => 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/15 dark:text-emerald-200',
         'reservation_pending' => 'border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-500/20 dark:bg-indigo-500/15 dark:text-indigo-200',
         'reservation_borrowed' => 'border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-500/20 dark:bg-sky-500/15 dark:text-sky-200',
         'reservation_cancelled' => 'border-slate-200 bg-slate-50 text-slate-600 dark:border-white/10 dark:bg-white/10 dark:text-slate-200',
-        'stock_expected' => 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/20 dark:bg-amber-500/15 dark:text-amber-200',
+        'stock_expected' => 'border-teal-200 bg-teal-50 text-teal-700 dark:border-teal-500/20 dark:bg-teal-500/15 dark:text-teal-200',
         'stock_received' => 'border-teal-200 bg-teal-50 text-teal-700 dark:border-teal-500/20 dark:bg-teal-500/15 dark:text-teal-200',
         'review' => 'border-fuchsia-200 bg-fuchsia-50 text-fuchsia-700 dark:border-fuchsia-500/20 dark:bg-fuchsia-500/15 dark:text-fuchsia-200',
     ];
     $typeDots = [
         'due' => 'bg-blue-500',
-        'overdue' => 'bg-red-500',
+        'overdue' => 'bg-amber-500',
         'returned' => 'bg-emerald-500',
         'reservation_pending' => 'bg-indigo-500',
         'reservation_borrowed' => 'bg-sky-500',
         'reservation_cancelled' => 'bg-slate-400',
-        'stock_expected' => 'bg-amber-500',
+        'stock_expected' => 'bg-teal-500',
         'stock_received' => 'bg-teal-500',
         'review' => 'bg-fuchsia-500',
     ];
     $arrow = '<span class="text-muted-foreground/50 mx-0.5">→</span>';
     $typeStatusHtml = [
         'due' => '<span class="text-blue-600 dark:text-blue-400">Borrowed</span>',
-        'overdue' => '<span class="text-blue-600 dark:text-blue-400">Borrowed</span>' . $arrow . '<span class="text-red-600 dark:text-red-400">Overdue</span>',
+        'overdue' => '<span class="text-blue-600 dark:text-blue-400">Borrowed</span>' . $arrow . '<span class="text-amber-600 dark:text-amber-400">Overdue</span>',
         'returned' => '<span class="text-blue-600 dark:text-blue-400">Borrowed</span>' . $arrow . '<span class="text-emerald-600 dark:text-emerald-400">Returned</span>',
         'reservation_pending' => '<span class="text-indigo-600 dark:text-indigo-400">Pending</span>',
         'reservation_borrowed' => '<span class="text-indigo-600 dark:text-indigo-400">Pending</span>' . $arrow . '<span class="text-sky-600 dark:text-sky-400">Borrowed</span>',
         'reservation_cancelled' => '<span class="text-indigo-600 dark:text-indigo-400">Pending</span>' . $arrow . '<span class="text-slate-500 dark:text-slate-400">Cancelled</span>',
-        'stock_expected' => '<span class="text-amber-600 dark:text-amber-400">On order</span>',
+        'stock_expected' => '<span class="text-teal-600 dark:text-teal-400">On order</span>',
         'stock_received' => '<span class="text-amber-600 dark:text-amber-400">Expected</span>' . $arrow . '<span class="text-teal-600 dark:text-teal-400">Received</span>',
         'review' => '<span class="text-fuchsia-600 dark:text-fuchsia-400">Reviewed</span>',
     ];
@@ -46,7 +46,7 @@
 function calendarFormatStatus(type) {
     const parts = {
         due: [{ text: 'Borrowed', cls: 'text-blue-600 dark:text-blue-400' }],
-        overdue: [{ text: 'Borrowed', cls: 'text-blue-600 dark:text-blue-400' }, { text: 'Overdue', cls: 'text-red-600 dark:text-red-400' }],
+        overdue: [{ text: 'Borrowed', cls: 'text-blue-600 dark:text-blue-400' }, { text: 'Overdue', cls: 'text-amber-600 dark:text-amber-400' }],
         returned: [{ text: 'Borrowed', cls: 'text-blue-600 dark:text-blue-400' }, { text: 'Returned', cls: 'text-emerald-600 dark:text-emerald-400' }],
         reservation_pending: [{ text: 'Pending', cls: 'text-indigo-600 dark:text-indigo-400' }],
         reservation_borrowed: [{ text: 'Pending', cls: 'text-indigo-600 dark:text-indigo-400' }, { text: 'Borrowed', cls: 'text-sky-600 dark:text-sky-400' }],
@@ -97,23 +97,13 @@ function calendarFormatStatus(type) {
                         </button>
                     </div>
 
-                    <div class="grid w-full gap-2 sm:w-auto sm:grid-cols-2">
+                    <div class="w-full sm:w-auto">
                         <form method="GET" action="{{ route('calendar.index') }}">
                             <label class="block">
                                 <span class="mb-1 block text-[10px] font-extrabold uppercase tracking-[0.12em] text-muted-foreground dark:text-slate-300">Month</span>
                                 <input type="month"
                                        name="month"
                                        value="{{ $month->format('Y-m') }}"
-                                       onchange="this.form.submit()"
-                                       class="min-h-11 w-full rounded-xl border border-border bg-white px-3 text-sm font-bold text-foreground shadow-sm outline-none transition [color-scheme:light] focus:border-primary focus:ring-2 focus:ring-primary/15 dark:border-white/10 dark:bg-slate-950/70 dark:text-white dark:[color-scheme:dark] dark:focus:border-blue-400 dark:focus:ring-blue-400/20">
-                            </label>
-                        </form>
-                        <form method="GET" action="{{ route('calendar.index') }}">
-                            <label class="block">
-                                <span class="mb-1 block text-[10px] font-extrabold uppercase tracking-[0.12em] text-muted-foreground dark:text-slate-300">Jump to date</span>
-                                <input type="date"
-                                       name="date"
-                                       value="{{ $selectedDate ? $selectedDate->format('Y-m-d') : '' }}"
                                        onchange="this.form.submit()"
                                        class="min-h-11 w-full rounded-xl border border-border bg-white px-3 text-sm font-bold text-foreground shadow-sm outline-none transition [color-scheme:light] focus:border-primary focus:ring-2 focus:ring-primary/15 dark:border-white/10 dark:bg-slate-950/70 dark:text-white dark:[color-scheme:dark] dark:focus:border-blue-400 dark:focus:ring-blue-400/20">
                             </label>
@@ -131,7 +121,7 @@ function calendarFormatStatus(type) {
             </div>
             <div class="rounded-xl border border-border bg-background p-4">
                 <p class="text-[11px] font-bold uppercase tracking-[0.1em] text-muted-foreground">Due attention</p>
-                <p class="mt-2 text-2xl font-extrabold text-red-600 dark:text-red-300">{{ number_format($summary['urgent']) }}</p>
+                <p class="mt-2 text-2xl font-extrabold text-amber-600 dark:text-amber-300">{{ number_format($summary['urgent']) }}</p>
                 <p class="text-xs font-medium text-muted-foreground">due or overdue</p>
             </div>
             <div class="rounded-xl border border-border bg-background p-4">
@@ -141,7 +131,7 @@ function calendarFormatStatus(type) {
             </div>
             <div class="rounded-xl border border-border bg-background p-4">
                 <p class="text-[11px] font-bold uppercase tracking-[0.1em] text-muted-foreground">{{ $isStaff ? 'Inventory' : 'Activity' }}</p>
-                <p class="mt-2 text-2xl font-extrabold text-amber-600 dark:text-amber-300">{{ number_format($isStaff ? $summary['stock'] : $events->where('type', 'review')->count()) }}</p>
+                <p class="mt-2 text-2xl font-extrabold {{ $isStaff ? 'text-teal-600 dark:text-teal-300' : 'text-fuchsia-600 dark:text-fuchsia-300' }}">{{ number_format($isStaff ? $summary['stock'] : $events->where('type', 'review')->count()) }}</p>
                 <p class="text-xs font-medium text-muted-foreground">{{ $isStaff ? 'stock movements' : 'reviews posted' }}</p>
             </div>
         </div>
@@ -155,11 +145,11 @@ function calendarFormatStatus(type) {
                     <p class="text-xs font-medium text-muted-foreground">Click any item to open its source page.</p>
                 </div>
                 <div class="flex flex-wrap gap-2 text-[11px] font-bold text-muted-foreground">
-                    <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-red-500"></span>Overdue</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-amber-500"></span>Overdue</span>
                     <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-blue-500"></span>Due</span>
                     <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-indigo-500"></span>Holds</span>
                     @if($isStaff)
-                        <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-amber-500"></span>Stock</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-teal-500"></span>Stock</span>
                     @endif
                 </div>
             </div>
@@ -400,12 +390,12 @@ function calendarFormatStatus(type) {
                         <div class="flex gap-3 min-w-0 flex-1">
                             <span :class="`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full`" :style="{
                                 due: 'background-color: #3b82f6',
-                                overdue: 'background-color: #ef4444',
+                                overdue: 'background-color: #f59e0b',
                                 returned: 'background-color: #10b981',
                                 reservation_pending: 'background-color: #6366f1',
                                 reservation_borrowed: 'background-color: #0ea5e9',
                                 reservation_cancelled: 'background-color: #94a3b8',
-                                stock_expected: 'background-color: #f59e0b',
+                                stock_expected: 'background-color: #14b8a6',
                                 stock_received: 'background-color: #14b8a6',
                                 review: 'background-color: #d946ef'
                             }[event.type] || 'background-color: #94a3b8'"></span>

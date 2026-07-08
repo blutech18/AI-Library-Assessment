@@ -89,7 +89,7 @@
                         <h2 class="mt-1 text-lg font-black tracking-tight text-foreground">{{ $latestBorrowReceipt->book->title ?? 'Borrowed book' }}</h2>
                         <p class="mt-1 text-xs font-semibold text-muted-foreground">Checkout record for {{ $member->user->name }}.</p>
                     </div>
-                    <span class="inline-flex w-fit rounded-full px-3 py-1 text-[10px] font-black uppercase tracking-wider {{ $latestBorrowReceipt->display_status === 'overdue' ? 'bg-red-650 text-white shadow-sm' : ($latestBorrowReceipt->status === 'returned' ? 'bg-muted text-muted-foreground' : 'bg-emerald-650 text-white shadow-sm') }}">
+                    <span class="inline-flex w-fit rounded-full px-3 py-1 text-[10px] font-black uppercase tracking-wider {{ $latestBorrowReceipt->display_status === 'overdue' ? 'bg-amber-500 text-white shadow-sm' : ($latestBorrowReceipt->status === 'returned' ? 'bg-muted text-muted-foreground' : 'bg-emerald-650 text-white shadow-sm') }}">
                         {{ ucfirst($latestBorrowReceipt->display_status) }}
                     </span>
                 </div>
@@ -165,7 +165,7 @@
                                 <td class="px-5 py-4">
                                     @php
                                         $cls = $b->status === 'returned' ? 'bg-muted text-muted-foreground'
-                                            : ($b->status === 'overdue' ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400' : 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400');
+                                            : ($b->status === 'overdue' ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400' : 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400');
                                     @endphp
                                     <span class="library-chip {{ $cls }}">{{ ucfirst($b->status) }}</span>
                                 </td>

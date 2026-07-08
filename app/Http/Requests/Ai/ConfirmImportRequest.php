@@ -22,6 +22,8 @@ class ConfirmImportRequest extends FormRequest
             'books.*.genre' => ['nullable', 'string', 'max:120'],
             'books.*.description' => ['nullable', 'string'],
             'books.*.published_year' => ['nullable', 'integer', 'min:0', 'max:' . (date('Y') + 1)],
+            'books.*.publisher' => ['nullable', 'string', 'max:255'],
+            'books.*.publisher_name' => ['nullable', 'string', 'max:255'],
             'books.*.categories' => ['nullable', 'array'],
             'books.*.categories.*' => ['nullable', 'string', 'max:120'],
         ];

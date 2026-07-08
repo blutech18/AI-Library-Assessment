@@ -206,6 +206,7 @@ class GroqService
                     'genre' => 'Technology',
                     'description' => "A crucial guide to modern software development practices. It covers coding standards, refactoring techniques, design patterns, and systemic architecture designs to help build robust applications.",
                     'published_year' => 2018,
+                    'publisher_name' => 'Addison-Wesley',
                     'categories' => ['Technology', 'Programming', 'Software Engineering']
                 ]);
             } elseif (str_contains($titleLower, 'dune') || str_contains($titleLower, 'neuromancer') || str_contains($titleLower, 'foundation') || str_contains($titleLower, 'sci-fi') || str_contains($titleLower, 'science fiction')) {
@@ -213,6 +214,7 @@ class GroqService
                     'genre' => 'Science Fiction',
                     'description' => "An epic and imaginative science fiction narrative detailing human exploration, societal structures, and advanced technological interfaces in a futuristic setting.",
                     'published_year' => 1985,
+                    'publisher_name' => 'Ace Books',
                     'categories' => ['Science Fiction', 'Adventure', 'Speculative Fiction']
                 ]);
             } elseif (str_contains($titleLower, 'hobbit') || str_contains($titleLower, 'thrones') || str_contains($titleLower, 'magic') || str_contains($titleLower, 'fantasy') || str_contains($titleLower, 'wind') || str_contains($titleLower, 'mistborn')) {
@@ -220,6 +222,7 @@ class GroqService
                     'genre' => 'Fantasy',
                     'description' => "A captivating fantasy story full of magical lore, mysterious quests, and memorable characters navigating a highly detailed and mystical world.",
                     'published_year' => 2007,
+                    'publisher_name' => 'Tor Books',
                     'categories' => ['Fantasy', 'Epic Fantasy', 'Adventure']
                 ]);
             } elseif (str_contains($titleLower, 'history') || str_contains($titleLower, 'sapiens') || str_contains($titleLower, 'silk') || str_contains($titleLower, 'steel') || str_contains($titleLower, 'civilization')) {
@@ -227,6 +230,7 @@ class GroqService
                     'genre' => 'History',
                     'description' => "An insightful and deeply researched historical account detailing the major turning points, cultures, and societal developments that shaped our current global structure.",
                     'published_year' => 2014,
+                    'publisher_name' => 'Harper',
                     'categories' => ['History', 'Non-Fiction', 'Biography']
                 ]);
             } elseif (str_contains($titleLower, 'love') || str_contains($titleLower, 'romance') || str_contains($titleLower, 'pride') || str_contains($titleLower, 'notebook') || str_contains($titleLower, 'heart')) {
@@ -234,6 +238,7 @@ class GroqService
                     'genre' => 'Romance',
                     'description' => "A beautifully woven romantic novel that captures the essence of love, human connection, personal sacrifices, and the emotional journeys of two souls.",
                     'published_year' => 2010,
+                    'publisher_name' => 'Penguin Books',
                     'categories' => ['Romance', 'Drama', 'Contemporary']
                 ]);
             } else {
@@ -241,6 +246,7 @@ class GroqService
                     'genre' => 'General Fiction',
                     'description' => "An intriguing and compelling story featuring well-crafted characters and a narrative that explores deep themes of human nature and society.",
                     'published_year' => 2019,
+                    'publisher_name' => 'Vintage',
                     'categories' => ['Fiction', 'General Literature', 'Drama']
                 ]);
             }

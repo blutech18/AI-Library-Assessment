@@ -59,7 +59,7 @@
                                 <td class="px-4 py-4 font-mono text-xs text-foreground/80 dark:text-slate-450" x-text="s.received_date || '—'"></td>
                                 <td class="px-4 py-4">
                                     <span class="inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider"
-                                          :class="{'bg-amber-50 dark:bg-amber-950 text-amber-700 dark:text-amber-300 ring-1 ring-inset ring-amber-600/10 dark:ring-amber-400/20': s.status==='pending','bg-green-50 dark:bg-green-950 text-green-700 dark:text-green-300 ring-1 ring-inset ring-green-600/10 dark:ring-green-400/20': s.status==='received','bg-red-50 dark:bg-red-950 text-red-700 dark:text-red-300 ring-1 ring-inset ring-red-600/10 dark:ring-red-400/20': s.status==='overdue'}"
+                                          :class="{'bg-amber-50 dark:bg-amber-950 text-amber-700 dark:text-amber-300 ring-1 ring-inset ring-amber-600/10 dark:ring-amber-400/20': s.status==='pending','bg-green-50 dark:bg-green-950 text-green-700 dark:text-green-300 ring-1 ring-inset ring-green-600/10 dark:ring-green-400/20': s.status==='received','bg-amber-50 dark:bg-amber-950 text-amber-700 dark:text-amber-300 ring-1 ring-inset ring-amber-600/10 dark:ring-amber-400/20': s.status==='overdue'}"
                                           x-text="s.status"></span>
                                 </td>
                                 <td class="px-4 py-4 text-right">

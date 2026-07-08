@@ -15,6 +15,7 @@ class BookMetadataResource extends JsonResource
             'genre' => $this->resource['genre'] ?? null,
             'description' => $this->resource['description'] ?? null,
             'published_year' => $this->resource['published_year'] ?? null,
+            'publisher_name' => $this->resource['publisher_name'] ?? null,
             'categories' => $this->resource['categories'] ?? [],
             'category_ids' => $this->resource['category_ids'] ?? [],
         ];
