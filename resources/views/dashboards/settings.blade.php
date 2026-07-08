@@ -381,7 +381,7 @@
 <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
     
     <!-- AI Provider Card -->
-    <div class="rounded-2xl border border-border bg-card p-5 shadow-sm">
+    <div class="rounded-2xl border border-border bg-card p-5 shadow-sm min-w-0">
         <div class="flex items-center justify-between mb-3.5">
             <span class="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">AI Provider</span>
             @if($hasSystemKey)
@@ -396,28 +396,30 @@
             </div>
             @endif
         </div>
-        <div class="space-y-3.5">
-            <div class="flex items-center gap-2.5">
+        <div class="space-y-3.5 min-w-0">
+            <div class="flex items-center gap-2.5 min-w-0">
                 <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400">
                     <x-icon name="sparkles" class="h-4.5 w-4.5" />
                 </div>
-                <div>
-                    <p class="text-xs font-bold text-foreground">Groq &middot; {{ str_replace('llama3-70b-8192', 'llama-3.1', $currentModel) }}</p>
+                <div class="min-w-0">
+                    <p class="text-xs font-bold text-foreground truncate">Groq &middot; {{ str_replace('llama3-70b-8192', 'llama-3.1', $currentModel) }}</p>
                     <p class="text-[10px] text-muted-foreground font-medium mt-0.5">4.2s avg response time</p>
                 </div>
             </div>
             
             <!-- Model Selector -->
-            <form method="POST" action="{{ route('system.settings.ai-model') }}" class="pt-2 border-t border-border">
+            <form method="POST" action="{{ route('system.settings.ai-model') }}" class="pt-2 border-t border-border space-y-2">
                 @csrf
                 <label class="block text-[9px] font-bold text-muted-foreground uppercase tracking-wider mb-2">Switch Model</label>
-                <div class="flex gap-2">
-                    <select name="ai_model" class="flex-1 rounded-lg border border-input bg-background text-foreground text-xs px-2.5 py-1.5 shadow-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
+                <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+                    <select name="ai_model" class="w-full min-w-0 rounded-lg border border-input bg-background text-foreground text-xs px-2.5 py-1.5 shadow-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
                         @foreach($availableModels as $key => $label)
                             <option value="{{ $key }}" @selected($key === $currentModel)>{{ $label }}</option>
                         @endforeach
                     </select>
-                    <button type="submit" class="rounded-lg bg-primary text-primary-foreground text-xs font-bold px-3 py-1.5 hover:bg-primary/90 transition">Update</button>
+                    <button type="submit" class="w-full sm:w-auto shrink-0 rounded-lg bg-primary text-primary-foreground text-xs font-bold px-3 py-1.5 hover:bg-primary/90 transition">
+                        Update
+                    </button>
                 </div>
             </form>
         </div>
@@ -468,6 +470,7 @@
             </div>
         </div>
     </div>
+
 </div>
 @endif
 @endsection

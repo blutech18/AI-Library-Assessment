@@ -14,6 +14,8 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        $this->call(RiskSettingSeeder::class);
+
         // ---------------------------------------------------------------
         // Users & roles (AC-06, AC-89)
         // ---------------------------------------------------------------

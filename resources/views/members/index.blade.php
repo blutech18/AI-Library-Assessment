@@ -397,6 +397,67 @@
                                 </span>
                             </td>
 
+                            {{-- Active Borrows --}}
+                            <td class="px-6 py-5 text-center font-extrabold text-foreground/80">{{ $member->active_borrows_count }}</td>
+
+                            {{-- Fine Total --}}
+                            <td class="px-6 py-5 text-right font-extrabold {{ (float) $member->fine_total > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-foreground/95' }}">${{ number_format((float) $member->fine_total, 2) }}</td>
+
+                            {{-- Risk Profile --}}
+                            <td class="px-6 py-5">
+                                @if($member->risk_level)
+                                    <span class="inline-flex rounded-xl border px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider {{ $riskClasses[$member->risk_level] }}" title="{{ $member->risk_reason }}">
+                                        {{ $member->risk_level }}
+                                    </span>
+                                @else
+                                    <span class="text-xs text-muted-foreground font-medium">—</span>
+                                @endif
+                            </td>
+
+                            {{-- Membership Expiry --}}
+                            <td class="px-6 py-5">
+                                @if($member->user->role === 'member')
+                                    <div class="space-y-1.5">
+                                        <p class="text-xs text-foreground/85 font-semibold font-mono">{{ optional($member->membership_expires_at)->format('M j, Y') ?? '—' }}</p>
+                                        <div>
+                                            @if($member->hasExpiredMembership())
+                                                <span class="inline-flex rounded-full border border-red-200 dark:border-red-900/30 bg-red-50 dark:bg-red-900/20 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-red-700 dark:text-red-400">
+                                                    Expired
+                                                </span>
+                                            @elseif($member->membership_expires_at)
+                                                <span class="inline-flex rounded-full border border-emerald-200 dark:border-emerald-900/40 bg-emerald-50 dark:bg-emerald-950/20 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-emerald-850 dark:text-emerald-400">
+                                                    Active
+                                                </span>
+                                            @endif
+                                        </div>
+                                    </div>
+                                @else
+                                    <span class="text-xs text-muted-foreground font-medium">—</span>
+                                @endif
+                            </td>
+
+                            {{-- Account Actions --}}
+                            <td class="px-6 py-5 text-center">
+                                 @if($member->user->role === 'member')
+                                     @if($member->user->status === 'archived')
+                                         <form method="POST" action="{{ route('members.restore', $member) }}" onsubmit="return confirm('Reactivate this member account?');">
+                                             @csrf
+                                             <button class="rounded-xl border border-emerald-200 dark:border-emerald-900/30 bg-emerald-50 dark:bg-emerald-900/20 px-3.5 py-2 text-xs font-bold text-emerald-700 dark:text-emerald-400 transition hover:bg-emerald-100 dark:hover:bg-emerald-900/40 active:scale-95">
+                                                 Restore Account
+                                             </button>
+                                         </form>
+                                     @else
+                                         <button type="button"
+                                                 @click="archiveUrl = @js(route('members.destroy', $member)); memberName = @js($member->user->name); archiveOpen = true"
+                                                  class="rounded-xl border border-amber-200 dark:border-amber-900/30 bg-amber-50 dark:bg-amber-900/20 px-3.5 py-2 text-xs font-bold text-amber-700 dark:text-amber-400 transition hover:bg-amber-100 dark:hover:bg-amber-900/40 active:scale-95">
+                                              Archive Account
+                                         </button>
+                                     @endif
+                                 @else
+                                     <span class="text-xs text-muted-foreground font-medium">Internal Staff</span>
+                                 @endif
+                            </td>
+
                             {{-- Change Role (Admins Only) --}}
                             @if(auth()->user()->isAdmin())
                                 <td class="px-6 py-5">
@@ -417,7 +478,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="{{ auth()->user()->isAdmin() ? 4 : 3 }}" class="px-6 py-12 text-center text-muted-foreground">
+                            <td colspan="{{ auth()->user()->isAdmin() ? 8 : 7 }}" class="px-6 py-12 text-center text-muted-foreground">
                                 <div class="flex flex-col items-center justify-center">
                                     <x-icon name="users" class="h-8 w-8 text-muted-foreground/60 mb-2" />
                                     <p class="text-sm font-bold font-sans">No staff members found</p>
