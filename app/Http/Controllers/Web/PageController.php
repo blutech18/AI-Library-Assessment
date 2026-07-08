@@ -24,6 +24,7 @@ use App\Models\Publisher;
 use App\Models\RiskSetting;
 use App\Models\Subject;
 use App\Models\User;
+use App\Models\Visit;
 use App\Services\BorrowService;
 use App\Services\GroqService;
 use Illuminate\Http\RedirectResponse;
@@ -93,6 +94,10 @@ class PageController extends Controller
             'active_borrows' => Borrow::currentlyActive()->count(),
             'overdue_count' => Borrow::liveOverdue()->count(),
             'members' => Member::count(),
+            'visits' => [
+                'inside' => Visit::active()->count(),
+                'today' => Visit::today()->count(),
+            ],
             'top_genres' => Book::selectRaw('genre, COUNT(*) as count')
                 ->whereNotNull('genre')->groupBy('genre')
                 ->orderByDesc('count')->limit(5)->pluck('count', 'genre'),
@@ -713,7 +718,7 @@ class PageController extends Controller
     // AC-78
     public function memberShow(Request $request, Member $member): View
     {
-        $member->load(['user', 'borrows.book', 'finePayments.recordedBy'])->loadCount('activeBorrows');
+        $member->load(['user', 'borrows.book', 'finePayments.recordedBy', 'visits'])->loadCount('activeBorrows');
 
         $borrowStatus = (string) $request->query('status', 'all');
         $borrowStatuses = [
@@ -734,7 +739,46 @@ class PageController extends Controller
             ->values();
         $latestBorrowReceipt = $member->borrows->sortByDesc('borrowed_at')->first();
 
-        return view('members.show', compact('member', 'memberBorrows', 'borrowStatus', 'borrowStatuses', 'latestBorrowReceipt'));
+        $memberVisits = $member->visits->sortByDesc('checked_in_at')->take(10)->values();
+        $completedVisits = $member->visits->filter(fn (Visit $visit) => $visit->checked_out_at !== null);
+        $visitStats = [
+            'total' => $member->visits->count(),
+            'active' => $member->visits->whereNull('checked_out_at')->count(),
+            'this_month' => $member->visits->filter(fn (Visit $visit) => $visit->checked_in_at?->isSameMonth(now()))->count(),
+            'average_minutes' => $completedVisits->isEmpty() ? 0 : (int) round($completedVisits->avg(fn (Visit $visit) => $visit->duration_minutes)),
+            'last_visit' => $member->visits->sortByDesc('checked_in_at')->first(),
+        ];
+
+        return view('members.show', compact('member', 'memberBorrows', 'borrowStatus', 'borrowStatuses', 'latestBorrowReceipt', 'memberVisits', 'visitStats'));
+    }
+
+    public function visits(Request $request): View
+    {
+        $activeVisits = Visit::active()
+            ->with('member.user')
+            ->oldest('checked_in_at')
+            ->get();
+
+        $todayVisits = Visit::today()
+            ->with('member.user')
+            ->latest('checked_in_at')
+            ->paginate(15)
+            ->withQueryString();
+
+        $todayAll = Visit::today()->get();
+        $visitStats = [
+            'inside' => $activeVisits->count(),
+            'today' => $todayAll->count(),
+            'average_minutes' => $todayAll->isEmpty() ? 0 : (int) round($todayAll->avg(fn (Visit $visit) => $visit->duration_minutes)),
+            'forgotten' => $activeVisits->filter(fn (Visit $visit) => $visit->checked_in_at?->lt(now()->subHours(8)))->count(),
+        ];
+
+        return view('visits.index', compact('activeVisits', 'todayVisits', 'visitStats'));
+    }
+
+    public function visitKiosk(): View
+    {
+        return view('visits.kiosk');
     }
 
     // AC-47
