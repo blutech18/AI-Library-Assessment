@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', 'Reservations')
+@section('title', 'Reservation Request')
 
 @section('content')
 <div x-data="reservationConfirm()" class="space-y-5">
@@ -39,22 +39,24 @@
                 <x-icon name="calendar" class="h-5 w-5" />
             </span>
             <div>
-                <h1 class="text-xl font-extrabold tracking-tight text-foreground">Reservations</h1>
+                <h1 class="text-xl font-extrabold tracking-tight text-foreground">Reservation Request</h1>
                 <p class="mt-1 text-sm text-muted-foreground">
                     {{ auth()->user()->isStaff() ? 'Review hold requests and approve books for issue.' : 'Track your borrow requests and cancel pending holds.' }}
                 </p>
             </div>
         </div>
-        <a href="{{ route('books.index') }}" class="inline-flex min-h-11 items-center justify-center rounded-xl border border-border bg-card px-4 text-sm font-semibold text-foreground shadow-sm transition hover:bg-accent">
-            Browse Catalog
-        </a>
+        @if($isStaff)
+            <a href="{{ route('books.index') }}" class="inline-flex min-h-11 items-center justify-center rounded-xl border border-border bg-card px-4 text-sm font-semibold text-foreground shadow-sm transition hover:bg-accent">
+                Browse Catalog
+            </a>
+        @endif
     </div>
 
     <div class="rounded-xl border border-border bg-card p-4 text-card-foreground shadow-sm">
         <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div>
-                <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Filter queue</p>
-                <h2 class="mt-1 text-base font-extrabold text-foreground">{{ number_format($reservations->total()) }} {{ $reservations->total() === 1 ? 'reservation' : 'reservations' }}</h2>
+                <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">{{ $isStaff ? 'Filter queue' : 'Filter requests' }}</p>
+                <h2 class="mt-1 text-base font-extrabold text-foreground">{{ number_format($reservations->total()) }} {{ $reservations->total() === 1 ? 'reservation request' : 'reservation requests' }}</h2>
             </div>
 
             <div class="flex flex-wrap gap-2">

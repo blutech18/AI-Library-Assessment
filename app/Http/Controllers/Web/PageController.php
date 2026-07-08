@@ -20,6 +20,7 @@ use App\Models\Category;
 use App\Models\Member;
 use App\Models\User;
 use App\Services\BorrowService;
+use App\Services\GroqService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -206,7 +207,7 @@ class PageController extends Controller
             ->values();
 
         $stats = [
-            'active_borrows' => $member->activeBorrows_count,
+            'active_borrows' => $member->active_borrows_count ?? $member->activeBorrows()->count(),
             'returned_borrows' => $member->borrows->where('status', Borrow::STATUS_RETURNED)->count(),
             'total_borrows' => $member->borrows->count(),
             'outstanding_fine' => $member->live_fine_total,
@@ -1031,7 +1032,7 @@ class PageController extends Controller
                     $isOverdue ? 'Overdue return' : 'Book due',
                     ($borrow->book->title ?? 'Untitled book') . $memberName,
                     $isOverdue ? 'overdue' : 'due',
-                    route('borrows.index'),
+                    $isStaff ? route('borrows.index') : route('member.history'),
                     $borrow->due_date->format('M j')
                 );
             });
@@ -1048,7 +1049,7 @@ class PageController extends Controller
                     'Book returned',
                     ($borrow->book->title ?? 'Untitled book') . $memberName,
                     'returned',
-                    route('borrows.index'),
+                    $isStaff ? route('borrows.index') : route('member.history'),
                     $borrow->returned_at->format('M j')
                 );
             });
@@ -1270,14 +1271,100 @@ class PageController extends Controller
         return redirect()->back()->with('success', 'Reservation cancelled successfully.');
     }
 
-    public function reviews(): View
+    public function reviews(Request $request): View
     {
-        $query = \App\Models\Review::with(['book', 'member.user']);
-        if (auth()->user()->cannot('viewAny', \App\Models\Review::class)) {
-            $query->where('member_id', auth()->user()->member->id ?? 0);
+        $filters = [
+            'search' => trim((string) $request->query('search', '')),
+            'rating' => (string) $request->query('rating', 'all'),
+            'comment' => (string) $request->query('comment', 'all'),
+            'date_filter' => (string) $request->query('date_filter', 'all'),
+            'sort' => (string) $request->query('sort', 'latest'),
+        ];
+
+        if (! in_array($filters['rating'], ['all', '5', '4', '3', '2', '1'], true)) {
+            $filters['rating'] = 'all';
         }
-        $reviews = $query->latest()->paginate(15);
-        return view('reviews.index', compact('reviews'));
+
+        if (! in_array($filters['comment'], ['all', 'written', 'rating_only'], true)) {
+            $filters['comment'] = 'all';
+        }
+
+        if (! in_array($filters['date_filter'], ['all', 'today', 'week', 'month', 'older'], true)) {
+            $filters['date_filter'] = 'all';
+        }
+
+        if (! in_array($filters['sort'], ['latest', 'oldest', 'highest', 'lowest'], true)) {
+            $filters['sort'] = 'latest';
+        }
+
+        $baseQuery = \App\Models\Review::query();
+        if (auth()->user()->cannot('viewAny', \App\Models\Review::class)) {
+            $baseQuery->where('member_id', auth()->user()->member->id ?? 0);
+        }
+
+        $stats = [
+            'total' => (clone $baseQuery)->count(),
+            'average' => round((float) (clone $baseQuery)->avg('rating'), 1),
+            'written' => (clone $baseQuery)
+                ->whereNotNull('comment')
+                ->where('comment', '!=', '')
+                ->count(),
+            'five_star' => (clone $baseQuery)->where('rating', 5)->count(),
+        ];
+
+        $ratingCounts = [];
+        foreach ([5, 4, 3, 2, 1] as $rating) {
+            $ratingCounts[$rating] = (clone $baseQuery)->where('rating', $rating)->count();
+        }
+
+        $query = (clone $baseQuery)->with(['book', 'member.user']);
+
+        if ($filters['search'] !== '') {
+            $search = $filters['search'];
+            $query->where(function ($q) use ($search) {
+                $q->where('comment', 'like', "%{$search}%")
+                    ->orWhereHas('book', function ($bookQuery) use ($search) {
+                        $bookQuery->where('title', 'like', "%{$search}%")
+                            ->orWhere('author', 'like', "%{$search}%")
+                            ->orWhere('isbn', 'like', "%{$search}%");
+                    })
+                    ->orWhereHas('member.user', function ($userQuery) use ($search) {
+                        $userQuery->where('name', 'like', "%{$search}%")
+                            ->orWhere('email', 'like', "%{$search}%");
+                    });
+            });
+        }
+
+        if ($filters['rating'] !== 'all') {
+            $query->where('rating', (int) $filters['rating']);
+        }
+
+        if ($filters['comment'] === 'written') {
+            $query->whereNotNull('comment')->where('comment', '!=', '');
+        } elseif ($filters['comment'] === 'rating_only') {
+            $query->where(function ($q) {
+                $q->whereNull('comment')->orWhere('comment', '');
+            });
+        }
+
+        match ($filters['date_filter']) {
+            'today' => $query->whereDate('created_at', now()->toDateString()),
+            'week' => $query->whereBetween('created_at', [now()->startOfWeek(), now()->endOfWeek()]),
+            'month' => $query->whereBetween('created_at', [now()->startOfMonth(), now()->endOfMonth()]),
+            'older' => $query->where('created_at', '<', now()->startOfMonth()),
+            default => null,
+        };
+
+        match ($filters['sort']) {
+            'oldest' => $query->oldest(),
+            'highest' => $query->orderByDesc('rating')->latest(),
+            'lowest' => $query->orderBy('rating')->latest(),
+            default => $query->latest(),
+        };
+
+        $reviews = $query->paginate(15)->withQueryString();
+
+        return view('reviews.index', compact('reviews', 'filters', 'stats', 'ratingCounts'));
     }
 
     public function activityLogs(): View
@@ -1521,5 +1608,144 @@ class PageController extends Controller
         return new ApiResponseResource([
             'message' => 'Book reported successfully. Thank you!',
         ]);
+    }
+
+    public function memberAiHelper(Request $request, GroqService $groq)
+    {
+        $validated = $request->validate([
+            'message' => ['required', 'string', 'max:500'],
+            'page' => ['nullable', 'string', 'max:120'],
+        ]);
+
+        $user = auth()->user();
+        $member = $user->member;
+        abort_unless($member, 404);
+
+        $member->loadCount(['activeBorrows', 'reservations', 'reviews']);
+
+        $routes = [
+            'dashboard' => ['label' => 'Open Dashboard', 'url' => route('member.dashboard')],
+            'transactions' => ['label' => 'View Transaction History', 'url' => route('member.history')],
+            'reservations' => ['label' => 'View Reservation Requests', 'url' => route('reservations.index')],
+            'reviews' => ['label' => 'View Reviews', 'url' => route('reviews.index')],
+            'recommendations' => ['label' => 'See Recommendations', 'url' => route('recommendations')],
+            'calendar' => ['label' => 'Open Calendar', 'url' => route('calendar.index')],
+            'settings' => ['label' => 'Open Settings', 'url' => route('system.settings')],
+        ];
+
+        $systemPrompt = 'You are the member AI helper for an academic library web app. '
+            . 'Answer briefly and practically. Help members understand borrowing, reservations, reviews, fines, due dates, recommendations, and where to go in the app. '
+            . 'Never claim you completed an action. Suggest navigation only using these route keys: '
+            . implode(', ', array_keys($routes)) . '. '
+            . 'When the member asks where to find something, always include the best matching action button. '
+            . 'Respond only as JSON: {"answer":"short helpful answer","actions":[{"label":"short button label","route":"route_key"}]}. '
+            . 'Use at most two actions. If no navigation is useful, actions must be an empty array.';
+
+        $userPrompt = json_encode([
+            'member' => [
+                'name' => $user->name,
+                'member_code' => $member->member_code,
+                'active_borrows' => $member->active_borrows_count,
+                'reservations' => $member->reservations_count,
+                'reviews' => $member->reviews_count,
+                'outstanding_fine' => $member->live_fine_total,
+            ],
+            'current_page' => $validated['page'] ?? '',
+            'question' => $validated['message'],
+        ]);
+
+        try {
+            $raw = $groq->setUserContext($user)->chat($systemPrompt, $userPrompt, true);
+            $decoded = json_decode((string) $raw, true);
+        } catch (\Throwable) {
+            $decoded = $this->fallbackMemberHelperResponse($validated['message'], $member);
+        }
+
+        $answer = trim((string) ($decoded['answer'] ?? 'I can help you find transactions, reservations, reviews, recommendations, and due dates.'));
+        $answer = mb_substr($answer, 0, 700);
+
+        $actions = collect($decoded['actions'] ?? [])
+            ->take(2)
+            ->map(function ($action) use ($routes) {
+                $key = is_array($action) ? (string) ($action['route'] ?? '') : '';
+                if (! isset($routes[$key])) {
+                    return null;
+                }
+
+                return [
+                    'label' => trim((string) ($action['label'] ?? $routes[$key]['label'])) ?: $routes[$key]['label'],
+                    'url' => $routes[$key]['url'],
+                ];
+            })
+            ->filter()
+            ->values()
+            ->all();
+
+        return response()->json([
+            'answer' => $answer,
+            'actions' => $actions,
+        ]);
+    }
+
+    private function fallbackMemberHelperResponse(string $message, Member $member): array
+    {
+        $message = strtolower($message);
+
+        if (str_contains($message, 'member code') || str_contains($message, 'library card') || str_contains($message, 'card number')) {
+            return [
+                'answer' => 'Your member code is ' . $member->member_code . '.',
+                'actions' => [['label' => 'Open Dashboard', 'route' => 'dashboard']],
+            ];
+        }
+
+        if (str_contains($message, 'how many') && (str_contains($message, 'borrow') || str_contains($message, 'book'))) {
+            return [
+                'answer' => 'You currently have ' . ($member->active_borrows_count ?? $member->activeBorrows()->count()) . ' active borrowed book(s).',
+                'actions' => [['label' => 'Open Transaction History', 'route' => 'transactions']],
+            ];
+        }
+
+        if (str_contains($message, 'balance') || str_contains($message, 'fine') || str_contains($message, 'owe')) {
+            return [
+                'answer' => 'Your current outstanding fine balance is $' . number_format($member->live_fine_total, 2) . '.',
+                'actions' => [['label' => 'Open Transaction History', 'route' => 'transactions']],
+            ];
+        }
+
+        if (str_contains($message, 'borrow') || str_contains($message, 'transaction') || str_contains($message, 'due') || str_contains($message, 'fine')) {
+            return [
+                'answer' => 'You can check borrowed books, return status, due dates, and fines in Transaction History.',
+                'actions' => [['label' => 'Open Transaction History', 'route' => 'transactions']],
+            ];
+        }
+
+        if (str_contains($message, 'reservation') || str_contains($message, 'reserve') || str_contains($message, 'hold')) {
+            return [
+                'answer' => 'Reservation Request shows your pending, borrowed, and cancelled reservation requests.',
+                'actions' => [['label' => 'Open Reservation Request', 'route' => 'reservations']],
+            ];
+        }
+
+        if (str_contains($message, 'review') || str_contains($message, 'rating')) {
+            return [
+                'answer' => 'Your Reviews keeps your book ratings and written notes in one place.',
+                'actions' => [['label' => 'Open Reviews', 'route' => 'reviews']],
+            ];
+        }
+
+        if (str_contains($message, 'recommend')) {
+            return [
+                'answer' => 'Recommendations can suggest books based on your borrowing and review activity.',
+                'actions' => [['label' => 'Open Recommendations', 'route' => 'recommendations']],
+            ];
+        }
+
+        return [
+            'answer' => 'I can help you find your transactions, reservations, reviews, recommendations, calendar, and account settings.',
+            'actions' => [
+                ['label' => 'Open Dashboard', 'route' => 'dashboard'],
+                ['label' => 'View Transactions', 'route' => 'transactions'],
+            ],
+        ];
     }
 }

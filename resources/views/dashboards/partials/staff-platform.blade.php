@@ -154,7 +154,7 @@
         <div class="space-y-5 min-w-0 lg:col-span-2">
             <div class="rounded-2xl border border-border bg-card p-5 shadow-sm">
                 <div class="mb-4 flex items-center justify-between">
-                    <h2 class="text-base font-bold text-foreground">Reservation Queue</h2>
+                    <h2 class="text-base font-bold text-foreground">Reservation Request</h2>
                     <a href="{{ route('reservations.index') }}" class="text-xs font-bold text-primary">View all</a>
                 </div>
                 <div class="space-y-3">

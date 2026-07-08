@@ -404,10 +404,12 @@
                                 <span>Dashboard</span>
                             </a>
                             @endauth
-                            <a href="{{ route('books.index') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('books.index') || request()->routeIs('books.show') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
-                                <x-icon name="collection" class="h-4.5 w-4.5 shrink-0" />
-                                <span>Catalog</span>
-                            </a>
+                            @unless(auth()->check() && auth()->user()->isMember())
+                                <a href="{{ route('books.index') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('books.index') || request()->routeIs('books.show') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                    <x-icon name="collection" class="h-4.5 w-4.5 shrink-0" />
+                                    <span>Catalog</span>
+                                </a>
+                            @endunless
                         </div>
                     </div>
 
@@ -469,7 +471,7 @@
                                         <div class="ml-6 mt-1 space-y-1 border-l border-sidebar-border pl-3">
                                             <a href="{{ route('borrows.borrow') }}" class="group flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition duration-200 {{ request()->routeIs('borrows.index') || request()->routeIs('borrows.borrow') ? 'bg-sidebar-primary/10 text-sidebar-primary dark:bg-sidebar-primary dark:text-sidebar-primary-foreground' : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
                                                 <span class="h-1.5 w-1.5 rounded-full bg-current opacity-60"></span>
-                                                <span>Borrow Queue</span>
+                                                <span>Borrow Request</span>
                                             </a>
                                             <a href="{{ route('borrows.return') }}" class="group flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition duration-200 {{ request()->routeIs('borrows.return') ? 'bg-sidebar-primary/10 text-sidebar-primary dark:bg-sidebar-primary dark:text-sidebar-primary-foreground' : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
                                                 <span class="h-1.5 w-1.5 rounded-full bg-current opacity-60"></span>
@@ -483,14 +485,14 @@
                                     </div>
                                 </div>
                             @else
-                                <a href="{{ route('borrows.index') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('borrows.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                <a href="{{ route('member.history') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('member.history') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
                                     <x-icon name="borrows" class="h-4.5 w-4.5 shrink-0" />
-                                    <span>Borrowing History</span>
+                                    <span>Transaction History</span>
                                 </a>
                             @endif
                             <a href="{{ route('reservations.index') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('reservations.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
                                 <x-icon name="calendar" class="h-4.5 w-4.5 shrink-0" />
-                                <span>Reservations</span>
+                                <span>Reservation Request</span>
                             </a>
                             <a href="{{ route('calendar.index') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('calendar.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
                                 <x-icon name="calendar" class="h-4.5 w-4.5 shrink-0" />
@@ -583,14 +585,16 @@
                                 <span x-show="!sidebarCollapsed" class="pr-3">Dashboard</span>
                             </a>
                             @endauth
-                            <a href="{{ route('books.index') }}" :title="sidebarCollapsed ? 'Catalog' : ''"
-                               class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-1 py-1 {{ request()->routeIs('books.index') || request()->routeIs('books.show') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}"
-                               :class="sidebarCollapsed ? 'justify-center' : 'gap-2'">
-                                <div class="w-10 h-10 shrink-0 flex items-center justify-center">
-                                    <x-icon name="collection" class="h-4.5 w-4.5" />
-                                </div>
-                                <span x-show="!sidebarCollapsed" class="pr-3">Catalog</span>
-                            </a>
+                            @unless(auth()->check() && auth()->user()->isMember())
+                                <a href="{{ route('books.index') }}" :title="sidebarCollapsed ? 'Catalog' : ''"
+                                   class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-1 py-1 {{ request()->routeIs('books.index') || request()->routeIs('books.show') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}"
+                                   :class="sidebarCollapsed ? 'justify-center' : 'gap-2'">
+                                    <div class="w-10 h-10 shrink-0 flex items-center justify-center">
+                                        <x-icon name="collection" class="h-4.5 w-4.5" />
+                                    </div>
+                                    <span x-show="!sidebarCollapsed" class="pr-3">Catalog</span>
+                                </a>
+                            @endunless
                             <a href="{{ route('calendar.index') }}" :title="sidebarCollapsed ? 'Calendar' : ''"
                                class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-1 py-1 {{ request()->routeIs('calendar.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}"
                                :class="sidebarCollapsed ? 'justify-center' : 'gap-2'">
@@ -667,7 +671,7 @@
                                             <a href="{{ route('borrows.borrow') }}"
                                                class="group flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition duration-200 {{ request()->routeIs('borrows.index') || request()->routeIs('borrows.borrow') ? 'bg-sidebar-primary/10 text-sidebar-primary dark:bg-sidebar-primary dark:text-sidebar-primary-foreground' : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
                                                 <span class="h-1.5 w-1.5 rounded-full bg-current opacity-60"></span>
-                                                <span>Borrow Queue</span>
+                                                <span>Borrow Request</span>
                                             </a>
                                             <a href="{{ route('borrows.return') }}"
                                                class="group flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition duration-200 {{ request()->routeIs('borrows.return') ? 'bg-sidebar-primary/10 text-sidebar-primary dark:bg-sidebar-primary dark:text-sidebar-primary-foreground' : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
@@ -677,27 +681,27 @@
                                             <a href="{{ route('reservations.index') }}"
                                                class="group flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition duration-200 {{ request()->routeIs('reservations.index') ? 'bg-sidebar-primary/10 text-sidebar-primary dark:bg-sidebar-primary dark:text-sidebar-primary-foreground' : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
                                                 <span class="h-1.5 w-1.5 rounded-full bg-current opacity-60"></span>
-                                                <span>Reservation Queue</span>
+                                                <span>Reservation Request</span>
                                             </a>
                                         </div>
                                     </div>
                                 </div>
                             @else
-                                <a href="{{ route('borrows.index') }}" :title="sidebarCollapsed ? 'Borrowing History' : ''"
-                                   class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-1 py-1 {{ request()->routeIs('borrows.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}"
+                                <a href="{{ route('member.history') }}" :title="sidebarCollapsed ? 'Transaction History' : ''"
+                                   class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-1 py-1 {{ request()->routeIs('member.history') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}"
                                    :class="sidebarCollapsed ? 'justify-center' : 'gap-2'">
                                     <div class="w-10 h-10 shrink-0 flex items-center justify-center">
                                         <x-icon name="borrows" class="h-4.5 w-4.5" />
                                     </div>
-                                    <span x-show="!sidebarCollapsed" class="pr-3">Borrowing History</span>
+                                    <span x-show="!sidebarCollapsed" class="pr-3">Transaction History</span>
                                 </a>
-                                <a href="{{ route('reservations.index') }}" :title="sidebarCollapsed ? 'Reservations' : ''"
+                                <a href="{{ route('reservations.index') }}" :title="sidebarCollapsed ? 'Reservation Request' : ''"
                                    class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-1 py-1 {{ request()->routeIs('reservations.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}"
                                    :class="sidebarCollapsed ? 'justify-center' : 'gap-2'">
                                     <div class="w-10 h-10 shrink-0 flex items-center justify-center">
                                         <x-icon name="calendar" class="h-4.5 w-4.5" />
                                     </div>
-                                    <span x-show="!sidebarCollapsed" class="pr-3">Reservations</span>
+                                    <span x-show="!sidebarCollapsed" class="pr-3">Reservation Request</span>
                                 </a>
                             @endif
                             <a href="{{ route('reviews.index') }}" :title="sidebarCollapsed ? 'Reviews' : ''"
@@ -792,13 +796,15 @@
 
             <!-- Long Search Bar close to collapsible icon -->
             <div class="flex-1 max-w-[120px] sm:max-w-xs ml-2 sm:ml-6 mr-auto">
-                <form method="GET" action="{{ route('books.index') }}" class="relative w-full">
-                    <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400 dark:text-slate-500">
-                        <x-icon name="search" class="h-4 w-4" />
-                    </span>
-                    <input type="text" name="search" value="{{ request('search') }}" placeholder="Search books, members, ISBN..."
-                           class="w-full rounded-xl border border-border bg-muted text-foreground py-2 pl-10 pr-4 text-xs placeholder:text-muted-foreground/60 transition-all duration-300 focus:bg-background focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary">
-                </form>
+                @unless(auth()->check() && auth()->user()->isMember())
+                    <form method="GET" action="{{ route('books.index') }}" class="relative w-full">
+                        <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400 dark:text-slate-500">
+                            <x-icon name="search" class="h-4 w-4" />
+                        </span>
+                        <input type="text" name="search" value="{{ request('search') }}" placeholder="Search books, members, ISBN..."
+                               class="w-full rounded-xl border border-border bg-muted text-foreground py-2 pl-10 pr-4 text-xs placeholder:text-muted-foreground/60 transition-all duration-300 focus:bg-background focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary">
+                    </form>
+                @endunless
             </div>
 
             <!-- Right Actions Bar -->
@@ -849,18 +855,19 @@
                                     @endphp
                                     @forelse($unreadNotifications as $n)
                                         @php
+                                            $currentUser = auth()->user();
                                             $nType = $n->data['type'] ?? 'generic';
                                             // Use the url stored directly in the notification data, with sensible fallbacks
                                             $nUrl = $n->data['url'] ?? match($nType) {
                                                 'reservation_fulfilled', 'reservation_pending',
                                                 'reservation_approved', 'reservation_denied',
                                                 'reservation_cancelled' => route('reservations.index'),
-                                                'overdue_reminder'      => route('borrows.index'),
+                                                'overdue_reminder'      => $currentUser && $currentUser->isMember() ? route('member.history') : route('borrows.index'),
                                                 'review_submitted'      => route('reviews.index'),
                                                 'ai_cataloger'          => route('manage.analytics'),
                                                 'stock_received'        => route('stock.global'),
                                                 'borrow_issued',
-                                                'borrow_returned'       => route('books.index'),
+                                                'borrow_returned'       => $currentUser && $currentUser->isMember() ? route('member.history') : route('books.index'),
                                                 default                 => route('dashboard'),
                                             };
                                             $nIcon = match(true) {
@@ -1050,6 +1057,10 @@
 @endif
 
 @auth
+    @if(auth()->user()->isMember())
+        @include('partials.member-ai-helper')
+    @endif
+
     @if(!request()->routeIs('dashboard') && !request()->routeIs('admin.dashboard') && !request()->routeIs('librarian.dashboard') && !request()->routeIs('member.dashboard') && !request()->routeIs('logout'))
         <script>
             localStorage.setItem('lastPageUrl', {!! json_encode(request()->url()) !!});
