@@ -2,10 +2,13 @@
 
 namespace Database\Seeders;
 
+use App\Models\Author;
 use App\Models\Book;
 use App\Models\BookStock;
 use App\Models\Category;
 use App\Models\Member;
+use App\Models\Publisher;
+use App\Models\Subject;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -67,60 +70,109 @@ class DatabaseSeeder extends Seeder
             fn ($name) => Category::create(['name' => $name])
         );
 
+        $subjects = collect();
+        foreach ($categoryNames as $name) {
+            $subjects[$name] = Subject::create(['name' => $name]);
+        }
+
+        $subjectChildren = [
+            'Technology' => ['Computer Science', 'Programming', 'Data Systems'],
+            'History' => ['Social Sciences', 'World History'],
+            'Fantasy' => ['Literature'],
+            'Romance' => ['Literature and Culture'],
+            'Science Fiction' => ['Speculative Studies'],
+        ];
+
+        foreach ($subjectChildren as $parentName => $children) {
+            foreach ($children as $childName) {
+                $subjects[$childName] = Subject::create([
+                    'name' => $childName,
+                    'parent_id' => $subjects[$parentName]->id,
+                ]);
+            }
+        }
+
         // ---------------------------------------------------------------
         // 20 Books (AC-89)
         // ---------------------------------------------------------------
+        // title, author, genre, year, publisher, call_number, shelf_section, shelf_row
         $titles = [
-            ['Dune', 'Frank Herbert', 'Science Fiction', 1965],
-            ['Neuromancer', 'William Gibson', 'Science Fiction', 1984],
-            ['The Hobbit', 'J.R.R. Tolkien', 'Fantasy', 1937],
-            ['A Game of Thrones', 'George R.R. Martin', 'Fantasy', 1996],
-            ['Clean Code', 'Robert C. Martin', 'Technology', 2008],
-            ['The Pragmatic Programmer', 'Andrew Hunt', 'Technology', 1999],
-            ['Sapiens', 'Yuval Noah Harari', 'History', 2011],
-            ['Guns, Germs, and Steel', 'Jared Diamond', 'History', 1997],
-            ['Pride and Prejudice', 'Jane Austen', 'Romance', 1813],
-            ['The Notebook', 'Nicholas Sparks', 'Romance', 1996],
-            ['Foundation', 'Isaac Asimov', 'Science Fiction', 1951],
-            ['Snow Crash', 'Neal Stephenson', 'Science Fiction', 1992],
-            ['The Name of the Wind', 'Patrick Rothfuss', 'Fantasy', 2007],
-            ['Mistborn', 'Brandon Sanderson', 'Fantasy', 2006],
-            ['Refactoring', 'Martin Fowler', 'Technology', 1999],
-            ['Designing Data-Intensive Applications', 'Martin Kleppmann', 'Technology', 2017],
-            ['1776', 'David McCullough', 'History', 2005],
-            ['The Silk Roads', 'Peter Frankopan', 'History', 2015],
-            ['Outlander', 'Diana Gabaldon', 'Romance', 1991],
-            ['Me Before You', 'Jojo Moyes', 'Romance', 2012],
+            ['Dune',                                  'Frank Herbert',       'Science Fiction', 1965, 'Chilton Books',      '813.54 HER', 'Fiction',    'F-A1'],
+            ['Neuromancer',                           'William Gibson',      'Science Fiction', 1984, 'Ace Books',          '813.54 GIB', 'Fiction',    'F-A2'],
+            ['The Hobbit',                            'J.R.R. Tolkien',      'Fantasy',         1937, 'Allen and Unwin',    '823.912 TOL','Fiction',    'F-B1'],
+            ['A Game of Thrones',                     'George R.R. Martin',  'Fantasy',         1996, 'Bantam Books',       '813.54 MAR', 'Fiction',    'F-B2'],
+            ['Clean Code',                            'Robert C. Martin',    'Technology',      2008, 'Prentice Hall',      '005.1 MAR',  'Technology', 'T-A1'],
+            ['The Pragmatic Programmer',              'Andrew Hunt',         'Technology',      1999, 'Addison-Wesley',     '005.1 HUN',  'Technology', 'T-A2'],
+            ['Sapiens',                               'Yuval Noah Harari',   'History',         2011, 'Harper',             '909 HAR',    'History',    'H-A1'],
+            ['Guns, Germs, and Steel',                'Jared Diamond',       'History',         1997, 'W. W. Norton',       '303.4 DIA',  'History',    'H-A2'],
+            ['Pride and Prejudice',                   'Jane Austen',         'Romance',         1813, 'T. Egerton',         '823.7 AUS',  'Fiction',    'F-C1'],
+            ['The Notebook',                          'Nicholas Sparks',     'Romance',         1996, 'Warner Books',       '813.54 SPA', 'Fiction',    'F-C2'],
+            ['Foundation',                            'Isaac Asimov',        'Science Fiction', 1951, 'Gnome Press',        '813.54 ASI', 'Fiction',    'F-A3'],
+            ['Snow Crash',                            'Neal Stephenson',     'Science Fiction', 1992, 'Bantam Books',       '813.54 STE', 'Fiction',    'F-A4'],
+            ['The Name of the Wind',                  'Patrick Rothfuss',    'Fantasy',         2007, 'DAW Books',          '813.6 ROT',  'Fiction',    'F-B3'],
+            ['Mistborn',                              'Brandon Sanderson',   'Fantasy',         2006, 'Tor Books',          '813.6 SAN',  'Fiction',    'F-B4'],
+            ['Refactoring',                           'Martin Fowler',       'Technology',      1999, 'Addison-Wesley',     '005.1 FOW',  'Technology', 'T-B1'],
+            ['Designing Data-Intensive Applications', 'Martin Kleppmann',    'Technology',      2017, "O'Reilly Media",     '005.74 KLE', 'Technology', 'T-B2'],
+            ['1776',                                  'David McCullough',    'History',         2005, 'Simon and Schuster', '973.3 MCC',  'History',    'H-B1'],
+            ['The Silk Roads',                        'Peter Frankopan',     'History',         2015, 'Bloomsbury',         '950 FRA',    'History',    'H-B2'],
+            ['Outlander',                             'Diana Gabaldon',      'Romance',         1991, 'Delacorte Press',    '813.54 GAB', 'Fiction',    'F-C3'],
+            ['Me Before You',                         'Jojo Moyes',          'Romance',         2012, 'Penguin Books',      '823.92 MOY', 'Fiction',    'F-C4'],
         ];
 
         $genreToCategory = [
             'Science Fiction' => 'Science Fiction',
-            'Fantasy' => 'Fantasy',
-            'Technology' => 'Technology',
-            'History' => 'History',
-            'Romance' => 'Romance',
+            'Fantasy'         => 'Fantasy',
+            'Technology'      => 'Technology',
+            'History'         => 'History',
+            'Romance'         => 'Romance',
         ];
 
-        foreach ($titles as $i => [$title, $author, $genre, $year]) {
-            $total = 3;
+        foreach ($titles as $i => [$title, $authorName, $genre, $year, $publisherName, $callNumber, $shelfSection, $shelfRow]) {
+            $total     = 3;
             $available = $total;
 
+            $publisher = Publisher::findOrCreateByName($publisherName);
+
             $book = Book::create([
-                'title' => $title,
-                'author' => $author,
-                'isbn' => '978' . str_pad((string) ($i + 1), 10, '0', STR_PAD_LEFT),
-                'genre' => $genre,
-                'description' => "A notable {$genre} title by {$author}.",
-                'total_copies' => $total,
+                'title'            => $title,
+                'author'           => $authorName,
+                'isbn'             => '978' . str_pad((string) ($i + 1), 10, '0', STR_PAD_LEFT),
+                'genre'            => $genre,
+                'description'      => "A notable {$genre} title by {$authorName}.",
+                'total_copies'     => $total,
                 'available_copies' => $available,
-                'published_year' => $year,
-                'ai_status' => 'completed',
+                'published_year'   => $year,
+                'ai_status'        => 'completed',
+                'publisher_id'     => $publisher->id,
+                'call_number'      => $callNumber,
+                'shelf_section'    => $shelfSection,
+                'shelf_row'        => $shelfRow,
             ]);
+
+            // Normalize author into the book_author pivot
+            $author = Author::findOrCreateByName($authorName);
+            $book->authors()->sync([$author->id]);
 
             $cat = $categories->firstWhere('name', $genreToCategory[$genre]);
             if ($cat) {
                 $book->categories()->attach($cat->id);
             }
+
+            $bookSubjects = [$subjects[$genre]->id];
+            if ($genre === 'Technology') {
+                $bookSubjects[] = $subjects['Computer Science']->id;
+                $bookSubjects[] = str_contains($title, 'Data') ? $subjects['Data Systems']->id : $subjects['Programming']->id;
+            } elseif ($genre === 'History') {
+                $bookSubjects[] = $subjects['Social Sciences']->id;
+            } elseif ($genre === 'Fantasy') {
+                $bookSubjects[] = $subjects['Literature']->id;
+            } elseif ($genre === 'Romance') {
+                $bookSubjects[] = $subjects['Literature and Culture']->id;
+            } elseif ($genre === 'Science Fiction') {
+                $bookSubjects[] = $subjects['Speculative Studies']->id;
+            }
+
+            $book->subjects()->sync($bookSubjects);
 
             $book->refreshStockStatus();
         }

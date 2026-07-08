@@ -109,6 +109,46 @@
         }
 
         body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        
+        /* Custom scrollbar styles */
+        ::-webkit-scrollbar {
+            width: 10px;
+            height: 10px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(156, 163, 175, 0.35);
+            border-radius: 8px;
+            border: 2.5px solid transparent;
+            background-clip: padding-box;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(156, 163, 175, 0.55);
+            border: 2.5px solid transparent;
+            background-clip: padding-box;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: rgba(156, 163, 175, 0.2);
+            border: 2.5px solid transparent;
+            background-clip: padding-box;
+        }
+        .dark ::-webkit-scrollbar-thumb:hover {
+            background: rgba(156, 163, 175, 0.4);
+            border: 2.5px solid transparent;
+            background-clip: padding-box;
+        }
+        
+        /* Firefox scrollbar styles */
+        * {
+            scrollbar-width: thin;
+            scrollbar-color: rgba(156, 163, 175, 0.35) transparent;
+        }
+        .dark * {
+            scrollbar-color: rgba(156, 163, 175, 0.2) transparent;
+        }
+
         .library-card { border: 1px solid var(--border); border-radius: 12px; background: var(--card); box-shadow: 0 3px 10px rgba(0,0,0,.06); }
         .dark .library-card { box-shadow: 0 0 0 1px rgba(255,255,255,0.05), 0 4px 14px rgba(0,0,0,0.5); }
         .library-chip { display: inline-flex; align-items: center; gap: .25rem; border-radius: 999px; padding: .375rem .625rem; font-size: 12px; font-weight: 700; line-height: 1; }
@@ -491,7 +531,7 @@
                                 </a>
                             @endif
                             <a href="{{ route('reservations.index') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('reservations.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
-                                <x-icon name="calendar" class="h-4.5 w-4.5 shrink-0" />
+                                <x-icon name="document" class="h-4.5 w-4.5 shrink-0" />
                                 <span>Reservation Request</span>
                             </a>
                             <a href="{{ route('calendar.index') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('calendar.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
@@ -699,7 +739,7 @@
                                    class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-1 py-1 {{ request()->routeIs('reservations.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}"
                                    :class="sidebarCollapsed ? 'justify-center' : 'gap-2'">
                                     <div class="w-10 h-10 shrink-0 flex items-center justify-center">
-                                        <x-icon name="calendar" class="h-4.5 w-4.5" />
+                                        <x-icon name="document" class="h-4.5 w-4.5" />
                                     </div>
                                     <span x-show="!sidebarCollapsed" class="pr-3">Reservation Request</span>
                                 </a>
@@ -870,15 +910,47 @@
                                                 'borrow_returned'       => $currentUser && $currentUser->isMember() ? route('member.history') : route('books.index'),
                                                 default                 => route('dashboard'),
                                             };
-                                            $nIcon = match(true) {
-                                                str_contains($nType, 'reservation') => '📋',
-                                                str_contains($nType, 'overdue')     => '⏰',
-                                                str_contains($nType, 'borrow')      => '📖',
-                                                str_contains($nType, 'review')      => '⭐',
-                                                str_contains($nType, 'ai')          => '🤖',
-                                                str_contains($nType, 'stock')       => '📦',
-                                                str_contains($nType, 'pdf')         => '📄',
-                                                default                             => '🔔',
+                                            $iconDetails = match(true) {
+                                                str_contains($nType, 'reservation') => [
+                                                    'name' => 'document',
+                                                    'bg' => 'bg-indigo-50 dark:bg-indigo-950/40 border-indigo-200 dark:border-indigo-900/30',
+                                                    'text' => 'text-indigo-600 dark:text-indigo-450'
+                                                ],
+                                                str_contains($nType, 'overdue') => [
+                                                    'name' => 'calendar',
+                                                    'bg' => 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-900/30',
+                                                    'text' => 'text-amber-600 dark:text-amber-450'
+                                                ],
+                                                str_contains($nType, 'borrow') => [
+                                                    'name' => 'borrows',
+                                                    'bg' => 'bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-900/30',
+                                                    'text' => 'text-blue-600 dark:text-blue-450'
+                                                ],
+                                                str_contains($nType, 'review') => [
+                                                    'name' => 'star',
+                                                    'bg' => 'bg-fuchsia-50 dark:bg-fuchsia-950/40 border-fuchsia-200 dark:border-fuchsia-900/30',
+                                                    'text' => 'text-fuchsia-600 dark:text-fuchsia-450'
+                                                ],
+                                                str_contains($nType, 'ai') => [
+                                                    'name' => 'sparkles',
+                                                    'bg' => 'bg-purple-50 dark:bg-purple-950/40 border-purple-200 dark:border-purple-900/30',
+                                                    'text' => 'text-purple-600 dark:text-purple-450'
+                                                ],
+                                                str_contains($nType, 'stock') => [
+                                                    'name' => 'box',
+                                                    'bg' => 'bg-teal-50 dark:bg-teal-950/40 border-teal-200 dark:border-teal-900/30',
+                                                    'text' => 'text-teal-600 dark:text-teal-450'
+                                                ],
+                                                str_contains($nType, 'pdf') => [
+                                                    'name' => 'import',
+                                                    'bg' => 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-900/30',
+                                                    'text' => 'text-emerald-600 dark:text-emerald-450'
+                                                ],
+                                                default => [
+                                                    'name' => 'book',
+                                                    'bg' => 'bg-slate-50 dark:bg-slate-900/40 border-slate-200 dark:border-slate-800/30',
+                                                    'text' => 'text-slate-650 dark:text-slate-400'
+                                                ],
                                             };
                                         @endphp
                                         <button type="button"
@@ -894,8 +966,10 @@
                                                 notificationsOpen = false;
                                                 window.location.href = '{{ $nUrl }}';
                                             "
-                                            class="group w-full text-left flex items-start gap-3 rounded-xl bg-muted p-2.5 border border-border hover:bg-accent hover:border-primary/30 transition cursor-pointer">
-                                            <span class="text-base shrink-0 mt-0.5">{{ $nIcon }}</span>
+                                            class="group w-full text-left flex items-start gap-3 rounded-xl bg-muted p-2.5 border border-border hover:bg-accent hover:border-primary/30 transition cursor-pointer animate-fade-in">
+                                            <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border {{ $iconDetails['bg'] }} {{ $iconDetails['text'] }}">
+                                                <x-icon name="{{ $iconDetails['name'] }}" class="h-4 w-4" />
+                                            </div>
                                             <div class="flex-1 min-w-0">
                                                 <p class="text-xs font-semibold text-foreground group-hover:text-primary transition leading-snug">{{ $n->data['message'] ?? 'Notification received' }}</p>
                                                 @if(!empty($n->data['book_title']))

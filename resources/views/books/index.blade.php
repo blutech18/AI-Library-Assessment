@@ -8,7 +8,7 @@
     $isStaff = $user && $user->isStaff();
 @endphp
 
-<div x-data="{ showAdvancedFilters: {{ request('category') ? 'true' : 'false' }} }">
+<div x-data="{ showAdvancedFilters: {{ request('category') || request('subject') ? 'true' : 'false' }} }">
     <!-- Page Header -->
     <div class="mb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
@@ -29,28 +29,60 @@
     </div>
 
     <!-- Search, Filters and Status Tabs Header -->
-    <div class="flex flex-col gap-3 mb-6">
-        <form method="GET" class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div class="mb-6">
+        <form method="GET" action="{{ route('books.index') }}" class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-card border border-border p-3 rounded-2xl shadow-sm">
+            @if(request('sort')) <input type="hidden" name="sort" value="{{ request('sort') }}"> @endif
+
             <!-- Left inputs side -->
-            <div class="flex flex-wrap items-center gap-2">
-                <div class="relative">
+            <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 flex-1 min-w-0">
+                <!-- Search Input -->
+                <div class="relative flex-1 min-w-[200px] max-w-sm">
                     <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground">
                         <x-icon name="search" class="h-3.5 w-3.5" />
                     </span>
-                    <input type="text" name="search" value="{{ request('search') }}" placeholder="Search by book name or ISBN..."
-                           class="w-full sm:w-72 rounded-lg border border-border bg-white dark:bg-slate-800 py-2.5 pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary shadow-sm transition-all duration-200">
+                    <input type="text" name="search" value="{{ request('search') }}" placeholder="Search by name or ISBN..."
+                           class="w-full rounded-xl border border-border bg-muted/20 dark:bg-slate-900/50 py-2 pl-9 pr-3 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary transition-all duration-200">
                 </div>
 
-                <button type="button" @click="showAdvancedFilters = !showAdvancedFilters" class="inline-flex items-center gap-1 rounded-xl border border-border bg-card px-3 py-2 text-xs font-bold text-foreground hover:bg-accent transition-all duration-200 shadow-sm">
-                    <svg class="h-3.5 w-3.5 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
-                    </svg>
-                    Filter
-                </button>
+                <!-- Category Dropdown -->
+                <div class="min-w-[150px]">
+                    <select name="category" onchange="this.form.submit()"
+                            class="w-full rounded-xl border border-border bg-white dark:bg-slate-800 px-3 py-2 text-xs font-semibold text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary transition-all duration-200 cursor-pointer">
+                        <option value="">All categories</option>
+                        @foreach($categories as $c)
+                            <option value="{{ $c->slug }}" @selected(request('category') === $c->slug)>{{ $c->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <!-- Subject Dropdown -->
+                <div class="min-w-[150px]">
+                    <select name="subject" onchange="this.form.submit()"
+                            class="w-full rounded-xl border border-border bg-white dark:bg-slate-800 px-3 py-2 text-xs font-semibold text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary transition-all duration-200 cursor-pointer">
+                        <option value="">All subjects</option>
+                        @foreach($subjects as $subject)
+                            <option value="{{ $subject->slug }}" @selected(request('subject') === $subject->slug)>{{ $subject->name }}</option>
+                            @foreach($subject->children as $child)
+                                <option value="{{ $child->slug }}" @selected(request('subject') === $child->slug)>&nbsp;&nbsp;{{ $child->name }}</option>
+                            @endforeach
+                        @endforeach
+                    </select>
+                </div>
+
+                <!-- Clear filters button -->
+                @if(request('search') || request('category') || request('subject'))
+                    <a href="{{ route('books.index', ['sort' => request('sort')]) }}" 
+                       class="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold text-muted-foreground hover:text-foreground hover:bg-muted/80 dark:hover:bg-slate-800 transition whitespace-nowrap">
+                        <svg class="h-3 w-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                        </svg>
+                        <span>Clear filters</span>
+                    </a>
+                @endif
             </div>
 
             <!-- Right sorting tabs side -->
-            <div class="flex items-center rounded-xl bg-slate-100 dark:bg-slate-800 p-0.5 border border-border">
+            <div class="flex items-center rounded-xl bg-slate-100 dark:bg-slate-800 p-0.5 border border-border self-start lg:self-center">
                 @if($isMember)
                     <a href="{{ route('books.index', array_merge(request()->query(), ['sort' => 'borrowed'])) }}" 
                        class="rounded-lg px-3 py-1 text-xs font-bold transition-all duration-200 select-none {{ request('sort', 'borrowed') === 'borrowed' ? 'bg-white dark:bg-slate-900 text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground' }}">
@@ -76,36 +108,6 @@
                 @endif
             </div>
         </form>
-
-        <!-- Collapsible Advanced Filters Drawer -->
-        <div x-show="showAdvancedFilters" x-cloak class="p-3.5 rounded-xl border border-border bg-card space-y-3.5 shadow-sm transition-all duration-200">
-            <form method="GET" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                @if(request('search')) <input type="hidden" name="search" value="{{ request('search') }}"> @endif
-                @if(request('sort')) <input type="hidden" name="sort" value="{{ request('sort') }}"> @endif
-                
-                <div>
-                    <label class="block text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1">Category</label>
-                    <select name="category" onchange="this.form.submit()"
-                            class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs text-foreground focus:border-[#2f54eb] focus:outline-none focus:ring-1 focus:ring-[#2f54eb] transition-all duration-200">
-                        <option value="">All categories</option>
-                        @foreach($categories as $c)
-                            <option value="{{ $c->slug }}" @selected(request('category') === $c->slug)>{{ $c->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <div class="flex items-end gap-1.5">
-                    <button type="submit" class="w-full rounded-lg bg-slate-900 text-white dark:bg-white dark:text-slate-900 px-3 py-2 text-xs font-bold hover:opacity-90 transition-all duration-200">
-                        Apply
-                    </button>
-                    @if(request('search') || request('category') || request('sort'))
-                        <a href="{{ route('books.index') }}" class="w-full text-center rounded-lg border border-border px-3 py-2 text-xs font-bold text-foreground hover:bg-accent transition-all duration-200">
-                            Clear
-                        </a>
-                    @endif
-                </div>
-            </form>
-        </div>
     </div>
 
     @if($isMember && $preferredTopRatedBooks->isNotEmpty())
@@ -145,10 +147,15 @@
                                 <h3 class="font-serif font-bold text-[13px] text-foreground leading-tight group-hover:text-primary transition duration-200 line-clamp-2" title="{{ $book->title }}">
                                     {{ $book->title }}
                                 </h3>
-                                <p class="text-[11px] text-muted-foreground mt-0.5 truncate">{{ $book->author }}</p>
+                                <p class="text-[11px] text-muted-foreground mt-0.5 truncate">
+                                    @foreach($book->authors as $idx => $a)
+                                        <a href="{{ route('books.by-author', $a) }}" class="hover:text-foreground transition" onclick="event.stopPropagation()">{{ $a->name }}</a>@if($idx < $book->authors->count() - 1), @endif
+                                    @endforeach
+                                    @if($book->authors->isEmpty()){{ $book->author }}@endif
+                                </p>
                             </div>
                             <div class="pt-2.5 border-t border-border flex flex-wrap items-center gap-x-2 text-[10px] text-muted-foreground font-sans">
-                                <span class="font-semibold truncate max-w-[50%]">{{ $book->genre ?: 'General' }}</span>
+                                <span class="font-semibold truncate max-w-[50%]">{{ $book->subjects->first()?->name ?? ($book->genre ?: 'General') }}</span>
                                 <span class="font-mono ml-auto whitespace-nowrap">{{ $book->reviews_count }} ratings</span>
                             </div>
                         </div>
@@ -199,11 +206,22 @@
                         <h3 class="font-serif font-bold text-[13px] text-foreground leading-tight group-hover:text-primary transition duration-200 line-clamp-2" title="{{ $book->title }}">
                             {{ $book->title }}
                         </h3>
-                        <p class="text-[11px] text-muted-foreground mt-0.5 truncate">{{ $book->author }}</p>
+                        <p class="text-[11px] text-muted-foreground mt-0.5 truncate">
+                            @foreach($book->authors as $idx => $a)
+                                <a href="{{ route('books.by-author', $a) }}" class="hover:text-foreground transition" onclick="event.stopPropagation()">{{ $a->name }}</a>@if($idx < $book->authors->count() - 1), @endif
+                            @endforeach
+                            @if($book->authors->isEmpty()){{ $book->author }}@endif
+                        </p>
                     </div>
 
                     <div class="pt-2.5 border-t border-border text-[10px] text-muted-foreground font-sans">
-                        <span class="font-semibold truncate">{{ $book->genre ?: 'General' }}</span>
+                        <div class="flex flex-wrap gap-1">
+                            @forelse($book->subjects->take(2) as $subject)
+                                <span class="rounded-md bg-blue-50 dark:bg-blue-950/30 px-1.5 py-0.5 font-bold text-primary">{{ $subject->name }}</span>
+                            @empty
+                                <span class="font-semibold truncate">{{ $book->genre ?: 'General' }}</span>
+                            @endforelse
+                        </div>
                     </div>
                 </div>
             </a>

@@ -113,7 +113,6 @@
         </div>
 
         <div class="space-y-5">
-            <!-- 2-Column Grid (Title and Author) -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div>
                     <label class="block text-xs font-bold text-muted-foreground uppercase tracking-wider">Title *</label>
@@ -122,6 +121,91 @@
                 <div>
                     <label class="block text-xs font-bold text-muted-foreground uppercase tracking-wider">Author *</label>
                     <input x-model="form.author" placeholder="Thomas H. Cormen" class="{{ $field }}">
+                    <p class="mt-1.5 text-[10px] font-semibold text-muted-foreground">
+                        Start here first, then use the AI helper once title and author are filled in.
+                    </p>
+                </div>
+            </div>
+
+            <!-- AI Auto-Fill section -->
+            <div class="rounded-2xl bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-100 dark:border-indigo-900/50 p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="flex items-start gap-3">
+                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-100 dark:bg-indigo-900 text-indigo-600 dark:text-indigo-400">
+                        <x-icon name="sparkles" class="h-4.5 w-4.5" />
+                    </span>
+                    <div>
+                        <p class="text-xs font-bold text-indigo-900 dark:text-indigo-200">AI Auto-Fill Assistant</p>
+                        <p class="text-[10px] text-indigo-700/80 dark:text-indigo-300/80 mt-0.5 leading-tight">
+                            Enter the title and author first, then generate genre, description, and release year.
+                        </p>
+                    </div>
+                </div>
+                <button type="button" @click="autoFill" :disabled="processing"
+                        class="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 px-4 py-2.5 text-xs font-bold text-white transition shadow-sm disabled:opacity-50">
+                    <template x-if="!processing">
+                        <span class="flex items-center gap-1.5">
+                            <x-icon name="sparkles" class="h-3.5 w-3.5" /> Generate Tags
+                        </span>
+                    </template>
+                    <template x-if="processing">
+                        <span class="flex items-center gap-1.5">
+                            <x-icon name="spinner" class="h-3.5 w-3.5 animate-spin" /> Fetching AI...
+                        </span>
+                    </template>
+                </button>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2">Normalized Authors</label>
+                <div class="flex flex-wrap gap-2.5">
+                    @foreach($authors as $author)
+                        <label :class="form.author_ids.includes({{ $author->id }}) ? 'border-[#2f54eb] bg-blue-50/50 dark:bg-blue-950/40 text-[#2f54eb]' : 'border-border text-muted-foreground'" class="flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold cursor-pointer transition select-none">
+                            <input type="checkbox" value="{{ $author->id }}" x-model.number="form.author_ids" class="rounded border-input text-primary focus:ring-ring h-3.5 w-3.5">
+                            <span>{{ $author->name }}</span>
+                        </label>
+                    @endforeach
+                </div>
+            </div>
+
+            <!-- Publisher combobox -->
+            <div class="relative" @click.outside="publisherOpen = false">
+                <label class="block text-xs font-bold text-muted-foreground uppercase tracking-wider">Publisher</label>
+                <div class="relative">
+                    <input x-model="publisherSearch"
+                           @focus="publisherOpen = true"
+                           @input="publisherFilter = publisherSearch; publisherOpen = true"
+                           @keydown.escape="publisherOpen = false"
+                           @keydown.enter.prevent="selectPublisher(filteredPublisherOptions[0] || { id: null, name: publisherSearch })"
+                           placeholder="Search or type a publisher name"
+                           class="{{ $field }} pr-10">
+                    <button type="button"
+                            @click="publisherOpen ? publisherOpen = false : publisherOpen = true"
+                            class="absolute inset-y-0 right-0 mt-1.5 flex w-10 items-center justify-center text-muted-foreground hover:text-foreground transition"
+                            aria-label="Toggle publisher options">
+                        <x-icon name="chevron-down" class="h-4 w-4" />
+                    </button>
+                </div>
+                <div x-show="publisherOpen" x-cloak
+                     class="absolute z-20 mt-2 max-h-56 w-full overflow-y-auto rounded-xl border border-border bg-card text-card-foreground shadow-xl">
+                    <template x-for="pub in filteredPublisherOptions" :key="pub.id">
+                        <button type="button"
+                                @click="selectPublisher(pub)"
+                                class="block w-full px-4 py-2.5 text-left text-sm font-semibold text-foreground hover:bg-accent transition"
+                                x-text="pub.name"></button>
+                    </template>
+                    <button type="button"
+                            @click="selectPublisher({ id: null, name: 'N/A' })"
+                            class="block w-full border-t border-border px-4 py-2.5 text-left text-sm font-semibold text-muted-foreground hover:bg-accent transition">
+                        N/A
+                    </button>
+                    <button type="button" x-show="publisherSearch && filteredPublisherOptions.length === 0"
+                            @click="selectPublisher({ id: null, name: publisherSearch })"
+                            class="block w-full border-t border-border px-4 py-2.5 text-left text-sm font-semibold text-primary hover:bg-accent transition">
+                        Use "<span x-text="publisherSearch"></span>"
+                    </button>
+                    <p x-show="!publisherSearch && publisherOptions.length === 0" class="px-4 py-3 text-xs font-semibold text-muted-foreground">
+                        No publishers yet.
+                    </p>
                 </div>
             </div>
 
@@ -221,6 +305,51 @@
                 <textarea x-model="form.description" rows="4" placeholder="Brief summary of the book content..." class="{{ $field }}"></textarea>
             </div>
 
+            @if($subjects->isNotEmpty())
+                <div>
+                    <label class="block text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2">Subjects &amp; Topics</label>
+                    <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+                        @foreach($subjects as $subject)
+                            <div class="rounded-xl border border-border bg-slate-50/60 dark:bg-slate-900/40 p-3">
+                                <label :class="form.subjects.includes({{ $subject->id }}) ? 'text-[#2f54eb]' : 'text-foreground'" class="flex cursor-pointer items-center gap-2 text-xs font-extrabold">
+                                    <input type="checkbox" value="{{ $subject->id }}" x-model.number="form.subjects" class="h-3.5 w-3.5 rounded border-input text-primary focus:ring-ring">
+                                    <span>{{ $subject->name }}</span>
+                                </label>
+                                @if($subject->children->isNotEmpty())
+                                    <div class="mt-2 flex flex-wrap gap-1.5">
+                                        @foreach($subject->children as $child)
+                                            <label :class="form.subjects.includes({{ $child->id }}) ? 'border-[#2f54eb] bg-blue-50/50 dark:bg-blue-950/40 text-[#2f54eb]' : 'border-border text-muted-foreground'" class="flex cursor-pointer items-center gap-1 rounded-lg border px-2 py-1 text-[10px] font-bold transition">
+                                                <input type="checkbox" value="{{ $child->id }}" x-model.number="form.subjects" class="h-3 w-3 rounded border-input text-primary focus:ring-ring">
+                                                <span>{{ $child->name }}</span>
+                                            </label>
+                                        @endforeach
+                                    </div>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+
+            <!-- Physical Location -->
+            <div class="rounded-2xl border border-border bg-slate-50 dark:bg-slate-900/50 p-5">
+                <h3 class="text-xs font-bold text-foreground uppercase tracking-wider mb-4">Physical Location</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-muted-foreground uppercase tracking-wider mb-1">Call Number</label>
+                        <input x-model="form.call_number" placeholder="e.g. 813.54 HER" class="{{ $field }}">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-muted-foreground uppercase tracking-wider mb-1">Shelf Section</label>
+                        <input x-model="form.shelf_section" placeholder="e.g. Fiction, Technology" class="{{ $field }}">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-muted-foreground uppercase tracking-wider mb-1">Row / Bay</label>
+                        <input x-model="form.shelf_row" placeholder="e.g. F-A1" class="{{ $field }}">
+                    </div>
+                </div>
+            </div>
+
             <!-- Stock Status Explanation Card -->
             <div class="rounded-2xl border border-border bg-slate-50 dark:bg-slate-900/50 p-5 mt-6">
                 <div class="flex items-center justify-between mb-3">
@@ -270,34 +399,6 @@
                 </div>
             </div>
 
-            <!-- AI Auto-Fill section placed below fields -->
-            <div class="rounded-2xl bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-100 dark:border-indigo-900/50 p-4 mt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-                <div class="flex items-start gap-3">
-                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-100 dark:bg-indigo-900 text-indigo-600 dark:text-indigo-400">
-                        <x-icon name="sparkles" class="h-4.5 w-4.5" />
-                    </span>
-                    <div>
-                        <p class="text-xs font-bold text-indigo-900 dark:text-indigo-200">AI Auto-Fill Assistant</p>
-                        <p class="text-[10px] text-indigo-700/80 dark:text-indigo-300/80 mt-0.5 leading-tight">
-                            Synthesize genre, description, and release year. Review results before saving.
-                        </p>
-                    </div>
-                </div>
-                <button type="button" @click="autoFill" :disabled="processing"
-                        class="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 px-4 py-2.5 text-xs font-bold text-white transition shadow-sm disabled:opacity-50">
-                    <template x-if="!processing">
-                        <span class="flex items-center gap-1.5">
-                            <x-icon name="sparkles" class="h-3.5 w-3.5" /> Generate Tags
-                        </span>
-                    </template>
-                    <template x-if="processing">
-                        <span class="flex items-center gap-1.5">
-                            <x-icon name="spinner" class="h-3.5 w-3.5 animate-spin" /> Fetching AI...
-                        </span>
-                    </template>
-                </button>
-            </div>
-
             <!-- Submit and Cancel Buttons -->
             <div class="mt-6 flex items-center justify-end gap-3 border-t border-border pt-5">
                 <a href="{{ route('books.index') }}" class="rounded-xl border border-border bg-card px-5 py-2.5 text-xs font-bold text-muted-foreground hover:bg-accent transition shadow-sm">
@@ -324,6 +425,10 @@ function bookForm(bookId) {
         genreOpen: false,
         genreSearch: @json($book->genre ?? ''),
         genreFilter: '',
+        publisherOptions: @json($publishers->map(fn($p) => ['id' => $p->id, 'name' => $p->name, 'name_lower' => strtolower($p->name)])),
+        publisherOpen: false,
+        publisherSearch: @json($editing && $book->publisher ? $book->publisher->name : ''),
+        publisherFilter: '',
         yearPickerOpen: false,
         yearSearch: @json($book->published_year ?? ''),
         yearPickerStart: Number(@json($book->published_year ?? now()->year)) ? Math.max(1000, Math.min(Number(@json($book->published_year ?? now()->year)) - 5, Number(@json(now()->addYear()->year)) - 11)) : Number(@json(now()->year)) - 11,
@@ -332,11 +437,18 @@ function bookForm(bookId) {
         form: {
             title: @json($book->title ?? ''),
             author: @json($book->author ?? ''),
+            author_ids: @json($editing ? $book->authors->pluck('id') : []),
             genre: @json($book->genre ?? ''),
             published_year: @json($book->published_year ?? ''),
             isbn: @json($book->isbn ?? ''),
             total_copies: @json($book->total_copies ?? 1),
             description: @json($book->description ?? ''),
+            categories: @json($editing ? $book->categories->pluck('id') : []),
+            subjects: @json($editing ? $book->subjects->pluck('id') : []),
+            publisher_name: @json($editing && $book->publisher ? $book->publisher->name : ''),
+            call_number: @json($book->call_number ?? ''),
+            shelf_section: @json($book->shelf_section ?? ''),
+            shelf_row: @json($book->shelf_row ?? ''),
         },
         get visibleYears() {
             return Array.from({ length: 12 }, (_, index) => this.yearPickerStart + index)
@@ -384,6 +496,18 @@ function bookForm(bookId) {
 
             this.form.published_year = '';
         },
+        get filteredPublisherOptions() {
+            const search = this.publisherFilter.trim().toLowerCase();
+            if (!search) return this.publisherOptions;
+            return this.publisherOptions.filter(p => p.name_lower.includes(search));
+        },
+        selectPublisher(pub) {
+            if (!pub) return;
+            this.form.publisher_name = pub.name || '';
+            this.publisherSearch = pub.name || '';
+            this.publisherFilter = '';
+            this.publisherOpen = false;
+        },
         get filteredGenreOptions() {
             const search = this.genreFilter.trim().toLowerCase();
             if (!search) {
@@ -411,6 +535,13 @@ function bookForm(bookId) {
             this.genreSearch = this.form.genre || '';
             this.genreFilter = '';
             this.form.description = book.description || this.form.description;
+
+            // Map publisher from import (may be keyed as 'publisher' or 'publisher_name')
+            const importedPublisher = book.publisher || book.publisher_name || '';
+            if (importedPublisher) {
+                this.form.publisher_name = importedPublisher;
+                this.publisherSearch = importedPublisher;
+            }
 
             if (book.published_year) {
                 const year = String(book.published_year).replace(/\D/g, '').slice(0, 4);
@@ -526,8 +657,11 @@ function bookForm(bookId) {
             const fd = new FormData();
             const data = Object.assign({}, this.form);
             Object.entries(data).forEach(([k, v]) => {
-                if (v !== null && v !== '') {
-                    fd.append(k, v); 
+                if (k === 'categories' || k === 'subjects' || k === 'author_ids') {
+                    (v || []).forEach(id => fd.append(k + '[]', id));
+                }
+                else if (v !== null && v !== '') {
+                    fd.append(k, v);
                 }
             });
             if (this.cover) fd.append('cover_image', this.cover);
@@ -572,6 +706,11 @@ function bookForm(bookId) {
                 this.genreSearch = this.form.genre;
                 this.genreFilter = '';
                 this.form.description = onlyMissing ? (this.form.description || data.description || '') : (data.description || '');
+                if (data.publisher_name && (!onlyMissing || !this.form.publisher_name || this.form.publisher_name === 'N/A')) {
+                    this.form.publisher_name = data.publisher_name;
+                    this.publisherSearch = data.publisher_name;
+                    this.publisherFilter = '';
+                }
                 this.form.published_year = onlyMissing ? (this.form.published_year || data.published_year || '') : (data.published_year || '');
                 this.yearSearch = this.form.published_year ? String(this.form.published_year) : '';
                 if (this.form.published_year) {

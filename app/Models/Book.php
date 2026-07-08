@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -29,6 +30,10 @@ class Book extends Model
         'published_year',
         'stock_status',
         'ai_status',
+        'publisher_id',
+        'call_number',
+        'shelf_section',
+        'shelf_row',
     ];
 
     protected $casts = [
@@ -46,6 +51,21 @@ class Book extends Model
     public function categories(): BelongsToMany
     {
         return $this->belongsToMany(Category::class);
+    }
+
+    public function authors(): BelongsToMany
+    {
+        return $this->belongsToMany(Author::class, 'book_author');
+    }
+
+    public function publisher(): BelongsTo
+    {
+        return $this->belongsTo(Publisher::class);
+    }
+
+    public function subjects(): BelongsToMany
+    {
+        return $this->belongsToMany(Subject::class)->withTimestamps();
     }
 
     public function stocks(): HasMany
@@ -163,6 +183,17 @@ class Book extends Model
         });
     }
 
+    public function scopeByAuthor(Builder $query, ?string $authorSlug): Builder
+    {
+        if (! $authorSlug) {
+            return $query;
+        }
+
+        return $query->whereHas('authors', function (Builder $q) use ($authorSlug) {
+            $q->where('slug', $authorSlug);
+        });
+    }
+
     public function scopeInCategory(Builder $query, ?string $categorySlug): Builder
     {
         if (! $categorySlug) {
@@ -171,6 +202,28 @@ class Book extends Model
 
         return $query->whereHas('categories', function (Builder $q) use ($categorySlug) {
             $q->where('slug', $categorySlug);
+        });
+    }
+
+    public function scopeInSubject(Builder $query, string|int|null $subject): Builder
+    {
+        if (! $subject) {
+            return $query;
+        }
+
+        $subjectModel = Subject::query()
+            ->where('slug', $subject)
+            ->orWhere('id', $subject)
+            ->first();
+
+        if (! $subjectModel) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        $subjectIds = $subjectModel->descendantIds();
+
+        return $query->whereHas('subjects', function (Builder $q) use ($subjectIds) {
+            $q->whereIn('subjects.id', $subjectIds);
         });
     }
 

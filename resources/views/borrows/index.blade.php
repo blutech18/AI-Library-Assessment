@@ -496,7 +496,7 @@
                                             $cls = $displayStatus === 'returned' 
                                                 ? 'bg-muted text-muted-foreground'
                                                 : ($displayStatus === 'overdue' 
-                                                    ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400' 
+                                                    ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400' 
                                                     : 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400');
                                         @endphp
                                         <span class="library-chip {{ $cls }}">{{ ucfirst($displayStatus) }}</span>

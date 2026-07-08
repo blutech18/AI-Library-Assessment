@@ -3,6 +3,7 @@
 use App\Http\Controllers\Web\AuthController;
 use App\Http\Controllers\Web\PageController;
 use App\Http\Controllers\Web\StaffController;
+use App\Http\Controllers\Web\SubjectOnboardingController;
 use App\Http\Resources\ApiResponseResource;
 use App\Http\Requests\Notification\MarkAllNotificationsReadRequest;
 use App\Http\Requests\Notification\MarkNotificationReadRequest;
@@ -28,6 +29,9 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middl
 // Public catalog and detail views
 Route::get('/catalog', [PageController::class, 'catalog'])->name('books.index');
 Route::get('/books/{book}', [PageController::class, 'bookShow'])->name('books.show');
+Route::get('/authors/{author:slug}', [PageController::class, 'authorIndex'])->name('books.by-author');
+Route::get('/publishers/{publisher:slug}', [PageController::class, 'publisherIndex'])->name('books.by-publisher');
+
 
 Route::middleware('auth')->group(function () {
     // Role dashboards (AC-07). Route names match User::dashboardRoute().
@@ -41,6 +45,12 @@ Route::middleware('auth')->group(function () {
     Route::post('/member/ai-helper', [PageController::class, 'memberAiHelper'])
         ->middleware('role:member')
         ->name('member.ai-helper');
+
+    Route::middleware('role:member')->group(function () {
+        Route::get('/onboarding/subjects', [SubjectOnboardingController::class, 'show'])->name('onboarding.subjects');
+        Route::post('/onboarding/subjects', [SubjectOnboardingController::class, 'store'])->name('onboarding.subjects.store');
+        Route::post('/onboarding/subjects/skip', [SubjectOnboardingController::class, 'skip'])->name('onboarding.subjects.skip');
+    });
 
     // Admin-only staff management (not available to librarians)
     Route::middleware('role:admin')->group(function () {

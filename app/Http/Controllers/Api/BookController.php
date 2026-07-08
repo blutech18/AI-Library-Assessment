@@ -15,7 +15,9 @@ use App\Http\Requests\Book\UpdateBookRequest;
 use App\Http\Resources\ApiResponseResource;
 use App\Http\Resources\BookMetadataResource;
 use App\Http\Resources\BookResource;
+use App\Models\Author;
 use App\Models\Book;
+use App\Models\Publisher;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -31,9 +33,10 @@ class BookController extends Controller
         $this->authorize('viewAny', Book::class);
 
         $books = Book::query()
-            ->with('categories')
+            ->with(['categories', 'subjects'])
             ->search($request->query('search'))
             ->inCategory($request->query('category'))
+            ->inSubject($request->query('subject'))
             ->availableOnly($request->query('available'))
             ->stockStatus($request->query('stock_status'))
             ->latest()
@@ -46,7 +49,7 @@ class BookController extends Controller
     // AC-08, AC-09, AC-10, AC-57
     public function store(StoreBookRequest $request): JsonResponse
     {
-        $data = $request->safe()->except(['cover_image', 'categories']);
+        $data = $request->safe()->except(['cover_image', 'categories', 'subjects']);
 
         // If only title + author given, mark for AI cataloging (AC-57).
         $aiNeeded = empty($data['genre']) && empty($data['description']) && empty($data['published_year']);
@@ -80,6 +83,28 @@ class BookController extends Controller
         if ($request->filled('categories')) {
             $book->categories()->sync($request->input('categories'));
         }
+
+        if ($request->filled('subjects')) {
+            $book->subjects()->sync($request->input('subjects'));
+        }
+
+        // Sync normalized authors from author_ids or derive from plain author string
+        if ($request->filled('author_ids')) {
+            $book->authors()->sync($request->input('author_ids'));
+        } elseif ($request->filled('author')) {
+            $author = Author::findOrCreateByName($request->input('author'));
+            $book->authors()->sync([$author->id]);
+        }
+
+        // Set publisher
+        if ($request->filled('publisher_name') && $request->input('publisher_name') !== 'N/A') {
+            $publisher = Publisher::findOrCreateByName($request->input('publisher_name'));
+            $book->update(['publisher_id' => $publisher->id]);
+        } elseif ($request->filled('publisher_id')) {
+            $book->update(['publisher_id' => $request->input('publisher_id')]);
+        } elseif ($request->input('publisher_name') === 'N/A') {
+            $book->update(['publisher_id' => null]);
+        }
  
         app(\App\Services\BookGenreService::class)->syncGenreCategory($book);
  
@@ -90,7 +115,7 @@ class BookController extends Controller
             event(new BookCreated($book));
         }
  
-        return (new BookResource($book->load('categories')))
+        return (new BookResource($book->load(['categories', 'subjects', 'authors', 'publisher'])))
             ->response()
             ->setStatusCode(201);
     }
@@ -100,13 +125,13 @@ class BookController extends Controller
     {
         $this->authorize('view', $book);
  
-        return new BookResource($book->load(['categories', 'reviews.member.user']));
+        return new BookResource($book->load(['categories', 'subjects', 'reviews.member.user']));
     }
  
     // AC-13
     public function update(UpdateBookRequest $request, Book $book): BookResource|JsonResponse
     {
-        $data = $request->safe()->except(['cover_image', 'categories']);
+        $data = $request->safe()->except(['cover_image', 'categories', 'subjects']);
  
         // Check if AI Auto-Fill was requested on update (metadata fields are all passed and empty/null)
         $aiNeeded = $request->has(['genre', 'description', 'published_year']) &&
@@ -152,6 +177,28 @@ class BookController extends Controller
         if ($request->has('categories')) {
             $book->categories()->sync($request->input('categories', []));
         }
+
+        if ($request->has('subjects')) {
+            $book->subjects()->sync($request->input('subjects', []));
+        }
+
+        // Sync normalized authors
+        if ($request->filled('author_ids')) {
+            $book->authors()->sync($request->input('author_ids'));
+        } elseif ($request->has('author') && $request->filled('author')) {
+            $author = Author::findOrCreateByName($request->input('author'));
+            $book->authors()->sync([$author->id]);
+        }
+
+        // Update publisher
+        if ($request->filled('publisher_name') && $request->input('publisher_name') !== 'N/A') {
+            $publisher = Publisher::findOrCreateByName($request->input('publisher_name'));
+            $book->update(['publisher_id' => $publisher->id]);
+        } elseif ($request->has('publisher_id')) {
+            $book->update(['publisher_id' => $request->input('publisher_id') ?: null]);
+        } elseif ($request->input('publisher_name') === 'N/A') {
+            $book->update(['publisher_id' => null]);
+        }
  
         app(\App\Services\BookGenreService::class)->syncGenreCategory($book);
  
@@ -161,7 +208,7 @@ class BookController extends Controller
             \App\Jobs\GenerateBookMetadata::dispatch($book->id, auth()->id());
         }
  
-        return new BookResource($book->load('categories'));
+        return new BookResource($book->load(['categories', 'subjects', 'authors', 'publisher']));
     }
  
     // AC-14

@@ -15,7 +15,7 @@ use Illuminate\Support\Str;
 
 /**
  * AI #1 - Auto Book Cataloger (AC-57..AC-60).
- * Fills genre, description, published_year and suggested categories
+ * Fills genre, description, published_year and a suggested publisher
  * for a book that was created with only title + author.
  */
 
@@ -51,6 +51,7 @@ class GenerateBookMetadata implements ShouldQueue
 
         $system = 'You are a library cataloging assistant. Respond ONLY with a JSON object. '
             . 'Keys: genre (string), description (string, 2-3 sentences), published_year (integer), '
+            . 'publisher_name (string, optional, prefer a real publisher if one is reasonably inferable), '
             . 'categories (array of 1-3 short category names). No extra text.';
 
         $user = "Catalog this book.\nTitle: {$book->title}\nAuthor: {$book->author}";
@@ -86,6 +87,14 @@ class GenerateBookMetadata implements ShouldQueue
 
         $updates['ai_status'] = 'completed';
         $book->update($updates);
+
+        if (! empty($data['publisher_name']) && is_string($data['publisher_name'])) {
+            $publisherName = trim($data['publisher_name']);
+            if ($publisherName !== '') {
+                $publisher = \App\Models\Publisher::findOrCreateByName($publisherName);
+                $book->update(['publisher_id' => $publisher->id]);
+            }
+        }
 
         $staff = \App\Models\User::whereIn('role', ['admin', 'librarian'])->get();
         foreach ($staff as $s) {

@@ -29,7 +29,7 @@
     
     <!-- Large Centered Header Block (Mockup style) -->
     <div class="text-center pt-8 pb-2 max-w-3xl mx-auto space-y-3.5">
-        <span class="text-[10px] font-black uppercase tracking-[0.2em] text-primary">AdaptiveHub Library System</span>
+        <span class="text-[10px] font-black uppercase tracking-[0.2em] text-primary">Adaptive Library System</span>
         <h1 class="text-3xl sm:text-4.5xl font-black tracking-tight text-foreground leading-tight">
             Browse every book in your learning library.
         </h1>
@@ -55,13 +55,13 @@
         <!-- Inline Category Tags -->
         <div class="flex flex-wrap items-center gap-1.5 pt-1 overflow-x-auto max-w-full">
             <a href="{{ route('member.dashboard', array_merge(request()->query(), ['category' => null, 'page' => null])) }}" 
-               class="px-2.5 py-1 rounded-full text-[10px] font-bold transition border select-none whitespace-nowrap {{ !request('category') ? 'border-primary bg-primary/5 text-primary' : 'border-border bg-card text-muted-foreground hover:text-foreground' }}">
+               class="px-2.5 py-1 rounded-full text-[10px] font-bold transition border select-none whitespace-nowrap {{ !request('category') ? 'border-primary bg-primary text-white' : 'border-border bg-card text-muted-foreground hover:text-foreground' }}">
                 All
             </a>
             
             @foreach($categories->take(5) as $c)
                 <a href="{{ route('member.dashboard', array_merge(request()->query(), ['category' => $c->slug, 'page' => null])) }}" 
-                   class="px-2.5 py-1 rounded-full text-[10px] font-bold transition border select-none whitespace-nowrap {{ request('category') === $c->slug ? 'border-primary bg-primary/5 text-primary' : 'border-border bg-card text-muted-foreground hover:text-foreground' }}">
+                   class="px-2.5 py-1 rounded-full text-[10px] font-bold transition border select-none whitespace-nowrap {{ request('category') === $c->slug ? 'border-primary bg-primary text-white' : 'border-border bg-card text-muted-foreground hover:text-foreground' }}">
                     {{ $c->name }}
                 </a>
             @endforeach
@@ -81,7 +81,7 @@
                 <div class="flex flex-wrap items-center gap-1.5">
                     @foreach($categories->skip(5) as $c)
                         <a href="{{ route('member.dashboard', array_merge(request()->query(), ['category' => $c->slug, 'page' => null])) }}" 
-                           class="px-2.5 py-1 rounded-full text-[10px] font-bold transition border select-none whitespace-nowrap {{ request('category') === $c->slug ? 'border-primary bg-primary/5 text-primary' : 'border-border bg-card text-muted-foreground hover:text-foreground' }}">
+                           class="px-2.5 py-1 rounded-full text-[10px] font-bold transition border select-none whitespace-nowrap {{ request('category') === $c->slug ? 'border-primary bg-primary text-white' : 'border-border bg-card text-muted-foreground hover:text-foreground' }}">
                             {{ $c->name }}
                         </a>
                     @endforeach

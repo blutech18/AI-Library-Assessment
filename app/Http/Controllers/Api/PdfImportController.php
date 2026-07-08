@@ -8,7 +8,9 @@ use App\Http\Requests\Ai\UploadCatalogRequest;
 use App\Http\Resources\ApiResponseResource;
 use App\Http\Resources\PdfImportResource;
 use App\Jobs\ProcessPdfCatalog;
+use App\Models\Author;
 use App\Models\Book;
+use App\Models\Publisher;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Cache;
@@ -95,18 +97,36 @@ class PdfImportController extends Controller
 
             $seenTitles[] = $titleLower;
 
+            // Resolve publisher
+            $publisherId = null;
+            $rawPublisher = $row['publisher'] ?? $row['publisher_name'] ?? null;
+            if (is_string($rawPublisher)) {
+                $cleaned = trim($rawPublisher);
+                $invalid = ['n/a', 'na', 'none', 'unknown', 'not available', 'not found', ''];
+                if ($cleaned !== '' && ! in_array(strtolower($cleaned), $invalid, true)) {
+                    $publisherId = Publisher::findOrCreateByName($cleaned)->id;
+                }
+            }
+
             $book = Book::create([
-                'title' => $row['title'],
-                'author' => $row['author'],
-                'isbn' => $isbn,
-                'genre' => $row['genre'] ?? null,
-                'description' => $row['description'] ?? null,
-                'published_year' => $row['published_year'] ?? null,
-                'total_copies' => 1,
+                'title'            => $row['title'],
+                'author'           => $row['author'],
+                'isbn'             => $isbn,
+                'genre'            => $row['genre'] ?? null,
+                'description'      => $row['description'] ?? null,
+                'published_year'   => $row['published_year'] ?? null,
+                'total_copies'     => 1,
                 'available_copies' => 1,
-                'stock_status' => Book::STATUS_AVAILABLE,
-                'ai_status' => 'completed',
+                'stock_status'     => Book::STATUS_AVAILABLE,
+                'ai_status'        => 'completed',
+                'publisher_id'     => $publisherId,
             ]);
+
+            // Normalize author into pivot
+            if (! empty($row['author'])) {
+                $author = Author::findOrCreateByName($row['author']);
+                $book->authors()->sync([$author->id]);
+            }
 
             app(\App\Services\BookGenreService::class)->syncGenreCategory($book);
 

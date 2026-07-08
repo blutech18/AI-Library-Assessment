@@ -30,6 +30,7 @@ class GenerateBookMetadataPreview implements ShouldQueue
     {
         $system = 'You are a library cataloging assistant. Respond ONLY with a JSON object. '
             . 'Keys: genre (string), description (string, 2-3 sentences), published_year (integer), '
+            . 'publisher_name (string, optional, prefer a real publisher if one is reasonably inferable), '
             . 'categories (array of 1-3 short category names). No extra text.';
 
         $user = "Catalog this book.\nTitle: {$this->title}\nAuthor: {$this->author}";
@@ -61,6 +62,7 @@ class GenerateBookMetadataPreview implements ShouldQueue
             'genre' => $data['genre'] ?? null,
             'description' => $data['description'] ?? null,
             'published_year' => $data['published_year'] ?? null,
+            'publisher_name' => $data['publisher_name'] ?? null,
             'categories' => $data['categories'] ?? [],
             'category_ids' => $categoryIds,
         ];

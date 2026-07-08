@@ -27,7 +27,7 @@ class GenerateRecommendations implements ShouldQueue
 
     public static function cacheKey(int $memberId): string
     {
-        return "recommendations:v3:member:{$memberId}";
+        return "recommendations:v4:member:{$memberId}";
     }
 
     public function handle(GroqService $groq): void
@@ -42,7 +42,11 @@ class GenerateRecommendations implements ShouldQueue
             $groq->setUserContext($member->user);
         }
 
-        $ids = $this->recommendedIdsFor($member);
+        $ids = $this->subjectPreferenceIdsFor($member);
+
+        if (empty($ids)) {
+            $ids = $this->recommendedIdsFor($member);
+        }
 
         if (empty($ids)) {
             $ids = $this->genreBasedFallback($member);
@@ -60,6 +64,41 @@ class GenerateRecommendations implements ShouldQueue
         }
 
         Cache::put(self::cacheKey($this->memberId), $ids, now()->addDay());
+    }
+
+    /**
+     * Prefer explicit onboarding interests before inferring from history.
+     *
+     * @return array<int, int>
+     */
+    private function subjectPreferenceIdsFor(Member $member): array
+    {
+        $preferredSubjectIds = $member->user
+            ? $member->user->subjectPreferences()->pluck('subjects.id')
+            : collect();
+
+        if ($preferredSubjectIds->isEmpty()) {
+            return [];
+        }
+
+        $knownBookIds = $member->borrows()
+            ->pluck('book_id')
+            ->merge($member->reviews()->pluck('book_id'))
+            ->filter()
+            ->unique()
+            ->values();
+
+        return Book::query()
+            ->withAvg('reviews', 'rating')
+            ->withCount('reviews')
+            ->whereHas('subjects', fn ($query) => $query->whereIn('subjects.id', $preferredSubjectIds))
+            ->when($knownBookIds->isNotEmpty(), fn ($query) => $query->whereNotIn('id', $knownBookIds))
+            ->orderByDesc('reviews_avg_rating')
+            ->orderByDesc('reviews_count')
+            ->latest()
+            ->take(5)
+            ->pluck('id')
+            ->all();
     }
 
     /**

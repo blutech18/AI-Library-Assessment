@@ -267,7 +267,7 @@
                     $dotColor = match($entry->status) {
                         'received' => 'bg-emerald-500',
                         'pending'  => 'bg-amber-400',
-                        'overdue'  => 'bg-rose-500',
+                        'overdue'  => 'bg-amber-500',
                         default    => 'bg-blue-500',
                     };
                     $label = $entry->status === 'received' 

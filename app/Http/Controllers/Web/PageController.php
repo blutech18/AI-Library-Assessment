@@ -15,11 +15,14 @@ use App\Http\Requests\Settings\SaveRiskSettingsRequest;
 use App\Http\Requests\Settings\SaveSettingsRequest;
 use App\Http\Requests\User\UpdateMemberRoleRequest;
 use App\Http\Resources\ApiResponseResource;
+use App\Models\Author;
 use App\Models\Book;
 use App\Models\Borrow;
 use App\Models\Category;
 use App\Models\Member;
+use App\Models\Publisher;
 use App\Models\RiskSetting;
+use App\Models\Subject;
 use App\Models\User;
 use App\Services\BorrowService;
 use App\Services\GroqService;
@@ -245,9 +248,11 @@ class PageController extends Controller
     // AC-72
     public function catalog(Request $request): View
     {
-        $query = Book::with('categories')
+        $query = Book::with(['categories', 'subjects', 'authors'])
             ->search($request->query('search'))
             ->inCategory($request->query('category'))
+            ->inSubject($request->query('subject'))
+            ->byAuthor($request->query('author'))
             ->availableOnly($request->query('available'))
             ->stockStatus($request->query('stock_status'));
 
@@ -273,6 +278,7 @@ class PageController extends Controller
             ->withQueryString();
 
         $categories = Category::orderBy('name')->get();
+        $subjects = Subject::roots()->with('children')->orderBy('name')->get();
 
         // Shelf: active/overdue borrows for the current member only
         $shelfBorrows = collect();
@@ -280,7 +286,7 @@ class PageController extends Controller
         $user = auth()->user();
         if ($user && $user->cannot('isStaff', User::class) && $user->member) {
             $shelfBorrows = $user->member->borrows()
-                ->with(['book.categories'])
+                ->with(['book.categories', 'book.subjects'])
                 ->currentlyActive()
                 ->orderBy('due_date', 'asc')
                 ->get();
@@ -288,7 +294,7 @@ class PageController extends Controller
             $preferredTopRatedBooks = $this->topRatedPreferredBooksForMember($user->member);
         }
 
-        return view('books.index', compact('books', 'categories', 'shelfBorrows', 'preferredTopRatedBooks'));
+        return view('books.index', compact('books', 'categories', 'subjects', 'shelfBorrows', 'preferredTopRatedBooks'));
     }
 
     private function preferredGenresForMember(Member $member)
@@ -316,6 +322,30 @@ class PageController extends Controller
 
     private function topRatedPreferredBooksForMember(Member $member)
     {
+        $preferredSubjectIds = $member->user
+            ->subjectPreferences()
+            ->pluck('subjects.id');
+
+        if ($preferredSubjectIds->isNotEmpty()) {
+            $knownBookIds = $member->borrows()
+                ->pluck('book_id')
+                ->merge($member->reviews()->pluck('book_id'))
+                ->filter()
+                ->unique()
+                ->values();
+
+            return Book::with(['categories', 'subjects'])
+                ->withAvg('reviews', 'rating')
+                ->withCount('reviews')
+                ->whereHas('subjects', fn ($query) => $query->whereIn('subjects.id', $preferredSubjectIds))
+                ->when($knownBookIds->isNotEmpty(), fn ($query) => $query->whereNotIn('id', $knownBookIds))
+                ->get()
+                ->filter(fn (Book $book) => (float) ($book->reviews_avg_rating ?? 0) >= 4)
+                ->sortByDesc(fn (Book $book) => ((float) $book->reviews_avg_rating * 10) + min((int) $book->reviews_count * 2, 100))
+                ->take(5)
+                ->values();
+        }
+
         $preferredGenres = $this->preferredGenresForMember($member);
 
         if ($preferredGenres->isEmpty()) {
@@ -329,7 +359,7 @@ class PageController extends Controller
             ->unique()
             ->values();
 
-        return Book::with('categories')
+        return Book::with(['categories', 'subjects'])
             ->withAvg('reviews', 'rating')
             ->withCount('reviews')
             ->whereIn('genre', $preferredGenres)
@@ -344,7 +374,7 @@ class PageController extends Controller
     // AC-73
     public function bookShow(Book $book): View
     {
-        $book->load(['categories', 'reviews.member.user', 'stocks']);
+        $book->load(['categories', 'subjects', 'authors', 'publisher', 'reviews.member.user', 'stocks']);
 
         $reviewEligible = false;
 
@@ -368,9 +398,34 @@ class PageController extends Controller
 
     public function bookForm(?Book $book = null): View
     {
+        $subjects = Subject::roots()->with('children')->orderBy('name')->get();
+        $authors = Author::orderBy('name')->get();
+        $publishers = Publisher::orderBy('name')->get();
         $genreOptions = app(\App\Services\BookGenreService::class)->options();
 
-        return view('books.form', compact('book', 'genreOptions'));
+        return view('books.form', compact('book', 'subjects', 'authors', 'publishers', 'genreOptions'));
+    }
+
+    public function authorIndex(Author $author): View
+    {
+        $books = Book::with(['categories', 'subjects', 'authors'])
+            ->whereHas('authors', fn ($q) => $q->where('authors.id', $author->id))
+            ->latest()
+            ->paginate(12)
+            ->withQueryString();
+
+        return view('books.by-author', compact('author', 'books'));
+    }
+
+    public function publisherIndex(Publisher $publisher): View
+    {
+        $books = Book::with(['categories', 'subjects', 'authors', 'publisher'])
+            ->where('publisher_id', $publisher->id)
+            ->latest()
+            ->paginate(12)
+            ->withQueryString();
+
+        return view('books.by-publisher', compact('publisher', 'books'));
     }
 
     // AC-75
@@ -781,7 +836,7 @@ class PageController extends Controller
                 ->filter()->unique()->values()
             : collect();
 
-        return Book::with('categories')
+        return Book::with(['categories', 'subjects'])
             ->withAvg('reviews', 'rating')
             ->withCount('reviews')
             ->when($knownBookIds->isNotEmpty(), fn ($query) => $query->whereNotIn('id', $knownBookIds))
@@ -794,9 +849,10 @@ class PageController extends Controller
 
     public function booksManage(Request $request): View
     {
-        $query = Book::with('categories')
+        $query = Book::with(['categories', 'subjects'])
             ->search($request->query('search'))
             ->inCategory($request->query('category'))
+            ->inSubject($request->query('subject'))
             ->availableOnly($request->query('available'))
             ->stockStatus($request->query('stock_status'));
 
@@ -1525,20 +1581,27 @@ class PageController extends Controller
         $hasSystemKey = \App\Models\User::whereNotNull('groq_api_key')
             ->where('groq_api_key', '!=', '')
             ->exists();
-        
+
+        $subjects = Subject::roots()->with('children')->orderBy('name')->get();
+        $selectedSubjectIds = $user->isMember()
+            ? $user->subjectPreferences()->pluck('subjects.id')->all()
+            : [];
+
         return view('dashboards.settings', compact(
-            'user', 
-            'apiKeyStatus', 
-            'apiKeyMasked', 
-            'failedJobsCount', 
-            'availableModels', 
-            'currentModel', 
-            'finePerDay', 
+            'user',
+            'apiKeyStatus',
+            'apiKeyMasked',
+            'failedJobsCount',
+            'availableModels',
+            'currentModel',
+            'finePerDay',
             'hasSystemKey',
             'activeBorrows',
             'reservations',
             'reviews',
-            'memberStats'
+            'memberStats',
+            'subjects',
+            'selectedSubjectIds'
         ));
     }
 
@@ -1553,7 +1616,13 @@ class PageController extends Controller
             unset($validated['fine_per_day']);
         }
 
+        unset($validated['subject_ids']);
+
         $user->update($validated);
+
+        if ($user->isMember()) {
+            $user->subjectPreferences()->sync($request->input('subject_ids', []));
+        }
 
         if ($user->can('manageSystemSettings', User::class) && array_key_exists('fine_per_day', $settings)) {
             app(\App\Services\LibrarySettings::class)->setFinePerDay($settings['fine_per_day']);

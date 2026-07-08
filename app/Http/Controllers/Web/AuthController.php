@@ -61,7 +61,7 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route($user->dashboardRoute()));
+        return redirect()->intended(route('onboarding.subjects'));
     }
 
     public function logout(LogoutRequest $request): RedirectResponse

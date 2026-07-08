@@ -54,7 +54,7 @@ class RecommendationController extends Controller
         }
 
         $books = Book::whereIn('id', $ids)
-            ->with('categories')
+            ->with(['categories', 'subjects'])
             ->get()
             ->sortBy(fn (Book $book) => array_search($book->id, $ids, true))
             ->values();

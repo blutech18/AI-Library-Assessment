@@ -29,6 +29,11 @@ class SaveSettingsRequest extends FormRequest
             $rules['fine_per_day'] = ['nullable', 'numeric', 'min:0', 'max:100'];
         }
 
+        if ($this->user()->isMember()) {
+            $rules['subject_ids'] = ['nullable', 'array'];
+            $rules['subject_ids.*'] = ['integer', 'exists:subjects,id'];
+        }
+
         return $rules;
     }
 }
