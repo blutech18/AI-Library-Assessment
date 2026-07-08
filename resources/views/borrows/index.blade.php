@@ -718,7 +718,7 @@ function borrowManager(members, books, defaultBorrowDays) {
 
         selectBook(book) {
             this.bookId = book.id;
-            this.bookSearch = book.title + ' (' + book.available + ' avail.)';
+            this.bookSearch = book.title;
             this.showBooks = false;
             this.issuedReceipt = null;
         },
