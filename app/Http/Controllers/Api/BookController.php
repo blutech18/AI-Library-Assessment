@@ -18,11 +18,13 @@ use App\Http\Resources\BookResource;
 use App\Models\Author;
 use App\Models\Book;
 use App\Models\Publisher;
+use App\Services\ExternalBookMetadataService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 
 class BookController extends Controller
@@ -49,7 +51,7 @@ class BookController extends Controller
     // AC-08, AC-09, AC-10, AC-57
     public function store(StoreBookRequest $request): JsonResponse
     {
-        $data = $request->safe()->except(['cover_image', 'categories', 'subjects']);
+        $data = $request->safe()->except(['cover_image', 'cover_url', 'categories', 'subjects']);
 
         // If only title + author given, mark for AI cataloging (AC-57).
         $aiNeeded = empty($data['genre']) && empty($data['description']) && empty($data['published_year']);
@@ -76,6 +78,8 @@ class BookController extends Controller
  
         if ($request->hasFile('cover_image')) {
             $data['cover_image'] = $request->file('cover_image')->store('covers', 'public');
+        } elseif ($request->filled('cover_url')) {
+            $data['cover_image'] = $this->storeRemoteCover($request->input('cover_url'));
         }
  
         $book = Book::create($data);
@@ -131,7 +135,7 @@ class BookController extends Controller
     // AC-13
     public function update(UpdateBookRequest $request, Book $book): BookResource|JsonResponse
     {
-        $data = $request->safe()->except(['cover_image', 'categories', 'subjects']);
+        $data = $request->safe()->except(['cover_image', 'cover_url', 'categories', 'subjects']);
  
         // Check if AI Auto-Fill was requested on update (metadata fields are all passed and empty/null)
         $aiNeeded = $request->has(['genre', 'description', 'published_year']) &&
@@ -170,6 +174,11 @@ class BookController extends Controller
                 Storage::disk('public')->delete($book->cover_image);
             }
             $data['cover_image'] = $request->file('cover_image')->store('covers', 'public');
+        } elseif ($request->filled('cover_url')) {
+            if ($book->cover_image) {
+                Storage::disk('public')->delete($book->cover_image);
+            }
+            $data['cover_image'] = $this->storeRemoteCover($request->input('cover_url'));
         }
  
         $book->update($data);
@@ -255,17 +264,44 @@ class BookController extends Controller
     /**
      * Queue book metadata generation for form pre-filling.
      */
-    public function aiGenerate(GenerateBookMetadataRequest $request): JsonResource|JsonResponse
+    public function metadataLookup(GenerateBookMetadataRequest $request, ExternalBookMetadataService $metadata): JsonResource|JsonResponse
+    {
+        $result = $metadata->lookup(
+            $request->input('title'),
+            $request->input('author'),
+            $request->input('isbn')
+        );
+
+        if (! $result) {
+            return (new ApiResponseResource(['message' => 'No public metadata found for this book.']))
+                ->response()
+                ->setStatusCode(404);
+        }
+
+        return new BookMetadataResource($result);
+    }
+
+    public function aiGenerate(GenerateBookMetadataRequest $request, ExternalBookMetadataService $metadata): JsonResource|JsonResponse
     {
         $hasApiKey = \App\Models\User::whereNotNull('groq_api_key')
             ->where('groq_api_key', '!=', '')
             ->where('role', \App\Models\User::ROLE_ADMIN)
             ->exists();
 
+        $external = $metadata->lookup(
+            $request->input('title'),
+            $request->input('author'),
+            $request->input('isbn')
+        );
+
         if (! $hasApiKey) {
+            if ($external) {
+                return new BookMetadataResource($external);
+            }
+
             return response()->json([
-                'message' => 'Server is down.'
-            ], 422);
+                'message' => 'No public metadata found for this book.'
+            ], 404);
         }
 
         $title = $request->input('title');
@@ -283,11 +319,53 @@ class BookController extends Controller
         }
 
         if ($result === null) {
+            if ($external) {
+                return new BookMetadataResource($external);
+            }
+
             return (new ApiResponseResource(['message' => 'Server is down.']))
                 ->response()
                 ->setStatusCode(422);
         }
 
+        if ($external) {
+            $result = array_merge($external, array_filter($result, fn ($value) => $value !== null && $value !== '' && $value !== []));
+        }
+
         return new BookMetadataResource($result);
+    }
+
+    private function storeRemoteCover(string $url): ?string
+    {
+        try {
+            $host = parse_url($url, PHP_URL_HOST);
+            if (! in_array($host, ['covers.openlibrary.org', 'upload.wikimedia.org'], true)) {
+                return null;
+            }
+
+            $response = Http::timeout(10)->get($url);
+
+            if (! $response->successful()) {
+                return null;
+            }
+
+            $contentType = strtolower((string) $response->header('Content-Type'));
+            if (! str_starts_with($contentType, 'image/')) {
+                return null;
+            }
+
+            $extension = match (true) {
+                str_contains($contentType, 'png') => 'png',
+                str_contains($contentType, 'webp') => 'webp',
+                default => 'jpg',
+            };
+
+            $path = 'covers/' . Str::uuid() . '.' . $extension;
+            Storage::disk('public')->put($path, $response->body());
+
+            return $path;
+        } catch (\Throwable) {
+            return null;
+        }
     }
 }
