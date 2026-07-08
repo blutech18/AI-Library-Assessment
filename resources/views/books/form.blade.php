@@ -20,33 +20,96 @@
         <p x-show="message" x-text="message" x-cloak class="mb-5 rounded-xl border border-red-200 bg-red-50 dark:bg-red-950/20 px-4 py-3 text-xs font-semibold text-red-700 dark:text-red-400"></p>
 
         <!-- Cover Image Upload (Avatar Section from Screenshot) -->
-        <div class="flex flex-col sm:flex-row items-center gap-6 mb-6 pb-6 border-b border-border text-center sm:text-left">
-            <div class="relative h-32 w-24 shrink-0 rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 overflow-hidden flex items-center justify-center cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 transition" @click="$refs.fileInput.click()">
-                <template x-if="coverUrl">
-                    <img :src="coverUrl" class="h-full w-full object-contain p-2">
-                </template>
-                <template x-if="!coverUrl">
-                    <div class="flex flex-col items-center text-muted-foreground text-center p-2">
-                        <x-icon name="book" class="h-8 w-8 opacity-65" />
-                        <span class="text-[9px] font-bold uppercase tracking-widest mt-1">Upload</span>
+        <div class="mb-6 flex flex-col gap-5 border-b border-border pb-6 sm:flex-row sm:items-start sm:justify-between">
+            <div class="flex flex-col items-center gap-6 text-center sm:flex-row sm:text-left">
+                <div class="relative h-32 w-24 shrink-0 rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 overflow-hidden flex items-center justify-center cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 transition" @click="$refs.fileInput.click()">
+                    <template x-if="coverUrl">
+                        <img :src="coverUrl" class="h-full w-full object-contain p-2">
+                    </template>
+                    <template x-if="!coverUrl">
+                        <div class="flex flex-col items-center text-muted-foreground text-center p-2">
+                            <x-icon name="book" class="h-8 w-8 opacity-65" />
+                            <span class="text-[9px] font-bold uppercase tracking-widest mt-1">Upload</span>
+                        </div>
+                    </template>
+                    <!-- Small Camera Overlay Icon -->
+                    <div class="absolute bottom-1 right-1 h-6 w-6 rounded-full bg-slate-900/80 text-white flex items-center justify-center shadow-md">
+                        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
                     </div>
-                </template>
-                <!-- Small Camera Overlay Icon -->
-                <div class="absolute bottom-1 right-1 h-6 w-6 rounded-full bg-slate-900/80 text-white flex items-center justify-center shadow-md">
-                    <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-                    </svg>
+                </div>
+                <input type="file" x-ref="fileInput" accept="image/*" @change="onCoverChange" class="hidden">
+                <div>
+                    <p class="text-sm font-bold text-foreground">Book Cover</p>
+                    <p class="text-xs text-muted-foreground mt-0.5">JPEG, PNG, or WEBP. Max 2MB.</p>
+                    <button type="button" @click="$refs.fileInput.click()" class="mt-2.5 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-bold text-foreground hover:bg-accent transition shadow-sm">
+                        Change Image
+                    </button>
                 </div>
             </div>
-            <input type="file" x-ref="fileInput" accept="image/*" @change="onCoverChange" class="hidden">
-            <div>
-                <p class="text-sm font-bold text-foreground">Book Cover</p>
-                <p class="text-xs text-muted-foreground mt-0.5">JPEG, PNG, or WEBP. Max 2MB.</p>
-                <button type="button" @click="$refs.fileInput.click()" class="mt-2.5 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-bold text-foreground hover:bg-accent transition shadow-sm">
-                    Change Image
-                </button>
-            </div>
+            @unless($editing)
+                <div class="flex shrink-0 flex-col items-stretch gap-2 sm:items-end">
+                    <input type="file" x-ref="bookImportInput" accept="application/pdf" @change="importBookFromPdf" class="hidden">
+                    <button type="button"
+                            @click="pendingImportedBook ? submitImportedBook() : $refs.bookImportInput.click()"
+                            :disabled="importProcessing || processing"
+                            class="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:opacity-90 disabled:opacity-50">
+                        <template x-if="!importProcessing && !pendingImportedBook">
+                            <span class="inline-flex items-center gap-2">
+                                <x-icon name="import" class="h-4 w-4" />
+                                Import Book
+                            </span>
+                        </template>
+                        <template x-if="!importProcessing && pendingImportedBook">
+                            <span class="inline-flex items-center gap-2">
+                                <x-icon name="sparkles" class="h-4 w-4" />
+                                Submit
+                            </span>
+                        </template>
+                        <template x-if="importProcessing">
+                            <span class="inline-flex items-center gap-2">
+                                <x-icon name="spinner" class="h-4 w-4 animate-spin" />
+                                Importing...
+                            </span>
+                        </template>
+                    </button>
+                    <p x-show="importMessage" x-cloak
+                       class="max-w-[220px] text-right text-[10px] font-semibold"
+                       :class="importError ? 'text-red-600 dark:text-red-400' : 'text-muted-foreground'"
+                       x-text="importMessage"></p>
+                    <div x-show="pendingImportedBook" x-cloak
+                         class="w-full max-w-xs rounded-xl border border-border bg-slate-50 p-3 text-left shadow-sm dark:bg-slate-900/50 sm:w-72">
+                        <div class="mb-2 flex items-start justify-between gap-3">
+                            <div class="min-w-0">
+                                <p class="truncate text-xs font-bold text-foreground" x-text="pendingImportedBook?.title || 'Untitled book'"></p>
+                                <p class="truncate text-[10px] font-semibold text-muted-foreground" x-text="pendingImportedBook?.author || 'Unknown author'"></p>
+                            </div>
+                            <button type="button"
+                                    @click="cancelImportedBook"
+                                    class="shrink-0 rounded-lg p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+                                    aria-label="Cancel imported book">
+                                <x-icon name="close" class="h-3.5 w-3.5" />
+                            </button>
+                        </div>
+                        <dl class="space-y-1 text-[10px]">
+                            <div class="flex gap-2">
+                                <dt class="w-16 shrink-0 font-bold uppercase tracking-wider text-muted-foreground">Genre</dt>
+                                <dd class="min-w-0 flex-1 truncate text-foreground" x-text="pendingImportedBook?.genre || 'Will generate on submit'"></dd>
+                            </div>
+                            <div class="flex gap-2">
+                                <dt class="w-16 shrink-0 font-bold uppercase tracking-wider text-muted-foreground">Year</dt>
+                                <dd class="text-foreground" x-text="pendingImportedBook?.published_year || 'Not found'"></dd>
+                            </div>
+                            <div>
+                                <dt class="font-bold uppercase tracking-wider text-muted-foreground">Description</dt>
+                                <dd class="mt-0.5 line-clamp-3 leading-relaxed text-foreground" x-text="pendingImportedBook?.description || 'Will generate on submit'"></dd>
+                            </div>
+                        </dl>
+                    </div>
+                </div>
+            @endunless
         </div>
 
         <div class="space-y-5">
@@ -68,22 +131,83 @@
                     <label class="block text-xs font-bold text-muted-foreground uppercase tracking-wider">ISBN</label>
                     <input x-model="form.isbn" placeholder="9780262033848" class="{{ $field }}">
                 </div>
-                <div>
+                <div class="relative" @click.outside="yearPickerOpen = false">
                     <label class="block text-xs font-bold text-muted-foreground uppercase tracking-wider">Release Year</label>
-                    <input x-model="form.published_year" type="number" placeholder="2009" class="{{ $field }}">
+                    <input x-model="yearSearch"
+                           type="text"
+                           inputmode="numeric"
+                           maxlength="4"
+                           placeholder="Select year"
+                           @focus="openYearPicker"
+                           @input="updateYearFromInput"
+                           @keydown.escape="yearPickerOpen = false"
+                           class="{{ $field }}">
+                    <div x-show="yearPickerOpen" x-cloak
+                         class="absolute z-20 mt-2 w-full overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-xl">
+                        <div class="flex items-center justify-between border-b border-border px-4 py-2.5">
+                            <button type="button"
+                                    @click="shiftYearRange(-12)"
+                                    class="rounded-lg px-2 py-1 text-lg font-bold text-muted-foreground hover:bg-accent hover:text-foreground transition"
+                                    aria-label="Previous years">
+                                &lsaquo;
+                            </button>
+                            <span class="text-sm font-semibold text-foreground" x-text="yearPickerTitle"></span>
+                            <button type="button"
+                                    @click="shiftYearRange(12)"
+                                    class="rounded-lg px-2 py-1 text-lg font-bold text-muted-foreground hover:bg-accent hover:text-foreground transition"
+                                    aria-label="Next years">
+                                &rsaquo;
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 p-3">
+                            <template x-for="year in visibleYears" :key="year">
+                                <button type="button"
+                                        @click="selectYear(year)"
+                                        class="rounded-lg px-3 py-3 text-sm font-semibold transition"
+                                        :class="String(form.published_year) === String(year) ? 'bg-slate-100 text-rose-600 dark:bg-slate-800 dark:text-rose-400' : 'text-foreground hover:bg-accent'"
+                                        x-text="year"></button>
+                            </template>
+                        </div>
+                    </div>
                 </div>
             </div>
 
             <!-- 2-Column Grid (Genre and Total Copies) -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-                <div>
+                <div class="relative" @click.outside="genreOpen = false">
                     <label class="block text-xs font-bold text-muted-foreground uppercase tracking-wider">Genre</label>
-                    <input x-model="form.genre" list="genre-options" placeholder="Technology" class="{{ $field }}">
-                    <datalist id="genre-options">
-                        @foreach($genreOptions as $genre)
-                            <option value="{{ $genre }}"></option>
-                        @endforeach
-                    </datalist>
+                    <div class="relative">
+                        <input x-model="genreSearch"
+                               @focus="openGenreDropdown"
+                               @input="form.genre = genreSearch; genreFilter = genreSearch; genreOpen = true"
+                               @keydown.escape="genreOpen = false"
+                               @keydown.enter.prevent="selectGenre(filteredGenreOptions[0] || genreSearch)"
+                               placeholder="Search or type a genre"
+                               class="{{ $field }} pr-10">
+                        <button type="button"
+                                @click="genreOpen ? genreOpen = false : openGenreDropdown()"
+                                class="absolute inset-y-0 right-0 mt-1.5 flex w-10 items-center justify-center text-muted-foreground hover:text-foreground transition"
+                                aria-label="Toggle genre options">
+                            <x-icon name="chevron-down" class="h-4 w-4" />
+                        </button>
+                    </div>
+                    <div x-show="genreOpen" x-cloak
+                         class="absolute z-20 mt-2 max-h-56 w-full overflow-y-auto rounded-xl border border-border bg-card text-card-foreground shadow-xl">
+                        <template x-for="genre in filteredGenreOptions" :key="genre">
+                            <button type="button"
+                                    @click="selectGenre(genre)"
+                                    class="block w-full px-4 py-2.5 text-left text-sm font-semibold text-foreground hover:bg-accent transition"
+                                    x-text="genre"></button>
+                        </template>
+                        <button type="button" x-show="genreFilter && !filteredGenreOptions.includes(genreSearch)"
+                                @click="selectGenre(genreSearch)"
+                                class="block w-full border-t border-border px-4 py-2.5 text-left text-sm font-semibold text-primary hover:bg-accent transition">
+                            Use "<span x-text="genreSearch"></span>"
+                        </button>
+                        <p x-show="filteredGenreOptions.length === 0 && !genreFilter" class="px-4 py-3 text-xs font-semibold text-muted-foreground">
+                            No genres yet.
+                        </p>
+                    </div>
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-muted-foreground uppercase tracking-wider">Total Copies</label>
@@ -95,19 +219,6 @@
             <div>
                 <label class="block text-xs font-bold text-muted-foreground uppercase tracking-wider">Description</label>
                 <textarea x-model="form.description" rows="4" placeholder="Brief summary of the book content..." class="{{ $field }}"></textarea>
-            </div>
-
-            <!-- Category Pills/Checkboxes -->
-            <div>
-                <label class="block text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2">Categories</label>
-                <div class="flex flex-wrap gap-2.5">
-                    @foreach($categories as $c)
-                        <label :class="form.categories.includes({{ $c->id }}) ? 'border-[#2f54eb] bg-blue-50/50 dark:bg-blue-950/40 text-[#2f54eb]' : 'border-border text-muted-foreground'" class="flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold cursor-pointer transition select-none">
-                            <input type="checkbox" value="{{ $c->id }}" x-model.number="form.categories" class="rounded border-input text-primary focus:ring-ring h-3.5 w-3.5">
-                            <span>{{ $c->name }}</span>
-                        </label>
-                    @endforeach
-                </div>
             </div>
 
             <!-- Stock Status Explanation Card -->
@@ -168,7 +279,7 @@
                     <div>
                         <p class="text-xs font-bold text-indigo-900 dark:text-indigo-200">AI Auto-Fill Assistant</p>
                         <p class="text-[10px] text-indigo-700/80 dark:text-indigo-300/80 mt-0.5 leading-tight">
-                            Synthesize genre tags, description, and suggested categories. Review results before saving.
+                            Synthesize genre, description, and release year. Review results before saving.
                         </p>
                     </div>
                 </div>
@@ -204,7 +315,20 @@
 function bookForm(bookId) {
     return {
         bookId, processing: false, cover: null, message: '',
+        importProcessing: false,
+        importMessage: '',
+        importError: false,
+        pendingImportedBook: null,
         coverUrl: @json($editing && $book->cover_image ? asset('storage/'.$book->cover_image) : null),
+        genreOptions: @json($genreOptions),
+        genreOpen: false,
+        genreSearch: @json($book->genre ?? ''),
+        genreFilter: '',
+        yearPickerOpen: false,
+        yearSearch: @json($book->published_year ?? ''),
+        yearPickerStart: Number(@json($book->published_year ?? now()->year)) ? Math.max(1000, Math.min(Number(@json($book->published_year ?? now()->year)) - 5, Number(@json(now()->addYear()->year)) - 11)) : Number(@json(now()->year)) - 11,
+        minYear: 1000,
+        maxYear: Number(@json(now()->addYear()->year)),
         form: {
             title: @json($book->title ?? ''),
             author: @json($book->author ?? ''),
@@ -213,7 +337,183 @@ function bookForm(bookId) {
             isbn: @json($book->isbn ?? ''),
             total_copies: @json($book->total_copies ?? 1),
             description: @json($book->description ?? ''),
-            categories: @json($editing ? $book->categories->pluck('id') : []),
+        },
+        get visibleYears() {
+            return Array.from({ length: 12 }, (_, index) => this.yearPickerStart + index)
+                .filter((year) => year >= this.minYear && year <= this.maxYear);
+        },
+        get yearPickerTitle() {
+            if (this.form.published_year) {
+                return this.form.published_year;
+            }
+
+            const years = this.visibleYears;
+            return years.length ? years[0] + ' - ' + years[years.length - 1] : '';
+        },
+        clampYearPickerStart(start) {
+            const latestStart = Math.max(this.minYear, this.maxYear - 11);
+            return Math.max(this.minYear, Math.min(start, latestStart));
+        },
+        openYearPicker() {
+            const selectedYear = Number(this.form.published_year);
+            if (selectedYear) {
+                this.yearPickerStart = this.clampYearPickerStart(selectedYear - 5);
+            }
+
+            this.yearPickerOpen = true;
+        },
+        shiftYearRange(amount) {
+            this.yearPickerStart = this.clampYearPickerStart(this.yearPickerStart + amount);
+        },
+        selectYear(year) {
+            this.form.published_year = String(year);
+            this.yearSearch = String(year);
+            this.yearPickerOpen = false;
+        },
+        updateYearFromInput() {
+            this.yearSearch = String(this.yearSearch).replace(/\D/g, '').slice(0, 4);
+
+            if (this.yearSearch.length === 4) {
+                const year = Number(this.yearSearch);
+                if (year >= this.minYear && year <= this.maxYear) {
+                    this.form.published_year = String(year);
+                    this.yearPickerStart = this.clampYearPickerStart(year - 5);
+                    return;
+                }
+            }
+
+            this.form.published_year = '';
+        },
+        get filteredGenreOptions() {
+            const search = this.genreFilter.trim().toLowerCase();
+            if (!search) {
+                return this.genreOptions;
+            }
+
+            return this.genreOptions.filter((genre) => genre.toLowerCase().includes(search));
+        },
+        openGenreDropdown() {
+            this.genreFilter = '';
+            this.genreOpen = true;
+        },
+        selectGenre(genre) {
+            if (!genre) return;
+            this.form.genre = genre;
+            this.genreSearch = genre;
+            this.genreFilter = '';
+            this.genreOpen = false;
+        },
+        applyImportedBook(book) {
+            this.form.title = book.title || this.form.title;
+            this.form.author = book.author || this.form.author;
+            this.form.isbn = book.isbn || this.form.isbn;
+            this.form.genre = book.genre || this.form.genre;
+            this.genreSearch = this.form.genre || '';
+            this.genreFilter = '';
+            this.form.description = book.description || this.form.description;
+
+            if (book.published_year) {
+                const year = String(book.published_year).replace(/\D/g, '').slice(0, 4);
+                if (year.length === 4) {
+                    this.form.published_year = year;
+                    this.yearSearch = year;
+                    this.yearPickerStart = this.clampYearPickerStart(Number(year) - 5);
+                }
+            }
+        },
+        cancelImportedBook() {
+            this.pendingImportedBook = null;
+            this.importMessage = '';
+            this.importError = false;
+        },
+        async submitImportedBook() {
+            if (!this.pendingImportedBook) return;
+
+            this.applyImportedBook(this.pendingImportedBook);
+            this.pendingImportedBook = null;
+            this.importError = false;
+
+            if (!this.form.genre || !this.form.description) {
+                this.importMessage = 'Generating missing genre and description...';
+                const generated = await this.generateMetadataForCurrentBook({ onlyMissing: true });
+                this.importMessage = generated
+                    ? 'Imported book applied and missing details generated.'
+                    : 'Imported book applied. Could not generate missing details.';
+                this.importError = !generated;
+                return;
+            }
+
+            this.importMessage = 'Imported book applied to the form.';
+        },
+        async pollImportedBooks(importId) {
+            for (let attempt = 0; attempt < 24; attempt++) {
+                await new Promise((resolve) => setTimeout(resolve, 2500));
+
+                const { ok, data } = await api('/catalog/status/' + importId);
+                if (!ok) {
+                    throw new Error(data?.message || 'Could not check import status.');
+                }
+
+                if (data.status === 'completed') {
+                    return data.books || [];
+                }
+
+                if (data.status === 'failed') {
+                    throw new Error(data.error || 'AI could not extract book details from this PDF.');
+                }
+            }
+
+            throw new Error('Import is still processing. Please try a smaller PDF or try again shortly.');
+        },
+        async importBookFromPdf(e) {
+            const file = e.target.files[0];
+            e.target.value = '';
+            if (!file) return;
+
+            this.importMessage = '';
+            this.importError = false;
+
+            const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+            if (!isPdf) {
+                this.importMessage = 'Please select a PDF file.';
+                this.importError = true;
+                return;
+            }
+
+            if (file.size > 10 * 1048576) {
+                this.importMessage = 'PDF files can be up to 10 MB.';
+                this.importError = true;
+                return;
+            }
+
+            this.importProcessing = true;
+            this.importMessage = 'Extracting book details from PDF...';
+
+            try {
+                const fd = new FormData();
+                fd.append('catalog', file);
+
+                const { ok, data } = await api('/catalog/upload', { method: 'POST', body: fd });
+                if (!ok) {
+                    throw new Error(data?.message || 'Upload rejected.');
+                }
+
+                const books = await this.pollImportedBooks(data.import_id);
+                if (!books.length) {
+                    throw new Error('No book details were found in this PDF.');
+                }
+
+                this.pendingImportedBook = books[0];
+                this.importError = false;
+                this.importMessage = books.length > 1
+                    ? 'Review the first extracted book below, then submit or cancel.'
+                    : 'Review the imported book below, then submit or cancel.';
+            } catch (error) {
+                this.importError = true;
+                this.importMessage = error.message || 'Could not import book details.';
+            } finally {
+                this.importProcessing = false;
+            }
         },
         onCoverChange(e) {
             const file = e.target.files[0];
@@ -226,10 +526,7 @@ function bookForm(bookId) {
             const fd = new FormData();
             const data = Object.assign({}, this.form);
             Object.entries(data).forEach(([k, v]) => {
-                if (k === 'categories') { 
-                    (v || []).forEach(id => fd.append('categories[]', id)); 
-                }
-                else if (v !== null && v !== '') { 
+                if (v !== null && v !== '') {
                     fd.append(k, v); 
                 }
             });
@@ -254,8 +551,16 @@ function bookForm(bookId) {
                 this.message = 'Title and author are required to generate metadata.'; 
                 return; 
             }
+            await this.generateMetadataForCurrentBook();
+        },
+        async generateMetadataForCurrentBook({ onlyMissing = false } = {}) {
+            if (!this.form.title || !this.form.author) {
+                this.message = 'Title and author are required to generate metadata.';
+                return false;
+            }
+
             this.processing = true; this.message = '';
-            
+
             const { ok, data } = await api('/books/ai-generate', {
                 method: 'POST',
                 body: { title: this.form.title, author: this.form.author }
@@ -263,20 +568,19 @@ function bookForm(bookId) {
             
             this.processing = false;
             if (ok && data) {
-                this.form.genre = data.genre || '';
-                this.form.description = data.description || '';
-                this.form.published_year = data.published_year || '';
-                
-                // Pre-check suggested category IDs
-                if (data.category_ids && Array.isArray(data.category_ids)) {
-                    data.category_ids.forEach(id => {
-                        if (!this.form.categories.includes(id)) {
-                            this.form.categories.push(id);
-                        }
-                    });
+                this.form.genre = onlyMissing ? (this.form.genre || data.genre || '') : (data.genre || '');
+                this.genreSearch = this.form.genre;
+                this.genreFilter = '';
+                this.form.description = onlyMissing ? (this.form.description || data.description || '') : (data.description || '');
+                this.form.published_year = onlyMissing ? (this.form.published_year || data.published_year || '') : (data.published_year || '');
+                this.yearSearch = this.form.published_year ? String(this.form.published_year) : '';
+                if (this.form.published_year) {
+                    this.yearPickerStart = this.clampYearPickerStart(Number(this.form.published_year) - 5);
                 }
+                return true;
             } else {
                 this.message = data?.message || 'Could not generate AI metadata. Please try again.';
+                return false;
             }
         }
     };
