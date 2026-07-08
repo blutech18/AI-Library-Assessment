@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Book;
 use App\Models\Borrow;
 use App\Models\Member;
+use App\Models\RiskSetting;
 use App\Models\User;
 use App\Services\BorrowService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -68,6 +69,32 @@ class BorrowTest extends TestCase
                 'member_id' => $member->id,
             ])
             ->assertStatus(422);
+    }
+
+    public function test_high_risk_member_is_limited_by_risk_settings(): void
+    {
+        $librarian = User::factory()->librarian()->create();
+        $member = Member::factory()->create(['risk_level' => 'high']);
+        $book = Book::factory()->create(['total_copies' => 1, 'available_copies' => 1]);
+
+        RiskSetting::current()->update([
+            'max_books_high_risk' => 1,
+            'max_books_medium_risk' => 2,
+            'max_books_low_risk' => 3,
+        ]);
+
+        Borrow::factory()->create([
+            'member_id' => $member->id,
+            'status' => Borrow::STATUS_ACTIVE,
+        ]);
+
+        $this->actingAs($librarian, 'sanctum')
+            ->postJson('/api/v1/borrows', [
+                'book_id' => $book->id,
+                'member_id' => $member->id,
+            ])
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'Member already has the maximum of 1 active borrows.');
     }
 
     // TC-06

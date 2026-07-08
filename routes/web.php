@@ -70,6 +70,9 @@ Route::middleware('auth')->group(function () {
     // Transaction Setup (admin/librarian only)
     Route::post('/settings/transaction', [PageController::class, 'saveTransactionSettings'])->name('system.settings.transaction');
 
+    // Risk Policy (admin/librarian only)
+    Route::post('/settings/risk', [PageController::class, 'saveRiskSettings'])->name('system.settings.risk');
+
     // Notifications mark as read (all + individual)
     Route::post('/notifications/read', function (MarkAllNotificationsReadRequest $request) {
         auth()->user()->unreadNotifications->markAsRead();

@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\Borrow;
+use App\Models\RiskSetting;
 use App\Models\Member;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -31,6 +32,7 @@ class PredictOverdueRisk implements ShouldQueue
             return;
         }
 
+        $settings = RiskSetting::current();
         $total = $member->borrows()->count();
         $lateReturns = $member->borrows()
             ->whereNotNull('returned_at')
@@ -41,8 +43,8 @@ class PredictOverdueRisk implements ShouldQueue
         $rate = $total > 0 ? $lateReturns / $total : 0;
 
         [$level, $reason] = match (true) {
-            $currentlyOverdue > 0 || $rate >= 0.5 => ['high', 'High rate of late or overdue returns.'],
-            $rate >= 0.2 => ['medium', 'Occasional late returns in history.'],
+            $currentlyOverdue >= (int) $settings->overdue_count_high_trigger || $rate >= (float) $settings->high_risk_rate_threshold => ['high', 'High rate of late or overdue returns.'],
+            $rate >= (float) $settings->medium_risk_rate_threshold => ['medium', 'Occasional late returns in history.'],
             default => ['low', 'Consistently returns on time.'],
         };
 

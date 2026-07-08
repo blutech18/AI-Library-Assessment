@@ -7,6 +7,7 @@ use App\Exceptions\BusinessRuleException;
 use App\Models\Book;
 use App\Models\Borrow;
 use App\Models\Member;
+use App\Models\RiskSetting;
 use Illuminate\Support\Facades\DB;
 
 class BorrowService
@@ -114,7 +115,7 @@ class BorrowService
             throw new BusinessRuleException('Membership has expired. Please renew to borrow books.');
         }
 
-        $maxBooks = app(\App\Services\LibrarySettings::class)->maxBooksPerMember();
+        $maxBooks = $this->maxBooksAllowedFor($member);
         if ($member->activeBorrows()->count() >= $maxBooks) {
             throw new BusinessRuleException('Member already has the maximum of ' . $maxBooks . ' active borrows.');
         }
@@ -126,5 +127,18 @@ class BorrowService
         if ($book->available_copies <= 0) {
             throw new BusinessRuleException('This book has no available copies.');
         }
+    }
+
+    protected function maxBooksAllowedFor(Member $member): int
+    {
+        $defaultMaxBooks = app(\App\Services\LibrarySettings::class)->maxBooksPerMember();
+        $settings = RiskSetting::current();
+
+        return match ($member->risk_level) {
+            'high' => $settings->max_books_high_risk ?? $defaultMaxBooks,
+            'medium' => $settings->max_books_medium_risk ?? $defaultMaxBooks,
+            'low' => $settings->max_books_low_risk ?? $defaultMaxBooks,
+            default => $defaultMaxBooks,
+        };
     }
 }

@@ -11,6 +11,7 @@ use App\Http\Requests\Reservation\ApproveReservationRequest;
 use App\Http\Requests\Reservation\CancelReservationRequest;
 use App\Http\Requests\Reservation\DenyReservationRequest;
 use App\Http\Requests\Settings\SaveAiModelRequest;
+use App\Http\Requests\Settings\SaveRiskSettingsRequest;
 use App\Http\Requests\Settings\SaveSettingsRequest;
 use App\Http\Requests\User\UpdateMemberRoleRequest;
 use App\Http\Resources\ApiResponseResource;
@@ -18,6 +19,7 @@ use App\Models\Book;
 use App\Models\Borrow;
 use App\Models\Category;
 use App\Models\Member;
+use App\Models\RiskSetting;
 use App\Models\User;
 use App\Services\BorrowService;
 use App\Services\GroqService;
@@ -736,11 +738,13 @@ class PageController extends Controller
     public function borrowSetup(): View
     {
         $settings = app(\App\Services\LibrarySettings::class);
+        $riskSetting = RiskSetting::current();
         return view('borrows.setup', [
             'finePerDay' => $settings->finePerDay(),
             'defaultBorrowDuration' => $settings->defaultBorrowDuration(),
             'maxBooksPerMember' => $settings->maxBooksPerMember(),
             'gracePeriodDays' => $settings->gracePeriodDays(),
+            'riskSetting' => $riskSetting,
         ]);
     }
 
@@ -1574,17 +1578,28 @@ class PageController extends Controller
         $validated = $request->validate([
             'fine_per_day' => ['required', 'numeric', 'min:0', 'max:100'],
             'default_borrow_duration' => ['required', 'integer', 'min:1', 'max:365'],
-            'max_books_per_member' => ['required', 'integer', 'min:1', 'max:100'],
             'grace_period_days' => ['required', 'integer', 'min:0', 'max:365'],
         ]);
 
         $settings = app(\App\Services\LibrarySettings::class);
         $settings->setFinePerDay((float) $validated['fine_per_day']);
         $settings->setDefaultBorrowDuration((int) $validated['default_borrow_duration']);
-        $settings->setMaxBooksPerMember((int) $validated['max_books_per_member']);
         $settings->setGracePeriodDays((int) $validated['grace_period_days']);
 
         return redirect()->back()->with('success', 'Transaction settings updated successfully.');
+    }
+
+    public function saveRiskSettings(SaveRiskSettingsRequest $request)
+    {
+        $validated = $request->validated();
+
+        RiskSetting::current()->update($validated);
+
+        if (array_key_exists('max_books_per_member', $validated)) {
+            app(\App\Services\LibrarySettings::class)->setMaxBooksPerMember((int) $validated['max_books_per_member']);
+        }
+
+        return redirect()->back()->with('success', 'Risk settings updated successfully.');
     }
 
     public function reportBook(ReportBookRequest $request, Book $book)
