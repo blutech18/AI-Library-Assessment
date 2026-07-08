@@ -75,6 +75,11 @@ class Member extends Model
         return $this->hasMany(FinePayment::class);
     }
 
+    public function visits(): HasMany
+    {
+        return $this->hasMany(Visit::class);
+    }
+
     public function activeBorrows(): HasMany
     {
         return $this->borrows()->whereIn('status', [Borrow::STATUS_ACTIVE, Borrow::STATUS_OVERDUE]);

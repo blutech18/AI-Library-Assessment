@@ -488,6 +488,10 @@
                                 <x-icon name="users" class="h-4.5 w-4.5 shrink-0" />
                                 <span>Members</span>
                             </a>
+                            <a href="{{ route('visits.index') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('visits.*') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                <x-icon name="door-open" class="h-4.5 w-4.5 shrink-0" />
+                                <span>Library Visits</span>
+                            </a>
                         </div>
                     </div>
                     @endif
@@ -645,7 +649,7 @@
                                class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-1 py-1 {{ request()->routeIs('calendar.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}"
                                :class="sidebarCollapsed ? 'justify-center' : 'gap-2'">
                                 <div class="w-10 h-10 shrink-0 flex items-center justify-center">
-                                    <x-icon name="calendar" class="h-4.5 w-4.5" />
+                                    <x-icon name="door-open" class="h-4.5 w-4.5" />
                                 </div>
                                 <span x-show="!sidebarCollapsed" class="pr-3">Calendar</span>
                             </a>
@@ -688,6 +692,14 @@
                                     <x-icon name="users" class="h-4.5 w-4.5" />
                                 </div>
                                 <span x-show="!sidebarCollapsed" class="pr-3">Members</span>
+                            </a>
+                            <a href="{{ route('visits.index') }}" :title="sidebarCollapsed ? 'Library Visits' : ''"
+                               class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-1 py-1 {{ request()->routeIs('visits.*') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}"
+                               :class="sidebarCollapsed ? 'justify-center' : 'gap-2'">
+                                <div class="w-10 h-10 shrink-0 flex items-center justify-center">
+                                    <x-icon name="calendar" class="h-4.5 w-4.5" />
+                                </div>
+                                <span x-show="!sidebarCollapsed" class="pr-3">Library Visits</span>
                             </a>
                         </div>
                     </div>

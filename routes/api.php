@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\RecommendationController;
 use App\Http\Controllers\Api\ReservationController;
 use App\Http\Controllers\Api\ReviewController;
 use App\Http\Controllers\Api\UserController;
+use App\Http\Controllers\Api\VisitController;
 use Illuminate\Support\Facades\Route;
 
 // Public auth endpoints (AC-01, AC-02)
@@ -50,6 +51,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('borrows', [BorrowController::class, 'store']);
     Route::put('borrows/{borrow}/return', [BorrowController::class, 'return']);
     Route::get('borrows/{borrow}/fine-preview', [BorrowController::class, 'finePreview']);
+
+    // Library Visits
+    Route::get('visits', [VisitController::class, 'index']);
+    Route::post('visits/check-in', [VisitController::class, 'checkIn']);
+    Route::post('visits/check-out', [VisitController::class, 'checkOut']);
 
     // Reservations (AC-48..AC-52)
     Route::post('reservations', [ReservationController::class, 'store']);

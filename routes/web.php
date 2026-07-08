@@ -153,6 +153,8 @@ Route::middleware('auth')->group(function () {
             ->middleware('role:admin')
             ->name('members.role.update');
         Route::get('/members/{member}', [PageController::class, 'memberShow'])->name('members.show');
+        Route::get('/visits', [PageController::class, 'visits'])->name('visits.index');
+        Route::get('/visits/kiosk', [PageController::class, 'visitKiosk'])->name('visits.kiosk');
         
         Route::get('/pdf-import', [PageController::class, 'pdfImport'])->name('catalog.import');
         Route::get('/ai-cataloger', [PageController::class, 'analytics'])->name('manage.analytics');

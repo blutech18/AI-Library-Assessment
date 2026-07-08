@@ -75,6 +75,75 @@
     </div>
 </div>
 
+{{-- Visit Stats --}}
+<div class="mb-6 rounded-3xl border border-border bg-card text-card-foreground shadow-sm overflow-hidden">
+    <div class="flex flex-col gap-3 border-b border-border bg-muted/20 px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+            <h2 class="text-base font-black text-foreground">Library Visit Activity</h2>
+            <p class="mt-0.5 text-xs font-semibold text-muted-foreground">Physical check-in/out history and dwell time for this member.</p>
+        </div>
+        @if($visitStats['active'] > 0)
+            <span class="inline-flex w-fit rounded-full bg-emerald-500/10 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-emerald-600 ring-1 ring-emerald-500/20">Currently Inside</span>
+        @endif
+    </div>
+    <div class="grid gap-4 p-6 md:grid-cols-4">
+        <div class="rounded-2xl border border-sky-500/20 bg-sky-500/10 p-4">
+            <p class="text-[10px] font-black uppercase tracking-wider text-sky-700 dark:text-sky-300">Total Visits</p>
+            <p class="mt-2 text-2xl font-black text-foreground">{{ $visitStats['total'] }}</p>
+        </div>
+        <div class="rounded-2xl border border-emerald-500/20 bg-emerald-500/10 p-4">
+            <p class="text-[10px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-300">This Month</p>
+            <p class="mt-2 text-2xl font-black text-foreground">{{ $visitStats['this_month'] }}</p>
+        </div>
+        <div class="rounded-2xl border border-violet-500/20 bg-violet-500/10 p-4">
+            <p class="text-[10px] font-black uppercase tracking-wider text-violet-700 dark:text-violet-300">Avg Dwell</p>
+            <p class="mt-2 text-2xl font-black text-foreground">{{ $visitStats['average_minutes'] }}m</p>
+        </div>
+        <div class="rounded-2xl border border-amber-500/20 bg-amber-500/10 p-4">
+            <p class="text-[10px] font-black uppercase tracking-wider text-amber-700 dark:text-amber-300">Last Visit</p>
+            <p class="mt-2 text-sm font-black text-foreground">{{ optional($visitStats['last_visit']?->checked_in_at)->format('M j, g:i A') ?: 'None yet' }}</p>
+        </div>
+    </div>
+    <div class="border-t border-border">
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead class="border-b border-border bg-muted/10 text-left text-[10px] font-black uppercase tracking-wider text-muted-foreground">
+                    <tr>
+                        <th class="px-6 py-3">Purpose</th>
+                        <th class="px-6 py-3">Checked In</th>
+                        <th class="px-6 py-3">Checked Out</th>
+                        <th class="px-6 py-3">Status</th>
+                        <th class="px-6 py-3">Duration</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-border">
+                    @forelse($memberVisits as $visit)
+                        <tr>
+                            <td class="px-6 py-4 font-semibold text-foreground">{{ $visit->purpose ?: 'N/A' }}</td>
+                            <td class="px-6 py-4 font-mono text-xs text-muted-foreground">{{ optional($visit->checked_in_at)->format('M j, Y g:i A') }}</td>
+                            <td class="px-6 py-4 font-mono text-xs text-muted-foreground">{{ optional($visit->checked_out_at)->format('M j, Y g:i A') ?: '-' }}</td>
+                            <td class="px-6 py-4">
+                                @if($visit->checked_out_at)
+                                    <span class="rounded-full bg-sky-500/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-sky-700 ring-1 ring-sky-500/20 dark:text-sky-300">Checked Out</span>
+                                @elseif($visit->duration_minutes >= 240)
+                                    <span class="rounded-full bg-amber-500/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-amber-700 ring-1 ring-amber-500/20 dark:text-amber-300">Long Visit</span>
+                                @else
+                                    <span class="rounded-full bg-emerald-500/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-emerald-700 ring-1 ring-emerald-500/20 dark:text-emerald-300">Inside</span>
+                                @endif
+                            </td>
+                            <td class="px-6 py-4 font-bold text-foreground">{{ $visit->duration_label }}</td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="5" class="px-6 py-10 text-center text-sm font-semibold text-muted-foreground">No library visits recorded yet.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
     <!-- Left Column (2/3 Width): Loans & Payments History -->
     <div class="lg:col-span-2 space-y-6">

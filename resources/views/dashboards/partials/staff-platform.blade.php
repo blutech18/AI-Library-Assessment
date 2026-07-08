@@ -39,27 +39,34 @@
             'icon' => 'credit-card',
             'gradient' => 'background: linear-gradient(135deg, #dc2626 0%, #be123c 100%);'
         ],
+        [
+            'label' => 'In Library',
+            'value' => $stats['visits']['inside'] ?? 0,
+            'hint' => ($stats['visits']['today'] ?? 0) . ' visits today',
+            'icon' => 'users',
+            'gradient' => 'background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);'
+        ],
     ];
 @endphp
 
-<div class="mx-auto max-w-7xl space-y-5">
-    <section class="overflow-hidden rounded-[18px] text-white min-h-[128px] flex items-center" style="
+<div class="mx-auto max-w-7xl space-y-4">
+    <section class="overflow-hidden rounded-2xl text-white min-h-[104px] flex items-center" style="
         background: radial-gradient(circle at 88% 0%, rgba(255, 255, 255, 0.20), transparent 34%), radial-gradient(circle at 38% 100%, rgba(255, 255, 255, 0.10), transparent 30%), linear-gradient(135deg, #0b67f0 0%, #0034f8 48%, #001fb8 100%);
         border: 1px solid rgba(255, 255, 255, 0.22);
         box-shadow: 0 20px 46px rgba(0, 52, 248, 0.18);
     ">
-        <div class="relative w-full px-5 py-6 sm:px-6">
+        <div class="relative w-full px-4 py-4 sm:px-5">
             <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-white/70">{{ $roleLabel ?? 'Library' }} Dashboard</p>
-            <div class="relative mt-2 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div class="relative mt-1.5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <div>
-                    <h1 class="text-2xl font-extrabold tracking-tight">Good morning, {{ $firstName }}</h1>
-                    <p class="mt-1 text-sm font-medium text-white/80">{{ $subtitle ?? 'Here is what needs attention across the library today.' }}</p>
+                    <h1 class="text-xl font-extrabold tracking-tight sm:text-2xl">Good morning, {{ $firstName }}</h1>
+                    <p class="mt-0.5 text-xs font-medium text-white/80 sm:text-sm">{{ $subtitle ?? 'Here is what needs attention across the library today.' }}</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
-                    <a href="{{ route('borrows.index') }}" class="inline-flex min-h-11 items-center justify-center rounded-xl bg-white/15 px-4 text-sm font-bold text-white ring-1 ring-white/25 transition hover:bg-white/20">
+                    <a href="{{ route('borrows.index') }}" class="inline-flex min-h-9 items-center justify-center rounded-lg bg-white/15 px-3 text-xs font-bold text-white ring-1 ring-white/25 transition hover:bg-white/20">
                         Issue Book
                     </a>
-                    <a href="{{ route('books.create') }}" class="inline-flex min-h-11 items-center justify-center rounded-xl bg-white px-4 text-sm font-bold text-primary transition hover:bg-white/90">
+                    <a href="{{ route('books.create') }}" class="inline-flex min-h-9 items-center justify-center rounded-lg bg-white px-3 text-xs font-bold text-primary transition hover:bg-white/90">
                         Add Book
                     </a>
                 </div>
@@ -67,62 +74,69 @@
         </div>
     </section>
 
-    <section class="grid gap-4 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
+    <section class="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
         @foreach($statCards as $card)
-            <div class="rounded-xl border border-border bg-card p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md duration-200 flex flex-col justify-between">
-                <div class="flex flex-col items-start gap-2.5">
-                    <span class="flex h-[42px] w-[42px] items-center justify-center rounded-[14px] text-white" style="{{ $card['gradient'] }} box-shadow: 0 10px 20px rgba(15, 23, 42, 0.12);">
-                        <x-icon :name="$card['icon']" class="h-5 w-5" />
+            <div class="rounded-xl border border-border bg-card p-3.5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md duration-200 flex flex-col justify-between">
+                <div class="flex items-start justify-between gap-2">
+                    <span class="flex h-9 w-9 items-center justify-center rounded-xl text-white" style="{{ $card['gradient'] }} box-shadow: 0 8px 16px rgba(15, 23, 42, 0.10);">
+                        <x-icon :name="$card['icon']" class="h-4.5 w-4.5" />
                     </span>
-                    <span class="library-chip bg-muted text-muted-foreground">{{ $card['hint'] }}</span>
+                    <span class="library-chip bg-muted text-muted-foreground text-[9px]">{{ $card['hint'] }}</span>
                 </div>
                 <div>
-                    <p class="mt-4 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{{ $card['label'] }}</p>
-                    <p class="mt-1 text-3xl font-extrabold text-foreground">{{ $card['value'] }}</p>
+                    <p class="mt-3 text-[9px] font-bold uppercase tracking-wider text-muted-foreground">{{ $card['label'] }}</p>
+                    <p class="mt-0.5 text-2xl font-extrabold text-foreground">{{ $card['value'] }}</p>
                 </div>
             </div>
         @endforeach
     </section>
 
     <section>
-        <div class="mb-3 flex items-center justify-between">
+        <div class="mb-2 flex items-center justify-between">
             <h2 class="text-base font-bold text-foreground">Quick Actions</h2>
         </div>
-        <div class="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-            <a href="{{ route('borrows.return') }}" class="relative overflow-hidden rounded-2xl border border-blue-500/20 bg-gradient-to-br from-blue-500 to-indigo-600 p-5 text-white shadow-lg shadow-blue-500/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-blue-500/30 flex flex-col justify-between min-h-[120px] group">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <a href="{{ route('borrows.return') }}" class="relative overflow-hidden rounded-xl border border-blue-500/20 bg-gradient-to-br from-blue-500 to-indigo-600 p-4 text-white shadow-md shadow-blue-500/15 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-blue-500/25 flex flex-col justify-between min-h-[92px] group">
                 <div class="relative z-10">
-                    <p class="text-base font-extrabold tracking-tight">Return Queue</p>
+                    <p class="text-sm font-extrabold tracking-tight">Return Queue</p>
                     <p class="mt-1 text-[11px] font-medium text-white/80">Process book returns</p>
-                    <span class="mt-5 inline-flex rounded-xl bg-white/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider backdrop-blur-md ring-1 ring-inset ring-white/20 transition-colors group-hover:bg-white/20">Open</span>
+                    <span class="mt-3 inline-flex rounded-lg bg-white/10 px-2.5 py-1 text-[9px] font-bold uppercase tracking-wider backdrop-blur-md ring-1 ring-inset ring-white/20 transition-colors group-hover:bg-white/20">Open</span>
                 </div>
             </a>
-            <a href="{{ route('reservations.index') }}" class="relative overflow-hidden rounded-2xl border border-purple-500/20 bg-gradient-to-br from-purple-500 to-fuchsia-600 p-5 text-white shadow-lg shadow-purple-500/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-purple-500/30 flex flex-col justify-between min-h-[120px] group">
+            <a href="{{ route('reservations.index') }}" class="relative overflow-hidden rounded-xl border border-purple-500/20 bg-gradient-to-br from-purple-500 to-fuchsia-600 p-4 text-white shadow-md shadow-purple-500/15 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-purple-500/25 flex flex-col justify-between min-h-[92px] group">
                 <div class="relative z-10">
-                    <p class="text-base font-extrabold tracking-tight">Reservations</p>
+                    <p class="text-sm font-extrabold tracking-tight">Reservations</p>
                     <p class="mt-1 text-[11px] font-medium text-white/80">Approve hold requests</p>
-                    <span class="mt-5 inline-flex rounded-xl bg-white/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider backdrop-blur-md ring-1 ring-inset ring-white/20 transition-colors group-hover:bg-white/20">Review</span>
+                    <span class="mt-3 inline-flex rounded-lg bg-white/10 px-2.5 py-1 text-[9px] font-bold uppercase tracking-wider backdrop-blur-md ring-1 ring-inset ring-white/20 transition-colors group-hover:bg-white/20">Review</span>
                 </div>
             </a>
-            <a href="{{ route('stock.global') }}" class="relative overflow-hidden rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500 to-orange-600 p-5 text-white shadow-lg shadow-amber-500/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-amber-500/30 flex flex-col justify-between min-h-[120px] group">
+            <a href="{{ route('stock.global') }}" class="relative overflow-hidden rounded-xl border border-amber-500/20 bg-gradient-to-br from-amber-500 to-orange-600 p-4 text-white shadow-md shadow-amber-500/15 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-amber-500/25 flex flex-col justify-between min-h-[92px] group">
                 <div class="relative z-10">
-                    <p class="text-base font-extrabold tracking-tight">Inventory</p>
+                    <p class="text-sm font-extrabold tracking-tight">Inventory</p>
                     <p class="mt-1 text-[11px] font-medium text-white/80">Manage copies</p>
-                    <span class="mt-5 inline-flex rounded-xl bg-white/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider backdrop-blur-md ring-1 ring-inset ring-white/20 transition-colors group-hover:bg-white/20">Manage</span>
+                    <span class="mt-3 inline-flex rounded-lg bg-white/10 px-2.5 py-1 text-[9px] font-bold uppercase tracking-wider backdrop-blur-md ring-1 ring-inset ring-white/20 transition-colors group-hover:bg-white/20">Manage</span>
                 </div>
             </a>
-            <a href="{{ route('members.index') }}" class="relative overflow-hidden rounded-2xl border border-rose-500/20 bg-gradient-to-br from-rose-500 to-pink-600 p-5 text-white shadow-lg shadow-rose-500/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-rose-500/30 flex flex-col justify-between min-h-[120px] group">
+            <a href="{{ route('members.index') }}" class="relative overflow-hidden rounded-xl border border-rose-500/20 bg-gradient-to-br from-rose-500 to-pink-600 p-4 text-white shadow-md shadow-rose-500/15 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-rose-500/25 flex flex-col justify-between min-h-[92px] group">
                 <div class="relative z-10">
-                    <p class="text-base font-extrabold tracking-tight">Members</p>
+                    <p class="text-sm font-extrabold tracking-tight">Members</p>
                     <p class="mt-1 text-[11px] font-medium text-white/80">Borrower accounts</p>
-                    <span class="mt-5 inline-flex rounded-xl bg-white/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider backdrop-blur-md ring-1 ring-inset ring-white/20 transition-colors group-hover:bg-white/20">Open</span>
+                    <span class="mt-3 inline-flex rounded-lg bg-white/10 px-2.5 py-1 text-[9px] font-bold uppercase tracking-wider backdrop-blur-md ring-1 ring-inset ring-white/20 transition-colors group-hover:bg-white/20">Open</span>
+                </div>
+            </a>
+            <a href="{{ route('visits.index') }}" class="relative overflow-hidden rounded-xl border border-sky-500/20 bg-gradient-to-br from-sky-500 to-blue-600 p-4 text-white shadow-md shadow-sky-500/15 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-sky-500/25 flex flex-col justify-between min-h-[92px] group">
+                <div class="relative z-10">
+                    <p class="text-sm font-extrabold tracking-tight">Library Visits</p>
+                    <p class="mt-1 text-[11px] font-medium text-white/80">Open kiosk and live board</p>
+                    <span class="mt-3 inline-flex rounded-lg bg-white/10 px-2.5 py-1 text-[9px] font-bold uppercase tracking-wider backdrop-blur-md ring-1 ring-inset ring-white/20 transition-colors group-hover:bg-white/20">Check In</span>
                 </div>
             </a>
         </div>
     </section>
 
-    <section class="grid gap-5 lg:grid-cols-4">
-        <div class="rounded-2xl border border-border bg-card p-5 shadow-sm lg:col-span-2 min-w-0">
-            <div class="mb-4 flex items-center justify-between">
+    <section class="grid gap-4 lg:grid-cols-4">
+        <div class="rounded-xl border border-border bg-card p-4 shadow-sm lg:col-span-2 min-w-0">
+            <div class="mb-3 flex items-center justify-between">
                 <div>
                     <p class="text-[10px] font-bold uppercase tracking-[0.08em] text-muted-foreground">Needs attention</p>
                     <h2 class="mt-1 text-base font-bold text-foreground">Overdue Books</h2>
@@ -131,7 +145,7 @@
             </div>
             <div class="space-y-3">
                 @forelse($stats['overdue_alerts'] as $b)
-                    <a href="{{ route('borrows.return') }}" class="block p-3.5 rounded-xl bg-muted/40 border border-border/40 hover:bg-muted/80 transition-all duration-200">
+                    <a href="{{ route('borrows.return') }}" class="block p-3 rounded-xl bg-muted/40 border border-border/40 hover:bg-muted/80 transition-all duration-200">
                         <div class="flex items-start justify-between gap-3">
                             <div class="min-w-0">
                                 <p class="truncate text-xs font-bold text-foreground">{{ $b->book->title ?? 'Untitled Book' }}</p>
@@ -146,14 +160,14 @@
                         </div>
                     </a>
                 @empty
-                    <p class="py-6 text-center text-xs text-muted-foreground font-semibold">No overdue books. Everything is on track!</p>
+                    <p class="py-5 text-center text-xs text-muted-foreground font-semibold">No overdue books. Everything is on track!</p>
                 @endforelse
             </div>
         </div>
 
-        <div class="space-y-5 min-w-0 lg:col-span-2">
-            <div class="rounded-2xl border border-border bg-card p-5 shadow-sm">
-                <div class="mb-4 flex items-center justify-between">
+        <div class="space-y-4 min-w-0 lg:col-span-2">
+            <div class="rounded-xl border border-border bg-card p-4 shadow-sm">
+                <div class="mb-3 flex items-center justify-between">
                     <h2 class="text-base font-bold text-foreground">Reservation Request</h2>
                     <a href="{{ route('reservations.index') }}" class="text-xs font-bold text-primary">View all</a>
                 </div>
@@ -172,9 +186,9 @@
                 </div>
             </div>
 
-            <div class="rounded-2xl border border-border bg-card p-5 shadow-sm">
+            <div class="rounded-xl border border-border bg-card p-4 shadow-sm">
                 <h2 class="text-base font-bold text-foreground">Recent Activity</h2>
-                <div class="mt-4 space-y-3">
+                <div class="mt-3 space-y-3">
                     @forelse(collect($stats['recent_activity'])->take(5) as $act)
                         <div class="flex gap-3">
                             <span class="mt-1 h-2 w-2 shrink-0 rounded-full {{ $act['color'] }}"></span>
@@ -191,45 +205,4 @@
         </div>
     </section>
 
-    <section class="grid gap-5 lg:grid-cols-3">
-        <div class="rounded-2xl border border-border bg-card p-5 shadow-sm lg:col-span-2 min-w-0">
-            <h2 class="text-base font-bold text-foreground">Top Genres</h2>
-            <p class="mt-1 text-xs text-muted-foreground">Holdings by catalog category</p>
-            <div class="mt-5 space-y-4">
-                @forelse($stats['top_genres'] as $genre => $count)
-                    @php $pct = $stats['total_books'] > 0 ? ($count / $stats['total_books']) * 100 : 0; @endphp
-                    <div class="flex items-center gap-3">
-                        <span class="w-32 shrink-0 truncate text-xs font-bold text-foreground">{{ $genre }}</span>
-                        <div class="h-2 flex-1 overflow-hidden rounded-full bg-muted">
-                            <div class="h-full rounded-full bg-primary" style="width: {{ $pct }}%"></div>
-                        </div>
-                        <span class="w-8 text-right text-xs font-bold text-muted-foreground">{{ $count }}</span>
-                    </div>
-                @empty
-                    <p class="py-5 text-center text-xs text-muted-foreground">No categories cataloged yet.</p>
-                @endforelse
-            </div>
-        </div>
-
-        <div class="rounded-2xl border border-border bg-card p-5 shadow-sm min-w-0">
-            <h2 class="text-base font-bold text-foreground">Borrow Health</h2>
-            <div class="mt-5 space-y-4">
-                <div class="flex items-center justify-between">
-                    <span class="text-sm font-semibold text-muted-foreground">Active</span>
-                    <span class="text-xl font-extrabold text-foreground">{{ $stats['borrow_health']['active'] }}</span>
-                </div>
-                <div class="flex items-center justify-between">
-                    <span class="text-sm font-semibold text-muted-foreground">Due soon</span>
-                    <span class="text-xl font-extrabold text-foreground">{{ $stats['borrow_health']['due_soon'] }}</span>
-                </div>
-                <div class="flex items-center justify-between">
-                    <span class="text-sm font-semibold text-muted-foreground">Overdue</span>
-                    <span class="text-xl font-extrabold text-foreground">{{ $stats['borrow_health']['overdue'] }}</span>
-                </div>
-                <div class="rounded-xl bg-muted p-3 text-center text-xs font-semibold text-muted-foreground">
-                    Average return time: <span class="font-bold text-foreground">{{ $stats['borrow_health']['avg_return_time'] }} days</span>
-                </div>
-            </div>
-        </div>
-    </section>
 </div>
