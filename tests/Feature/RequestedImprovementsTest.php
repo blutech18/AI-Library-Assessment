@@ -112,7 +112,7 @@ class RequestedImprovementsTest extends TestCase
             ->assertSee('Due Soon Book')
             ->assertSee('Total Fine')
             ->assertSee('₱39.00')
-            ->assertSee('Current Risk')
+            ->assertSee('Account Risk Level')
             ->assertSee('High Risk')
             ->assertSee('bg-amber-200');
     }
@@ -352,9 +352,9 @@ class RequestedImprovementsTest extends TestCase
 
     public function test_transaction_settings_can_store_lost_and_damaged_fees(): void
     {
-        $librarian = User::factory()->librarian()->create();
+        $admin = User::factory()->admin()->create();
 
-        $this->actingAs($librarian)
+        $this->actingAs($admin)
             ->post(route('system.settings.transaction'), [
                 'fine_per_day' => 0.75,
                 'lost_item_fee' => 18.50,

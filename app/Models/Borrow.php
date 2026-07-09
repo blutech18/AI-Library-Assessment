@@ -196,7 +196,7 @@ class Borrow extends Model
     }
 
     /**
-     * Fine at $0.50/day overdue, rounded up to the nearest day (AC-43).
+     * Fine per overdue day, rounded up to the nearest day (AC-43).
      * Counts whole calendar days the return is past the due date.
      */
     public static function calculateFine($dueDate, $returnDate): float

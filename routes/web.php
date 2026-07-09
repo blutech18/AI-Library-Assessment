@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\OperationsController;
+use App\Http\Controllers\Web\AuditLogController;
 use App\Http\Controllers\Web\AuthController;
 use App\Http\Controllers\Web\ChatController;
 use App\Http\Controllers\Web\PageController;
@@ -58,8 +59,14 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:admin')->group(function () {
         Route::get('/admin/staff', [StaffController::class, 'index'])->name('admin.staff');
         Route::post('/admin/staff', [StaffController::class, 'store'])->name('admin.staff.store');
-        Route::get('/activity', [PageController::class, 'activityLogs'])->name('system.activity');
     });
+
+    Route::get('/activity', [AuditLogController::class, 'index'])
+        ->middleware('role:admin,librarian')
+        ->name('system.activity');
+    Route::get('/activity/export', [AuditLogController::class, 'export'])
+        ->middleware('role:admin,librarian')
+        ->name('system.activity.export');
 
     // Authenticated catalog management and actions
     Route::get('/books', [PageController::class, 'booksManage'])
@@ -79,8 +86,10 @@ Route::middleware('auth')->group(function () {
     // AI Model selection (admin/librarian only)
     Route::post('/settings/ai-model', [PageController::class, 'saveAiModel'])->name('system.settings.ai-model');
 
-    // Transaction Setup (admin/librarian only)
-    Route::post('/settings/transaction', [PageController::class, 'saveTransactionSettings'])->name('system.settings.transaction');
+    // Transaction Setup (admin only)
+    Route::post('/settings/transaction', [PageController::class, 'saveTransactionSettings'])
+        ->middleware('role:admin')
+        ->name('system.settings.transaction');
 
     // Risk Policy (admin/librarian only)
     Route::post('/settings/risk', [PageController::class, 'saveRiskSettings'])->name('system.settings.risk');
@@ -153,7 +162,7 @@ Route::middleware('auth')->group(function () {
         ->middleware('role:admin,librarian')
         ->name('borrows.lost');
     Route::get('/borrow/setup', [PageController::class, 'borrowSetup'])
-        ->middleware('role:admin,librarian')
+        ->middleware('role:admin')
         ->name('borrows.setup');
     Route::get('/appeals', [PageController::class, 'appeals'])
         ->middleware('role:admin,librarian')

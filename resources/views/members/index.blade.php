@@ -2,7 +2,13 @@
 @section('title', 'Members')
 
 @section('content')
-<div class="space-y-6 motion-fade-up" x-data="{ archiveOpen: false, archiveUrl: '', memberName: '', activeTab: '{{ in_array($filters['role'], ['librarian', 'admin']) ? 'staff' : ($filters['expiry'] === 'expired' ? 'expired' : 'active') }}' }">
+@php
+    $canManageStaffDirectory = auth()->user()->isAdmin();
+    $initialMemberTab = $canManageStaffDirectory && in_array($filters['role'], ['librarian', 'admin'], true)
+        ? 'staff'
+        : ($filters['expiry'] === 'expired' ? 'expired' : 'active');
+@endphp
+<div class="space-y-6 motion-fade-up" x-data="{ archiveOpen: false, archiveUrl: '', memberName: '', activeTab: '{{ $initialMemberTab }}' }">
     {{-- Header block --}}
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-3xl border border-border bg-card p-6 shadow-sm">
         <div class="flex items-start gap-4">
@@ -33,41 +39,70 @@
         $expiredMembersCount = \App\Models\Member::where('member_code', '!=', 'STAFF')
             ->whereNotNull('membership_expires_at')
             ->where('membership_expires_at', '<=', now())->count();
-        $outstandingFinesSum = \App\Models\Member::where('member_code', '!=', 'STAFF')->get()->sum('live_fine_total');
+        $membersWithFines = \App\Models\Member::where('member_code', '!=', 'STAFF')->get()
+            ->filter(fn ($member) => $member->live_fine_total > 0);
+        $outstandingFinesSum = $membersWithFines->sum('live_fine_total');
+        $activeMembershipRate = $totalMembersCount > 0 ? round(($activeMembersCount / $totalMembersCount) * 100) : 0;
+        $expiredMembershipRate = $totalMembersCount > 0 ? round(($expiredMembersCount / $totalMembersCount) * 100) : 0;
+        $membersWithFinesCount = $membersWithFines->count();
+        $averageOutstandingFine = $membersWithFinesCount > 0 ? $outstandingFinesSum / $membersWithFinesCount : 0;
     @endphp
     
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <!-- Card 1: Total Accounts (Teal) -->
-        <div class="relative overflow-hidden rounded-2xl border border-teal-500/20 bg-gradient-to-br from-teal-500 to-emerald-600 p-5 text-white shadow-lg shadow-teal-500/20 transition hover:-translate-y-1 hover:shadow-xl hover:shadow-teal-500/30 flex flex-col justify-between min-h-[110px] group">
+        <div tabindex="0" class="group relative z-10 flex min-h-[110px] flex-col justify-between rounded-2xl border border-teal-500/20 bg-gradient-to-br from-teal-500 to-emerald-600 p-5 text-white shadow-lg shadow-teal-500/20 transition hover:z-30 hover:-translate-y-1 hover:shadow-xl hover:shadow-teal-500/30 focus:z-30 focus:outline-none focus:ring-2 focus:ring-teal-300/70">
             <div class="relative z-10">
                 <p class="text-[10px] font-extrabold uppercase tracking-widest text-white/80">Total Accounts</p>
                 <p class="text-2xl font-black tracking-tight mt-1">{{ $totalMembersCount }}</p>
             </div>
             <x-icon name="users" class="absolute right-4 bottom-4 h-12 w-12 text-white/10 group-hover:scale-110 transition duration-300 pointer-events-none" />
+            <div class="pointer-events-none absolute left-4 right-4 top-[calc(100%-0.5rem)] z-40 rounded-2xl border border-white/20 bg-white p-4 text-slate-800 opacity-0 shadow-2xl shadow-slate-900/20 ring-1 ring-slate-900/5 transition duration-200 group-hover:pointer-events-auto group-hover:translate-y-2 group-hover:opacity-100 group-focus:pointer-events-auto group-focus:translate-y-2 group-focus:opacity-100 dark:bg-slate-950 dark:text-slate-100">
+                <p class="text-xs font-black uppercase tracking-wider text-teal-600 dark:text-teal-300">Directory scope</p>
+                <p class="mt-1 text-sm font-extrabold">All non-staff member profiles currently tracked.</p>
+                <div class="mt-3 grid grid-cols-2 gap-2 text-[11px] font-bold">
+                    <span class="rounded-lg bg-teal-50 px-2 py-1 text-teal-700 dark:bg-teal-950/50 dark:text-teal-300">{{ $activeMembersCount }} active</span>
+                    <span class="rounded-lg bg-amber-50 px-2 py-1 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300">{{ $expiredMembersCount }} inactive</span>
+                </div>
+            </div>
         </div>
         <!-- Card 2: Active Memberships (Blue) -->
-        <div class="relative overflow-hidden rounded-2xl border border-blue-500/20 bg-gradient-to-br from-blue-500 to-indigo-600 p-5 text-white shadow-lg shadow-blue-500/20 transition hover:-translate-y-1 hover:shadow-xl hover:shadow-blue-500/30 flex flex-col justify-between min-h-[110px] group">
+        <div tabindex="0" class="group relative z-10 flex min-h-[110px] flex-col justify-between rounded-2xl border border-blue-500/20 bg-gradient-to-br from-blue-500 to-indigo-600 p-5 text-white shadow-lg shadow-blue-500/20 transition hover:z-30 hover:-translate-y-1 hover:shadow-xl hover:shadow-blue-500/30 focus:z-30 focus:outline-none focus:ring-2 focus:ring-blue-300/70">
             <div class="relative z-10">
                 <p class="text-[10px] font-extrabold uppercase tracking-widest text-white/80">Active Memberships</p>
                 <p class="text-2xl font-black tracking-tight mt-1">{{ $activeMembersCount }}</p>
             </div>
             <x-icon name="check-circle" class="absolute right-4 bottom-4 h-12 w-12 text-white/10 group-hover:scale-110 transition duration-300 pointer-events-none" />
+            <div class="pointer-events-none absolute left-4 right-4 top-[calc(100%-0.5rem)] z-40 rounded-2xl border border-white/20 bg-white p-4 text-slate-800 opacity-0 shadow-2xl shadow-slate-900/20 ring-1 ring-slate-900/5 transition duration-200 group-hover:pointer-events-auto group-hover:translate-y-2 group-hover:opacity-100 group-focus:pointer-events-auto group-focus:translate-y-2 group-focus:opacity-100 dark:bg-slate-950 dark:text-slate-100">
+                <p class="text-xs font-black uppercase tracking-wider text-blue-600 dark:text-blue-300">Healthy roster</p>
+                <p class="mt-1 text-sm font-extrabold">{{ $activeMembershipRate }}% of tracked members can borrow normally.</p>
+                <p class="mt-2 text-[11px] font-semibold leading-relaxed text-slate-500 dark:text-slate-400">Use this as the quick pulse for available borrowing access.</p>
+            </div>
         </div>
         <!-- Card 3: Expired Memberships (Orange/Red) -->
-        <div class="relative overflow-hidden rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500 to-orange-600 p-5 text-white shadow-lg shadow-amber-500/20 transition hover:-translate-y-1 hover:shadow-xl hover:shadow-amber-500/30 flex flex-col justify-between min-h-[110px] group">
+        <div tabindex="0" class="group relative z-10 flex min-h-[110px] flex-col justify-between rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500 to-orange-600 p-5 text-white shadow-lg shadow-amber-500/20 transition hover:z-30 hover:-translate-y-1 hover:shadow-xl hover:shadow-amber-500/30 focus:z-30 focus:outline-none focus:ring-2 focus:ring-amber-300/70">
             <div class="relative z-10">
                 <p class="text-[10px] font-extrabold uppercase tracking-widest text-white/80">Expired Memberships</p>
                 <p class="text-2xl font-black tracking-tight mt-1">{{ $expiredMembersCount }}</p>
             </div>
             <x-icon name="alert-circle" class="absolute right-4 bottom-4 h-12 w-12 text-white/10 group-hover:scale-110 transition duration-300 pointer-events-none" />
+            <div class="pointer-events-none absolute left-4 right-4 top-[calc(100%-0.5rem)] z-40 rounded-2xl border border-white/20 bg-white p-4 text-slate-800 opacity-0 shadow-2xl shadow-slate-900/20 ring-1 ring-slate-900/5 transition duration-200 group-hover:pointer-events-auto group-hover:translate-y-2 group-hover:opacity-100 group-focus:pointer-events-auto group-focus:translate-y-2 group-focus:opacity-100 dark:bg-slate-950 dark:text-slate-100">
+                <p class="text-xs font-black uppercase tracking-wider text-amber-600 dark:text-amber-300">Needs attention</p>
+                <p class="mt-1 text-sm font-extrabold">{{ $expiredMembershipRate }}% of tracked members are expired or inactive.</p>
+                <p class="mt-2 text-[11px] font-semibold leading-relaxed text-slate-500 dark:text-slate-400">Open the inactive tab to renew, restore, or archive records.</p>
+            </div>
         </div>
         <!-- Card 4: Fines Outstanding (Rose) -->
-        <div class="relative overflow-hidden rounded-2xl border border-rose-500/20 bg-gradient-to-br from-rose-500 to-pink-600 p-5 text-white shadow-lg shadow-rose-500/20 transition hover:-translate-y-1 hover:shadow-xl hover:shadow-rose-500/30 flex flex-col justify-between min-h-[110px] group">
+        <div tabindex="0" class="group relative z-10 flex min-h-[110px] flex-col justify-between rounded-2xl border border-rose-500/20 bg-gradient-to-br from-rose-500 to-pink-600 p-5 text-white shadow-lg shadow-rose-500/20 transition hover:z-30 hover:-translate-y-1 hover:shadow-xl hover:shadow-rose-500/30 focus:z-30 focus:outline-none focus:ring-2 focus:ring-rose-300/70">
             <div class="relative z-10">
                 <p class="text-[10px] font-extrabold uppercase tracking-widest text-white/80">Fines Outstanding</p>
                 <p class="text-2xl font-black tracking-tight mt-1">{{ library_money($outstandingFinesSum) }}</p>
             </div>
             <x-icon name="borrows" class="absolute right-4 bottom-4 h-12 w-12 text-white/10 group-hover:scale-110 transition duration-300 pointer-events-none" />
+            <div class="pointer-events-none absolute left-4 right-4 top-[calc(100%-0.5rem)] z-40 rounded-2xl border border-white/20 bg-white p-4 text-slate-800 opacity-0 shadow-2xl shadow-slate-900/20 ring-1 ring-slate-900/5 transition duration-200 group-hover:pointer-events-auto group-hover:translate-y-2 group-hover:opacity-100 group-focus:pointer-events-auto group-focus:translate-y-2 group-focus:opacity-100 dark:bg-slate-950 dark:text-slate-100">
+                <p class="text-xs font-black uppercase tracking-wider text-rose-600 dark:text-rose-300">Fine exposure</p>
+                <p class="mt-1 text-sm font-extrabold">{{ $membersWithFinesCount }} member{{ $membersWithFinesCount === 1 ? '' : 's' }} currently carry a balance.</p>
+                <p class="mt-2 text-[11px] font-semibold leading-relaxed text-slate-500 dark:text-slate-400">Average outstanding balance: {{ library_money($averageOutstandingFine) }}.</p>
+            </div>
         </div>
     </div>
 
@@ -163,11 +198,13 @@
                         class="rounded-t-2xl border-t border-x border-border/80 px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider transition focus:outline-none whitespace-nowrap">
                     Expired & Inactive
                 </button>
-                <button type="button" @click="activeTab = 'staff'" 
-                        :class="activeTab === 'staff' ? 'border-primary text-primary bg-primary/5' : 'border-transparent text-muted-foreground hover:bg-muted'"
-                        class="rounded-t-2xl border-t border-x border-border/80 px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider transition focus:outline-none whitespace-nowrap">
-                    Staff Directory
-                </button>
+                @if($canManageStaffDirectory)
+                    <button type="button" @click="activeTab = 'staff'"
+                            :class="activeTab === 'staff' ? 'border-primary text-primary bg-primary/5' : 'border-transparent text-muted-foreground hover:bg-muted'"
+                            class="rounded-t-2xl border-t border-x border-border/80 px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider transition focus:outline-none whitespace-nowrap">
+                        Staff Directory
+                    </button>
+                @endif
             </div>
         </div>
 
@@ -370,16 +407,17 @@
             </table>
         </div>
 
+        @if($canManageStaffDirectory)
         <!-- Tab Content 3: Staff Directory -->
         <div x-show="activeTab === 'staff'" class="overflow-x-auto min-w-0" x-cloak>
-            <table class="library-data-table w-full text-sm">
+            <table class="library-data-table w-full min-w-[720px] text-sm">
                 <thead class="bg-muted/20 text-left text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground border-b border-border select-none">
                     <tr>
-                        <th class="px-6 py-4">Staff Code</th>
-                        <th class="px-6 py-4 min-w-[285px]">Account Profile</th>
-                        <th class="px-6 py-4">Role Badge</th>
+                        <th class="px-4 py-3 w-[120px]">Code</th>
+                        <th class="px-4 py-3">Staff Profile</th>
+                        <th class="px-4 py-3 w-[150px]">Role</th>
                         @if(auth()->user()->isAdmin())
-                            <th class="px-6 py-4 min-w-[220px]">Rerole Access</th>
+                            <th class="px-4 py-3 w-[230px]">Access</th>
                         @endif
                     </tr>
                 </thead>
@@ -387,36 +425,34 @@
                     @forelse($members->filter(fn($m) => in_array($m->user->role, ['librarian', 'admin'])) as $member)
                         <tr class="hover:bg-muted/30 transition align-middle">
                             {{-- Code --}}
-                            <td class="px-6 py-5 font-mono text-[11px] font-extrabold text-muted-foreground">{{ $member->member_code }}</td>
+                            <td class="px-4 py-3">
+                                <span class="inline-flex rounded-lg border border-border bg-muted px-2 py-1 font-mono text-[10px] font-black text-muted-foreground">
+                                    {{ $member->member_code }}
+                                </span>
+                            </td>
                             
                              {{-- Account Profile --}}
-                             <td class="px-6 py-5">
-                                 <div class="flex items-center gap-3">
-                                     <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-primary/20 bg-gradient-to-br from-blue-50 to-indigo-100 text-xs font-extrabold uppercase text-primary shadow-sm ring-2 ring-white transition dark:border-white/15 dark:from-[#234EF4] dark:to-[#4F6BFF] dark:text-white dark:ring-white/10 dark:shadow-[0_0_0_1px_rgba(255,255,255,0.08),0_8px_20px_rgba(35,78,244,0.28)]">
+                             <td class="px-4 py-3">
+                                 <div class="flex min-w-0 items-center gap-3">
+                                     <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-primary/20 bg-primary/10 text-[11px] font-black uppercase text-primary">
                                          {{ \Illuminate\Support\Str::of($member->user->name)->explode(' ')->map(fn($p) => mb_substr($p,0,1))->take(2)->implode('') }}
                                      </span>
-                                     <div class="text-left">
-                                         <span class="block text-sm font-semibold text-foreground leading-none">{{ $member->user->name }}</span>
-                                         <span class="block text-[11px] text-muted-foreground font-medium mt-1 leading-none">{{ $member->user->email }}</span>
+                                     <div class="min-w-0 text-left">
+                                         <span class="block truncate text-sm font-bold leading-tight text-foreground">{{ $member->user->name }}</span>
+                                         <span class="mt-0.5 block truncate text-[11px] font-medium leading-tight text-muted-foreground">{{ $member->user->email }}</span>
                                      </div>
                                  </div>
                              </td>
 
                             {{-- Role Badge --}}
-                            <td class="px-6 py-5">
-                                <span class="inline-flex rounded-xl border px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider {{ $roleClasses[$member->user->role] ?? 'bg-muted text-foreground border-border' }}">
-                                    {{ $member->user->role }}
+                            <td class="px-4 py-3">
+                                <span class="inline-flex rounded-lg border px-2.5 py-1 text-[10px] font-black uppercase tracking-wider {{ $roleClasses[$member->user->role] ?? 'bg-muted text-foreground border-border' }}">
+                                    {{ ucfirst($member->user->role) }}
                                 </span>
                             </td>
 
-                            {{-- Active Borrows --}}
-                            <td class="px-6 py-5 text-center font-extrabold text-foreground/80">{{ $member->active_borrows_count }}</td>
-
-                            {{-- Fine Total --}}
-                            <td class="px-6 py-5 text-right font-extrabold {{ (float) $member->fine_total > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-foreground/95' }}">{{ library_money((float) $member->fine_total) }}</td>
-
                             {{-- Risk Profile --}}
-                            <td class="px-6 py-5">
+                            <td class="hidden">
                                 @if($member->risk_level)
                                     <span class="inline-flex rounded-xl border px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider {{ $riskClasses[$member->risk_level] }}" title="{{ $member->risk_reason }}">
                                         {{ $member->risk_level }}
@@ -427,7 +463,7 @@
                             </td>
 
                             {{-- Membership Expiry --}}
-                            <td class="px-6 py-5">
+                            <td class="hidden">
                                 @if($member->user->role === 'member')
                                     <div class="space-y-1.5">
                                         <p class="text-xs text-foreground/85 font-semibold font-mono">{{ optional($member->membership_expires_at)->format('M j, Y') ?? '—' }}</p>
@@ -449,7 +485,7 @@
                             </td>
 
                             {{-- Account Actions --}}
-                            <td class="px-6 py-5 text-center">
+                            <td class="hidden">
                                  @if($member->user->role === 'member')
                                      @if($member->user->status === 'archived')
                                          <form method="POST" action="{{ route('members.restore', $member) }}" onsubmit="return confirm('Reactivate this member account?');">
@@ -472,17 +508,17 @@
 
                             {{-- Change Role (Admins Only) --}}
                             @if(auth()->user()->isAdmin())
-                                <td class="px-6 py-5">
+                                <td class="px-4 py-3">
                                     @if($member->user->role === 'admin')
-                                        <span class="text-xs text-muted-foreground font-medium">Protected Role</span>
+                                        <span class="inline-flex rounded-lg border border-border bg-muted px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-muted-foreground">Protected</span>
                                     @else
                                         <form method="POST" action="{{ route('members.role.update', $member->user) }}" class="flex items-center gap-2">
                                             @csrf
-                                            <select name="role" class="block w-full rounded-xl border border-input bg-background px-3 py-1.5 text-xs text-foreground shadow-sm transition focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring">
+                                            <select name="role" class="block h-9 w-full rounded-lg border border-input bg-background px-2.5 text-xs font-semibold text-foreground shadow-sm transition focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring">
                                                 <option value="member" @selected($member->user->role === 'member')>Member</option>
                                                 <option value="librarian" @selected($member->user->role === 'librarian')>Librarian</option>
                                             </select>
-                                            <button class="shrink-0 rounded-xl border border-border px-3.5 py-1.5 text-xs font-bold text-foreground transition hover:bg-muted active:scale-95">Save</button>
+                                            <button class="h-9 shrink-0 rounded-lg bg-primary px-3 text-xs font-black text-primary-foreground transition hover:opacity-90 active:scale-95">Save</button>
                                         </form>
                                     @endif
                                 </td>
@@ -490,7 +526,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="{{ auth()->user()->isAdmin() ? 8 : 7 }}" class="px-6 py-12 text-center text-muted-foreground">
+                            <td colspan="{{ auth()->user()->isAdmin() ? 4 : 3 }}" class="px-6 py-12 text-center text-muted-foreground">
                                 <div class="flex flex-col items-center justify-center">
                                     <x-icon name="users" class="h-8 w-8 text-muted-foreground/60 mb-2" />
                                     <p class="text-sm font-bold font-sans">No staff members found</p>
@@ -502,6 +538,7 @@
                 </tbody>
             </table>
         </div>
+        @endif
     </div>
 
     <div class="mt-6 flex justify-center">{{ $members->links() }}</div>

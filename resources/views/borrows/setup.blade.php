@@ -180,7 +180,7 @@
                             </li>
                             <li class="flex items-start gap-2.5">
                                 <span class="flex h-1.5 w-1.5 shrink-0 rounded-full bg-primary mt-1.5"></span>
-                                <span>Daily overdue fine of <strong class="text-foreground" x-text="'$' + Number(finePerDay || 0).toFixed(2)"></strong> starts accruing on day <strong class="text-foreground" x-text="gracePeriod + 1"></strong> (after grace period).</span>
+                                <span>Daily overdue fine of <strong class="text-foreground" x-text="'₱' + Number(finePerDay || 0).toFixed(2)"></strong> starts accruing on day <strong class="text-foreground" x-text="gracePeriod + 1"></strong> (after grace period).</span>
                             </li>
                         </ul>
                     </div>
@@ -201,7 +201,7 @@
                                 <span class="text-[9px] font-extrabold uppercase tracking-wider text-primary">Simulated Fine</span>
                                 <span class="font-mono text-lg font-black text-primary" x-text="simulatedFine"></span>
                             </div>
-                            <p class="mt-1 text-[10px] text-muted-foreground" x-text="billableDays + 'd overdue × $' + Number(finePerDay || 0).toFixed(2)"></p>
+                            <p class="mt-1 text-[10px] text-muted-foreground" x-text="billableDays + 'd overdue x ₱' + Number(finePerDay || 0).toFixed(2)"></p>
                         </div>
                     </div>
                 </div>
@@ -360,7 +360,7 @@
                             <div class="flex items-center justify-between p-3.5 rounded-2xl bg-primary/5 border border-primary/10">
                                 <div>
                                     <span class="block text-[9px] font-extrabold uppercase tracking-wider text-primary">Simulated Fine</span>
-                                    <span class="block text-[10px] text-muted-foreground mt-0.5" x-text="billableDays + 'd overdue x $' + Number(finePerDay || 0).toFixed(2)"></span>
+                                    <span class="block text-[10px] text-muted-foreground mt-0.5" x-text="billableDays + 'd overdue x ₱' + Number(finePerDay || 0).toFixed(2)"></span>
                                 </div>
                                 <span class="text-xl font-black text-primary" x-text="simulatedFine"></span>
                             </div>
@@ -392,7 +392,7 @@
                             </div>
                             <div class="flex items-center justify-between rounded-xl border border-border bg-muted/30 px-3 py-2">
                                 <span class="font-semibold text-muted-foreground">Daily Fine</span>
-                                <span class="font-extrabold text-foreground" x-text="'$' + Number(finePerDay || 0).toFixed(2)"></span>
+                                <span class="font-extrabold text-foreground" x-text="'₱' + Number(finePerDay || 0).toFixed(2)"></span>
                             </div>
                             <div class="flex items-center justify-between rounded-xl border border-border bg-muted/30 px-3 py-2">
                                 <span class="font-semibold text-muted-foreground">Max Books</span>
@@ -423,7 +423,7 @@ function setupManager(fine, grace, duration, max) {
 
         get simulatedFine() {
             const total = this.billableDays * Number(this.finePerDay || 0);
-            return '$' + total.toFixed(2);
+            return '₱' + total.toFixed(2);
         },
 
         applyPreset(type) {

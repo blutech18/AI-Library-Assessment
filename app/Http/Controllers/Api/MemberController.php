@@ -12,9 +12,11 @@ use App\Http\Resources\MemberResource;
 use App\Models\Member;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 
 class MemberController extends Controller
 {
@@ -100,9 +102,16 @@ class MemberController extends Controller
     }
 
     // AC-37
-    public function destroy(Member $member): Response
+    public function destroy(Request $request, Member $member): JsonResponse|Response
     {
         $this->authorize('delete', $member);
+        $request->validate(['password' => ['required', 'string']]);
+
+        if (! Hash::check($request->input('password'), $request->user()->getAuthPassword())) {
+            return response()->json([
+                'message' => 'The password you entered is incorrect. Member deletion failed.',
+            ], 422);
+        }
 
         DB::transaction(function () use ($member) {
             $member->user()->delete(); // cascades member -> borrows/reservations/reviews via FKs

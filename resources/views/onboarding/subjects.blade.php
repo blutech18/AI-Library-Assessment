@@ -562,7 +562,7 @@
             </svg>
         </span>
         <span>
-            <span class="block text-xs font-black leading-none">Adaptive Library</span>
+            <span class="block text-xs font-black leading-none">Bleu Open Library</span>
             <span class="block text-[10px] font-semibold text-white/70">Library onboarding</span>
         </span>
     </div>
@@ -589,7 +589,7 @@
                         Personalize Your Library
                     </h1>
                     <p class="mt-5 max-w-xl text-[15px] font-medium leading-[1.6] text-white/75">
-                        Tell us what you like to read so Adaptive Library can recommend books, topics, and resources that fit you.
+                        Tell us what you like to read so Bleu Open Library can recommend books, topics, and resources that fit you.
                     </p>
                     <p class="mt-7 flex items-center gap-2 text-xs font-bold text-white/80">
                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">

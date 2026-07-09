@@ -86,7 +86,7 @@ class PageController extends Controller
         foreach ($reviews as $rv) {
             $activity->push([
                 'type' => 'review',
-                'title' => "Reviewed '" . ($rv->book->title ?? 'Untitled') . "' â€” " . $rv->rating . " stars",
+                'title' => "Reviewed '" . ($rv->book->title ?? 'Untitled') . "' - " . $rv->rating . " stars",
                 'user' => $rv->member->user->name ?? 'Member',
                 'time' => $rv->created_at,
                 'color' => 'bg-amber-500'
@@ -194,64 +194,8 @@ class PageController extends Controller
 
         $books = $query->paginate(9)->withQueryString();
         $categories = Category::orderBy('name')->get();
-        $outstandingFine = $member->live_fine_total;
-        $activeBorrows = $member->activeBorrows()
-            ->with('book')
-            ->latest('borrowed_at')
-            ->get();
-        $activeBorrowsCount = $activeBorrows->count();
 
-        $memberHeaderAlerts = [];
-
-        if ($activeBorrowsCount > 0) {
-            $currentBorrow = $activeBorrows->first();
-            $memberHeaderAlerts[] = [
-                'type' => 'borrowed',
-                'eyebrow' => 'Currently Borrowed Book',
-                'value' => $currentBorrow?->book?->title ?? 'Borrowed item',
-                'details' => [
-                    $activeBorrowsCount === 1 ? '1 currently borrowed book' : $activeBorrowsCount . ' currently borrowed books',
-                    'Tap to open history',
-                ],
-                'title' => $currentBorrow?->book?->title ?? ($activeBorrowsCount === 1 ? '1 currently borrowed book' : $activeBorrowsCount . ' currently borrowed books'),
-                'class' => 'border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200',
-                'icon' => 'book',
-            ];
-        }
-
-        if ($outstandingFine > 0) {
-            $memberHeaderAlerts[] = [
-                'type' => 'fine',
-                'eyebrow' => 'Total Fine',
-                'value' => '₱' . number_format($outstandingFine, 2),
-                'details' => [
-                    'Outstanding fines',
-                    'Unpaid balance',
-                ],
-                'title' => 'Unpaid fines',
-                'class' => 'border-amber-400 bg-amber-200/95 text-amber-950 shadow-sm shadow-amber-500/10',
-                'icon' => 'currency',
-            ];
-        }
-
-        if (in_array($member->risk_level, ['medium', 'high'], true)) {
-            $memberHeaderAlerts[] = [
-                'type' => 'risk',
-                'eyebrow' => 'Current Risk',
-                'value' => $member->risk_level === 'high' ? 'High Risk' : 'Medium Risk',
-                'details' => [
-                    'Risk status',
-                    'Borrowing limited',
-                ],
-                'title' => 'Limited borrowing privileges due to your risk status',
-                'class' => $member->risk_level === 'high'
-                    ? 'border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-900/40 dark:bg-rose-950/30 dark:text-rose-300'
-                    : 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-300',
-                'icon' => 'warning',
-            ];
-        }
-
-        return view('dashboards.member', compact('member', 'books', 'categories', 'memberHeaderAlerts'));
+        return view('dashboards.member', compact('member', 'books', 'categories'));
     }
 
     private function joinBannerParts(array $parts): string
@@ -876,6 +820,7 @@ class PageController extends Controller
         } else {
             $members = Member::with(['user', 'borrows', 'finePayments', 'fineAdjustments'])
                 ->withCount('activeBorrows')
+                ->whereHas('user', fn ($query) => $query->where('role', User::ROLE_MEMBER))
                 ->when($filters['search'] !== '', function ($query) use ($filters) {
                     $query->where(function ($memberQuery) use ($filters) {
                         $memberQuery->where('member_code', 'like', '%' . $filters['search'] . '%')
@@ -987,7 +932,7 @@ class PageController extends Controller
             ]);
 
             $updatedMember->user->notify(new \App\Notifications\GenericNotification(
-                'A fine payment of $' . number_format($payment->amount, 2) . ' was recorded for your account. Remaining balance: $' . number_format($updatedMember->fresh()->live_fine_total, 2) . '.',
+                'A fine payment of ' . library_money($payment->amount) . ' was recorded for your account. Remaining balance: ' . library_money($updatedMember->fresh()->live_fine_total) . '.',
                 null,
                 url('/my-borrows'),
                 'fine_payment_recorded',
@@ -998,7 +943,7 @@ class PageController extends Controller
 
         return redirect()
             ->route('members.show', $updatedMember)
-            ->with('status', 'Recorded fine payment of $' . number_format($amount, 2) . '. Remaining balance: $' . number_format($updatedMember->fresh()->live_fine_total, 2) . '.');
+            ->with('status', 'Recorded fine payment of ' . library_money($amount) . '. Remaining balance: ' . library_money($updatedMember->fresh()->live_fine_total) . '.');
     }
 
     public function memberCreate(): View
@@ -1208,6 +1153,8 @@ class PageController extends Controller
 
     public function borrowSetup(): View
     {
+        $this->authorize('isAdmin', User::class);
+
         $settings = app(\App\Services\LibrarySettings::class);
         $riskSetting = RiskSetting::current();
         return view('borrows.setup', [
@@ -1681,7 +1628,7 @@ class PageController extends Controller
             ));
         }
 
-        return redirect()->back()->with('success', 'Reservation approved â€” book issued to member successfully.');
+        return redirect()->back()->with('success', 'Reservation approved - book issued to member successfully.');
     }
 
     public function denyReservation(DenyReservationRequest $request, \App\Models\Reservation $reservation)
@@ -1982,7 +1929,7 @@ class PageController extends Controller
         foreach ($reviews as $rv) {
             $activities->push([
                 'type' => 'review',
-                'title' => "Reviewed '" . ($rv->book->title ?? 'Untitled') . "' â€” " . $rv->rating . " stars",
+                'title' => "Reviewed '" . ($rv->book->title ?? 'Untitled') . "' - " . $rv->rating . " stars",
                 'user' => $rv->member->user->name ?? 'Member',
                 'user_role' => $rv->member->user->role ?? 'member',
                 'time' => $rv->created_at,
@@ -2057,7 +2004,7 @@ class PageController extends Controller
         $groqApiKey = $user->groq_api_key;
         $apiKeyStatus = !empty($groqApiKey) ? 'Configured' : 'Not Configured';
         $apiKeyMasked = !empty($groqApiKey) 
-            ? 'â€¢â€¢â€¢â€¢ â€¢â€¢â€¢â€¢ â€¢â€¢â€¢â€¢ ' . substr($groqApiKey, -4) 
+            ? '**** **** **** ' . substr($groqApiKey, -4)
             : 'Not Configured';
         
         $failedJobsCount = \Illuminate\Support\Facades\DB::table('failed_jobs')->count();
@@ -2137,7 +2084,7 @@ class PageController extends Controller
 
     public function saveTransactionSettings(\Illuminate\Http\Request $request)
     {
-        $this->authorize('manageSystemSettings', User::class);
+        $this->authorize('isAdmin', User::class);
         $validated = $request->validate([
             'fine_per_day' => ['required', 'numeric', 'min:0', 'max:100'],
             'lost_item_fee' => ['required', 'numeric', 'min:0', 'max:1000'],

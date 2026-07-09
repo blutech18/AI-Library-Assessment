@@ -20,7 +20,7 @@
                         <x-icon name="ai-helper" class="h-5 w-5" />
                     </span>
                     <div>
-                        <p class="text-sm font-extrabold leading-tight">AI Library Helper</p>
+                        <p class="text-sm font-extrabold leading-tight">Bleu Library Helper</p>
                         <p class="text-[10px] font-semibold text-white/75">Ask, then jump to the right page</p>
                     </div>
                 </div>

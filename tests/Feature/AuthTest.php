@@ -207,7 +207,7 @@ class AuthTest extends TestCase
     {
         $response = $this->get('/login');
         $response->assertOk();
-        $response->assertSee('<title>Adaptive Library</title>', false);
+        $response->assertSee('<title>Bleu Open Library</title>', false);
     }
 
     public function test_authenticated_user_cannot_access_login_area(): void

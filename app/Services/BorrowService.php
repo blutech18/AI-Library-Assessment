@@ -130,7 +130,7 @@ class BorrowService
         }
 
         if ((float) $member->live_fine_total > self::FINE_BLOCK_THRESHOLD) {
-            throw new BusinessRuleException('Member has an outstanding fine over $' . number_format(self::FINE_BLOCK_THRESHOLD, 2) . '. Please settle before borrowing.');
+            throw new BusinessRuleException('Member has an outstanding fine over ' . library_money(self::FINE_BLOCK_THRESHOLD) . '. Please settle before borrowing.');
         }
 
         if ($book->available_copies <= 0) {
