@@ -6,6 +6,8 @@ use App\Http\Resources\ApiResponseResource;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\RedirectResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Thrown when a domain rule is violated (e.g. borrow limit, expired
@@ -13,10 +15,16 @@ use Illuminate\Http\Request;
  */
 class BusinessRuleException extends Exception
 {
-    public function render(Request $request): JsonResponse
+    public function render(Request $request): JsonResponse|RedirectResponse|Response
     {
-        return (new ApiResponseResource([
-            'message' => $this->getMessage(),
-        ]))->response()->setStatusCode(422);
+        if ($request->expectsJson()) {
+            return (new ApiResponseResource([
+                'message' => $this->getMessage(),
+            ]))->response()->setStatusCode(422);
+        }
+
+        return back()
+            ->withErrors(['message' => $this->getMessage()])
+            ->withInput();
     }
 }

@@ -88,13 +88,15 @@
 
 <div class="mt-5 overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-sm">
     <div class="overflow-x-auto">
-        <table class="library-data-table w-full min-w-[820px] text-sm">
+        <table class="library-data-table w-full min-w-[980px] text-sm">
             <thead class="border-b border-border bg-muted text-left text-[11px] font-bold uppercase tracking-[0.06em] text-muted-foreground">
                 <tr>
                     <th class="px-5 py-3.5">Book</th>
                     <th class="px-5 py-3.5">Borrowed</th>
                     <th class="px-5 py-3.5">Due Date</th>
                     <th class="px-5 py-3.5">Status</th>
+                    <th class="px-5 py-3.5">Appeal</th>
+                    <th class="px-5 py-3.5">Report</th>
                     <th class="px-5 py-3.5 text-right">Fine</th>
                 </tr>
             </thead>
@@ -130,30 +132,75 @@
                         <td class="px-5 py-4 font-mono text-xs text-foreground/80">{{ optional($b->due_date)->format('M j, Y') }}</td>
                         <td class="px-5 py-4">
                             @php
-                                $cls = $b->status === 'returned'
-                                    ? 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
-                                    : ($b->status === 'overdue'
-                                        ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400'
-                                        : 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400');
                             @endphp
-                            <span class="library-chip {{ $cls }}">{{ ucfirst($b->status) }}</span>
+                            <span class="library-chip {{ $b->display_status_badge_class }}">{{ $b->display_status_label }}</span>
                             <div class="mt-1 text-[11px] font-medium text-muted-foreground">
-                                @if($b->status === 'returned')
+                                @if($b->display_status === 'late_return')
+                                    Late returned book.
+                                @elseif($b->status === 'returned')
                                     Completed transaction.
+                                @elseif($b->status === 'lost')
+                                    Staff marked this item as lost.
+                                @elseif($b->status === 'unreturned')
+                                    Still unreturned after the 15-day warning.
                                 @elseif($b->status === 'overdue')
                                     Return is past due.
                                 @else
                                     Currently checked out.
                                 @endif
-                            </div>
+                                </div>
+                            </td>
+                        <td class="px-5 py-4">
+                            @php $issueReport = $b->issueReport; @endphp
+                            @php $appeal = $b->appeal; @endphp
+                            @if($appeal)
+                                <div class="space-y-1">
+                                    <span class="library-chip {{ $appeal->status === 'approved' ? 'bg-emerald-100 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400' : ($appeal->status === 'rejected' ? 'bg-rose-100 dark:bg-rose-950/30 text-rose-700 dark:text-rose-400' : 'bg-amber-100 dark:bg-amber-950/30 text-amber-700 dark:text-amber-400') }}">
+                                        {{ ucfirst($appeal->status) }}
+                                    </span>
+                                    <div class="text-[11px] text-muted-foreground leading-relaxed">
+                                        @if(in_array($appeal->status, ['approved', 'rejected'], true))
+                                            Already appealed.
+                                        @else
+                                            Waiting for staff review.
+                                        @endif
+                                    </div>
+                                </div>
+                            @elseif(! $issueReport && ($b->wasReturnedLate() || in_array($b->status, [\App\Models\Borrow::STATUS_OVERDUE, \App\Models\Borrow::STATUS_UNRETURNED, \App\Models\Borrow::STATUS_LOST], true)))
+                                <a href="{{ route('member.appeals.create', $b) }}" class="inline-flex items-center rounded-xl bg-foreground px-3 py-2 text-xs font-bold text-background transition hover:opacity-90 active:scale-95">
+                                    Submit Appeal
+                                </a>
+                                <p class="mt-1 text-[10px] text-muted-foreground leading-relaxed">Explain the valid cause for the late return.</p>
+                            @else
+                                <span class="text-[11px] text-muted-foreground">Not needed</span>
+                            @endif
                         </td>
-                        <td class="px-5 py-4 text-right whitespace-nowrap {{ $b->fine_amount > 0 ? 'font-bold text-destructive' : 'font-mono text-xs text-muted-foreground' }}">
-                            ${{ number_format($b->fine_amount, 2) }}
+                        <td class="px-5 py-4">
+                            @if($issueReport)
+                                <div class="space-y-1">
+                                    <span class="library-chip {{ $issueReport->status === 'approved' ? 'bg-emerald-100 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400' : ($issueReport->status === 'rejected' ? 'bg-rose-100 dark:bg-rose-950/30 text-rose-700 dark:text-rose-400' : 'bg-amber-100 dark:bg-amber-950/30 text-amber-700 dark:text-amber-400') }}">
+                                        {{ ucfirst($issueReport->status) }}
+                                    </span>
+                                    <div class="text-[11px] text-muted-foreground leading-relaxed">
+                                        {{ ucfirst($issueReport->issue_type) }} report submitted.
+                                    </div>
+                                </div>
+                            @elseif(in_array($b->status, [\App\Models\Borrow::STATUS_ACTIVE, \App\Models\Borrow::STATUS_OVERDUE, \App\Models\Borrow::STATUS_UNRETURNED, \App\Models\Borrow::STATUS_LOST], true))
+                                <a href="{{ route('member.issue-reports.create', $b) }}" class="inline-flex items-center rounded-xl bg-foreground px-3 py-2 text-xs font-bold text-background transition hover:opacity-90 active:scale-95">
+                                    Report Issue
+                                </a>
+                                <p class="mt-1 text-[10px] text-muted-foreground leading-relaxed">Use this if the borrowed item is lost or damaged.</p>
+                            @else
+                                <span class="text-[11px] text-muted-foreground">Not needed</span>
+                            @endif
                         </td>
+                            <td class="px-5 py-4 text-right whitespace-nowrap {{ $b->display_fine_amount > 0 ? 'font-bold text-destructive' : 'font-mono text-xs text-muted-foreground' }}">
+                            {{ library_money($b->display_fine_amount) }}
+                            </td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="5" class="px-5 py-16 text-center">
+                        <td colspan="7" class="px-5 py-16 text-center">
                             <div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-slate-100 text-slate-500 shadow-sm dark:bg-slate-800/80 dark:text-slate-400">
                                 <x-icon name="borrows" class="h-8 w-8 opacity-75" />
                             </div>

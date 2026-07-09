@@ -6,6 +6,7 @@ use App\Models\Book;
 use App\Models\BookStock;
 use App\Models\Borrow;
 use App\Models\Member;
+use App\Models\RiskSetting;
 use App\Models\Reservation;
 use App\Events\BookReturned;
 use App\Listeners\NotifyNextReservation;
@@ -130,6 +131,31 @@ class ReservationTest extends TestCase
             ->postJson('/api/v1/reservations', ['book_id' => $book->id])
             ->assertStatus(422)
             ->assertJsonPath('message', 'This book cannot be reserved until stock is added or scheduled.');
+
+        $this->assertDatabaseMissing('reservations', [
+            'book_id' => $book->id,
+            'member_id' => $member->id,
+        ]);
+    }
+
+    public function test_high_risk_member_cannot_create_reservation_when_at_their_cap(): void
+    {
+        $book = Book::factory()->create(['total_copies' => 1, 'available_copies' => 1]);
+        $member = Member::factory()->create(['risk_level' => 'high']);
+
+        RiskSetting::current()->update([
+            'max_books_high_risk' => 1,
+        ]);
+
+        Borrow::factory()->create([
+            'member_id' => $member->id,
+            'status' => Borrow::STATUS_ACTIVE,
+        ]);
+
+        $this->actingAs($member->user, 'sanctum')
+            ->postJson('/api/v1/reservations', ['book_id' => $book->id])
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'You can only have 1 active borrow right now. Return a book before requesting another.');
 
         $this->assertDatabaseMissing('reservations', [
             'book_id' => $book->id,

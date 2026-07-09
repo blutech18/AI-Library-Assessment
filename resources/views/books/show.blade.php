@@ -183,7 +183,7 @@
                             $member = auth()->user()->member;
                             $hasActiveBorrow = $member && $member->borrows()
                                 ->where('book_id', $book->id)
-                                ->whereIn('status', [\App\Models\Borrow::STATUS_ACTIVE, \App\Models\Borrow::STATUS_OVERDUE])
+                                ->whereIn('status', \App\Models\Borrow::outstandingStatuses())
                                 ->exists();
                         @endphp
                         @if($member && $member->hasExpiredMembership())
@@ -301,11 +301,11 @@
                         </div>
                         <div class="flex justify-between border-b border-border/60 py-2.5">
                             <span class="font-bold text-muted-foreground">Overdue Fine</span>
-                            <span class="font-bold text-foreground">$0.50 / Day</span>
+                            <span class="font-bold text-foreground">₱0.50 / Day</span>
                         </div>
                         <div class="flex justify-between border-b border-border/60 py-2.5 sm:col-span-2">
                             <span class="font-bold text-muted-foreground">Restriction Threshold</span>
-                            <span class="font-bold text-foreground">Fines exceeding $5.00 limit loans</span>
+                            <span class="font-bold text-foreground">Fines exceeding ₱5.00 limit loans</span>
                         </div>
                     </div>
                 </div>
@@ -366,7 +366,7 @@
                             $member = auth()->user()->member;
                             $hasActiveBorrow = $member ? $member->borrows()
                                 ->where('book_id', $book->id)
-                                ->whereIn('status', [\App\Models\Borrow::STATUS_ACTIVE, \App\Models\Borrow::STATUS_OVERDUE])
+                                ->whereIn('status', \App\Models\Borrow::outstandingStatuses())
                                 ->exists() : false;
                             $hasReturnedBorrow = $member ? $member->borrows()
                                 ->where('book_id', $book->id)

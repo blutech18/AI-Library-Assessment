@@ -40,7 +40,7 @@
 
     @if($memberStats['outstanding_fine'] > 0 || $overdue->isNotEmpty())
         <div class="mb-6 rounded-xl border border-red-200 dark:border-red-900/30 bg-red-50 dark:bg-red-900/20 px-4 py-3 text-sm font-semibold text-red-700 dark:text-red-400 animate-fade-in">
-            {{ $overdue->count() }} {{ Str::plural('book', $overdue->count()) }} overdue. Outstanding fine: ${{ number_format($memberStats['outstanding_fine'], 2) }}.
+            {{ $overdue->count() }} {{ Str::plural('book', $overdue->count()) }} overdue. Outstanding fine: {{ library_money($memberStats['outstanding_fine']) }}.
         </div>
     @endif
 
@@ -162,7 +162,7 @@
                                 <div class="text-[9px] font-mono font-bold text-white/60 pt-0.5 border-t border-white/10 flex justify-between items-center">
                                     <span>Due: {{ optional($b->due_date)->format('M j, Y') }}</span>
                                     @if($b->live_fine_amount > 0)
-                                        <span class="text-rose-200 font-black">${{ number_format($b->live_fine_amount, 2) }}</span>
+                                        <span class="text-rose-200 font-black">{{ library_money($b->live_fine_amount) }}</span>
                                     @endif
                                 </div>
                             </div>
@@ -206,7 +206,7 @@
                     </div>
                     <div class="space-y-1 pt-2">
                         <p class="text-[9px] font-bold uppercase text-emerald-600 dark:text-emerald-400">Fines Due</p>
-                        <p class="text-2xl font-black text-foreground">${{ number_format($memberStats['outstanding_fine'], 2) }}</p>
+                        <p class="text-2xl font-black text-foreground">{{ library_money($memberStats['outstanding_fine']) }}</p>
                         <p class="text-[10px] text-muted-foreground">Accrued</p>
                     </div>
                 </div>
@@ -393,7 +393,7 @@
                 <div class="divide-y divide-border">
                     <div class="flex items-center justify-between py-3.5 text-sm">
                         <span class="text-muted-foreground font-medium">Fine rate</span>
-                        <span class="font-bold text-foreground font-mono">${{ number_format($finePerDay, 2) }} / overdue day</span>
+                        <span class="font-bold text-foreground font-mono">{{ library_money($finePerDay) }} / overdue day</span>
                     </div>
                     <div class="flex items-center justify-between py-3.5 text-sm">
                         <span class="text-muted-foreground font-medium">Borrow limit</span>
@@ -409,7 +409,7 @@
                     </div>
                     <div class="flex items-center justify-between py-3.5 text-sm">
                         <span class="text-muted-foreground font-medium">Max fine to borrow</span>
-                        <span class="font-bold text-foreground font-mono">$5.00</span>
+                        <span class="font-bold text-foreground font-mono">{{ library_money(5) }}</span>
                     </div>
                 </div>
             </div>

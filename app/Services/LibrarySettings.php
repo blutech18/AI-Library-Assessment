@@ -19,6 +19,12 @@ class LibrarySettings
     public const GRACE_PERIOD_DAYS = 'grace_period_days';
     public const DEFAULT_GRACE_PERIOD_DAYS = 0;
 
+    public const LOST_ITEM_FEE = 'lost_item_fee';
+    public const DEFAULT_LOST_ITEM_FEE = 15.00;
+
+    public const DAMAGED_ITEM_FEE = 'damaged_item_fee';
+    public const DEFAULT_DAMAGED_ITEM_FEE = 7.50;
+
     public function finePerDay(): float
     {
         return (float) $this->get(self::FINE_PER_DAY, self::DEFAULT_FINE_PER_DAY);
@@ -57,6 +63,26 @@ class LibrarySettings
     public function setGracePeriodDays(int $days): void
     {
         $this->set(self::GRACE_PERIOD_DAYS, $days);
+    }
+
+    public function lostItemFee(): float
+    {
+        return (float) $this->get(self::LOST_ITEM_FEE, self::DEFAULT_LOST_ITEM_FEE);
+    }
+
+    public function setLostItemFee(float $amount): void
+    {
+        $this->set(self::LOST_ITEM_FEE, number_format($amount, 2, '.', ''));
+    }
+
+    public function damagedItemFee(): float
+    {
+        return (float) $this->get(self::DAMAGED_ITEM_FEE, self::DEFAULT_DAMAGED_ITEM_FEE);
+    }
+
+    public function setDamagedItemFee(float $amount): void
+    {
+        $this->set(self::DAMAGED_ITEM_FEE, number_format($amount, 2, '.', ''));
     }
 
     public function get(string $key, mixed $default = null): mixed

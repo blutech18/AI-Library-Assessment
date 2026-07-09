@@ -5,6 +5,9 @@ namespace Tests\Feature;
 use App\Jobs\PredictOverdueRisk;
 use App\Models\Book;
 use App\Models\Borrow;
+use App\Models\BorrowAppeal;
+use App\Models\BorrowIssueReport;
+use App\Models\FineAdjustment;
 use App\Models\Member;
 use App\Models\Reservation;
 use App\Models\User;
@@ -13,6 +16,7 @@ use App\Notifications\OverdueReminder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
+use App\Services\LibrarySettings;
 use Tests\TestCase;
 
 class AcceptanceScenarioTest extends TestCase
@@ -69,6 +73,40 @@ class AcceptanceScenarioTest extends TestCase
         Notification::assertSentTo($member->user, OverdueReminder::class);
     }
 
+    public function test_daily_maintenance_marks_overdues_after_fifteen_days_as_unreturned(): void
+    {
+        $member = Member::factory()->create();
+        $book = Book::factory()->create();
+        $borrow = Borrow::factory()->create([
+            'status' => Borrow::STATUS_ACTIVE,
+            'due_date' => now()->subDays(16),
+            'fine_amount' => 0,
+            'member_id' => $member->id,
+            'book_id' => $book->id,
+        ]);
+
+        $this->artisan('library:daily --no-ai')->assertExitCode(0);
+
+        $this->assertSame(Borrow::STATUS_UNRETURNED, $borrow->fresh()->status);
+    }
+
+    public function test_daily_maintenance_marks_unreturned_items_after_thirty_days_as_lost(): void
+    {
+        $member = Member::factory()->create();
+        $book = Book::factory()->create();
+        $borrow = Borrow::factory()->create([
+            'status' => Borrow::STATUS_ACTIVE,
+            'due_date' => now()->subDays(30),
+            'fine_amount' => 0,
+            'member_id' => $member->id,
+            'book_id' => $book->id,
+        ]);
+
+        $this->artisan('library:daily --no-ai')->assertExitCode(0);
+
+        $this->assertSame(Borrow::STATUS_LOST, $borrow->fresh()->status);
+    }
+
     public function test_daily_maintenance_dispatches_ai_risk_jobs(): void
     {
         Queue::fake();
@@ -89,6 +127,250 @@ class AcceptanceScenarioTest extends TestCase
         $this->artisan('library:daily --no-ai')->assertExitCode(0);
 
         Queue::assertNotPushed(PredictOverdueRisk::class);
+    }
+
+    public function test_predict_overdue_risk_flags_member_high_for_repeated_late_returns(): void
+    {
+        $member = Member::factory()->create();
+        $bookOne = Book::factory()->create();
+        $bookTwo = Book::factory()->create();
+        $bookThree = Book::factory()->create();
+
+        Borrow::factory()->returned()->create([
+            'member_id' => $member->id,
+            'book_id' => $bookOne->id,
+            'due_date' => now()->subDays(7),
+            'returned_at' => now()->subDays(2),
+        ]);
+        Borrow::factory()->returned()->create([
+            'member_id' => $member->id,
+            'book_id' => $bookTwo->id,
+            'due_date' => now()->subDays(5),
+            'returned_at' => now()->subDay(),
+        ]);
+        Borrow::factory()->returned()->create([
+            'member_id' => $member->id,
+            'book_id' => $bookThree->id,
+            'due_date' => now()->subDays(4),
+            'returned_at' => now(),
+        ]);
+
+        app(PredictOverdueRisk::class, ['memberId' => $member->id])->handle();
+
+        $member->refresh();
+
+        $this->assertSame('high', $member->risk_level);
+        $this->assertStringContainsString('late returns', $member->risk_reason);
+    }
+
+    public function test_predict_overdue_risk_recovers_after_three_on_time_returns(): void
+    {
+        $member = Member::factory()->create();
+        $lateBook = Book::factory()->create();
+        $onTimeOne = Book::factory()->create();
+        $onTimeTwo = Book::factory()->create();
+        $onTimeThree = Book::factory()->create();
+
+        Borrow::factory()->returned()->create([
+            'member_id' => $member->id,
+            'book_id' => $lateBook->id,
+            'due_date' => now()->subDays(10),
+            'returned_at' => now()->subDays(8),
+        ]);
+        Borrow::factory()->returned()->create([
+            'member_id' => $member->id,
+            'book_id' => $onTimeOne->id,
+            'due_date' => now()->subDays(6),
+            'returned_at' => now()->subDays(6),
+        ]);
+        Borrow::factory()->returned()->create([
+            'member_id' => $member->id,
+            'book_id' => $onTimeTwo->id,
+            'due_date' => now()->subDays(4),
+            'returned_at' => now()->subDays(4),
+        ]);
+        Borrow::factory()->returned()->create([
+            'member_id' => $member->id,
+            'book_id' => $onTimeThree->id,
+            'due_date' => now()->subDays(2),
+            'returned_at' => now()->subDays(2),
+        ]);
+
+        app(PredictOverdueRisk::class, ['memberId' => $member->id])->handle();
+
+        $member->refresh();
+
+        $this->assertSame('low', $member->risk_level);
+        $this->assertStringContainsString('on-time returns', $member->risk_reason);
+    }
+
+    public function test_member_can_submit_overdue_appeal_and_staff_can_override_risk(): void
+    {
+        $member = Member::factory()->create();
+        $memberUser = $member->user;
+        $librarian = User::factory()->librarian()->create();
+
+        $bookOne = Book::factory()->create();
+        $bookTwo = Book::factory()->create();
+        $bookThree = Book::factory()->create();
+
+        $borrowOne = Borrow::factory()->returned()->create([
+            'member_id' => $member->id,
+            'book_id' => $bookOne->id,
+            'due_date' => now()->subDays(7),
+            'returned_at' => now()->subDays(2),
+        ]);
+        Borrow::factory()->returned()->create([
+            'member_id' => $member->id,
+            'book_id' => $bookTwo->id,
+            'due_date' => now()->subDays(6),
+            'returned_at' => now()->subDays(3),
+        ]);
+        Borrow::factory()->returned()->create([
+            'member_id' => $member->id,
+            'book_id' => $bookThree->id,
+            'due_date' => now()->subDays(5),
+            'returned_at' => now()->subDay(),
+        ]);
+
+        app(PredictOverdueRisk::class, ['memberId' => $member->id])->handle();
+        $member->refresh();
+        $this->assertSame('high', $member->risk_level);
+
+        $this->actingAs($memberUser)
+            ->post(route('member.appeals.store', $borrowOne), [
+                'reason' => 'The book was returned late because of a family emergency and limited access to transport.',
+            ])
+            ->assertRedirect();
+
+        $appeal = BorrowAppeal::firstOrFail();
+        $this->assertSame(BorrowAppeal::STATUS_PENDING, $appeal->status);
+
+        $this->actingAs($librarian)
+            ->post(route('appeals.review', $appeal), [
+                'status' => BorrowAppeal::STATUS_APPROVED,
+                'reviewed_notes' => 'Valid circumstance. Exclude from risk scoring.',
+            ])
+            ->assertRedirect();
+
+        $member->refresh();
+        $this->assertSame('low', $member->risk_level);
+        $this->assertSame(BorrowAppeal::STATUS_APPROVED, $appeal->fresh()->status);
+    }
+
+    public function test_member_can_submit_a_borrow_issue_report(): void
+    {
+        $member = Member::factory()->create();
+        $book = Book::factory()->create(['title' => 'Lost Copy']);
+        $borrow = Borrow::factory()->create([
+            'book_id' => $book->id,
+            'member_id' => $member->id,
+            'status' => Borrow::STATUS_ACTIVE,
+        ]);
+
+        $this->actingAs($member->user)
+            ->post(route('member.issue-reports.store', $borrow), [
+                'issue_type' => BorrowIssueReport::ISSUE_LOST,
+                'details' => 'The book was misplaced after moving houses and I cannot locate it now.',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('borrow_issue_reports', [
+            'borrow_id' => $borrow->id,
+            'member_id' => $member->id,
+            'issue_type' => BorrowIssueReport::ISSUE_LOST,
+            'status' => BorrowIssueReport::STATUS_PENDING,
+        ]);
+    }
+
+    public function test_staff_can_approve_lost_issue_report_and_mark_borrow_lost(): void
+    {
+        $staff = User::factory()->librarian()->create();
+        $member = Member::factory()->create();
+        $book = Book::factory()->create(['title' => 'Lost Approval']);
+        $borrow = Borrow::factory()->create([
+            'book_id' => $book->id,
+            'member_id' => $member->id,
+            'status' => Borrow::STATUS_ACTIVE,
+        ]);
+
+        $report = BorrowIssueReport::create([
+            'borrow_id' => $borrow->id,
+            'member_id' => $member->id,
+            'issue_type' => BorrowIssueReport::ISSUE_LOST,
+            'details' => 'The member reported the item as lost after repeated search attempts.',
+            'status' => BorrowIssueReport::STATUS_PENDING,
+        ]);
+
+        app(LibrarySettings::class)->setLostItemFee(12.50);
+
+        $this->actingAs($staff)
+            ->post(route('borrow-issues.review', $report), [
+                'status' => BorrowIssueReport::STATUS_APPROVED,
+                'reviewed_notes' => 'Valid report. Mark the borrow as lost.',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame(Borrow::STATUS_LOST, $borrow->fresh()->status);
+        $this->assertSame(BorrowIssueReport::STATUS_APPROVED, $report->fresh()->status);
+        $this->assertDatabaseHas('fine_adjustments', [
+            'member_id' => $member->id,
+            'borrow_issue_report_id' => $report->id,
+            'type' => FineAdjustment::TYPE_CHARGE,
+            'reason' => 'Lost item fee',
+        ]);
+        $this->assertEquals(12.50, $member->fresh()->live_fine_total);
+    }
+
+    public function test_staff_can_approve_damaged_issue_report_and_charge_the_configured_fee(): void
+    {
+        $staff = User::factory()->librarian()->create();
+        $member = Member::factory()->create();
+        $book = Book::factory()->create(['title' => 'Damaged Approval']);
+        $borrow = Borrow::factory()->create([
+            'book_id' => $book->id,
+            'member_id' => $member->id,
+            'status' => Borrow::STATUS_ACTIVE,
+        ]);
+
+        $report = BorrowIssueReport::create([
+            'borrow_id' => $borrow->id,
+            'member_id' => $member->id,
+            'issue_type' => BorrowIssueReport::ISSUE_DAMAGED,
+            'details' => 'The book cover was torn and several pages were folded.',
+            'status' => BorrowIssueReport::STATUS_PENDING,
+        ]);
+
+        app(LibrarySettings::class)->setDamagedItemFee(6.75);
+
+        $this->actingAs($staff)
+            ->post(route('borrow-issues.review', $report), [
+                'status' => BorrowIssueReport::STATUS_APPROVED,
+                'reviewed_notes' => 'Charge the configured damaged-item fee.',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame(BorrowIssueReport::STATUS_APPROVED, $report->fresh()->status);
+        $this->assertDatabaseHas('fine_adjustments', [
+            'member_id' => $member->id,
+            'borrow_issue_report_id' => $report->id,
+            'type' => FineAdjustment::TYPE_CHARGE,
+            'reason' => 'Damaged item fee',
+        ]);
+        $this->assertEquals(6.75, $member->fresh()->live_fine_total);
+    }
+
+    public function test_predict_overdue_risk_does_not_flag_member_high_for_balance_alone(): void
+    {
+        $member = Member::factory()->create([
+            'fine_total' => 19.00,
+        ]);
+
+        app(PredictOverdueRisk::class, ['memberId' => $member->id])->handle();
+
+        $member->refresh();
+
+        $this->assertSame('low', $member->risk_level);
     }
 
     public function test_returning_book_fulfills_oldest_pending_reservation_first(): void
@@ -276,7 +558,7 @@ class AcceptanceScenarioTest extends TestCase
         $this->actingAs($member->user)
             ->get(route('member.history'))
             ->assertOk()
-            ->assertSee('Borrow History')
+            ->assertSee('Transaction History')
             ->assertSee('Alpha Checkout')
             ->assertSee('Omega Return');
 
@@ -307,7 +589,7 @@ class AcceptanceScenarioTest extends TestCase
         $this->actingAs($member->user)
             ->get(route('member.payments.history'))
             ->assertOk()
-            ->assertSee('Payment History')
+            ->assertSee('Fine Ledger')
             ->assertSee('$1.25')
             ->assertSee('Partial settlement');
     }

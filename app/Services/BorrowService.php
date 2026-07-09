@@ -68,7 +68,7 @@ class BorrowService
             throw new BusinessRuleException('This book has already been returned.');
         }
 
-        return DB::transaction(function () use ($borrow, $returnDate) {
+        $returnedBorrow = DB::transaction(function () use ($borrow, $returnDate) {
             $returnedAt = $returnDate ? \Illuminate\Support\Carbon::parse($returnDate) : now();
             $fine = Borrow::calculateFine($borrow->due_date, $returnedAt);
 
@@ -96,6 +96,11 @@ class BorrowService
 
             return $borrow->fresh(['book', 'member']);
         });
+
+        // Re-score the member immediately after the fine changes.
+        \App\Jobs\PredictOverdueRisk::dispatch($borrow->member_id);
+
+        return $returnedBorrow;
     }
 
     /**
@@ -113,6 +118,10 @@ class BorrowService
     {
         if ($member->hasExpiredMembership()) {
             throw new BusinessRuleException('Membership has expired. Please renew to borrow books.');
+        }
+
+        if ($member->activeBorrows()->where('book_id', $book->id)->exists()) {
+            throw new BusinessRuleException('Member already has this book checked out.');
         }
 
         $maxBooks = $this->maxBooksAllowedFor($member);
@@ -136,8 +145,6 @@ class BorrowService
 
         return match ($member->risk_level) {
             'high' => $settings->max_books_high_risk ?? $defaultMaxBooks,
-            'medium' => $settings->max_books_medium_risk ?? $defaultMaxBooks,
-            'low' => $settings->max_books_low_risk ?? $defaultMaxBooks,
             default => $defaultMaxBooks,
         };
     }

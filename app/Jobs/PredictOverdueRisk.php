@@ -33,18 +33,28 @@ class PredictOverdueRisk implements ShouldQueue
         }
 
         $settings = RiskSetting::current();
-        $total = $member->borrows()->count();
         $lateReturns = $member->borrows()
             ->whereNotNull('returned_at')
             ->whereColumn('returned_at', '>', 'due_date')
+            ->whereDoesntHave('appeal', fn ($query) => $query->approved())
             ->count();
-        $currentlyOverdue = $member->borrows()->where('status', Borrow::STATUS_OVERDUE)->count();
-
-        $rate = $total > 0 ? $lateReturns / $total : 0;
+        $currentlyOverdue = $member->borrows()
+            ->whereIn('status', [Borrow::STATUS_OVERDUE, Borrow::STATUS_UNRETURNED, Borrow::STATUS_LOST])
+            ->whereDoesntHave('appeal', fn ($query) => $query->approved())
+            ->count();
+        $recentReturnedBorrows = $member->borrows()
+            ->whereNotNull('returned_at')
+            ->whereDoesntHave('appeal', fn ($query) => $query->approved())
+            ->orderByDesc('returned_at')
+            ->limit(3)
+            ->get();
+        $recentReturnsOnTime = $recentReturnedBorrows->count() === 3
+            && $recentReturnedBorrows->every(fn (Borrow $borrow) => $borrow->returned_at->lessThanOrEqualTo($borrow->due_date));
 
         [$level, $reason] = match (true) {
-            $currentlyOverdue >= (int) $settings->overdue_count_high_trigger || $rate >= (float) $settings->high_risk_rate_threshold => ['high', 'High rate of late or overdue returns.'],
-            $rate >= (float) $settings->medium_risk_rate_threshold => ['medium', 'Occasional late returns in history.'],
+            $currentlyOverdue >= (int) $settings->overdue_count_high_trigger => ['high', 'Current overdue count is above the configured threshold.'],
+            $recentReturnsOnTime => ['low', 'Recent on-time returns have restored the member to low risk.'],
+            $lateReturns >= (int) $settings->overdue_count_high_trigger => ['high', 'Borrow history shows repeated late returns.'],
             default => ['low', 'Consistently returns on time.'],
         };
 

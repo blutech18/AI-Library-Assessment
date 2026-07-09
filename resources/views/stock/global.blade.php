@@ -155,18 +155,24 @@
             <div class="space-y-4">
                 <div class="flex items-center justify-between">
                     <span class="text-sm font-semibold text-muted-foreground">Overdue fines</span>
-                    <span class="text-xl font-extrabold text-[#DC2626]">${{ number_format($fineStats['fines']['overdue'], 2) }}</span>
+                    <span class="text-xl font-extrabold text-[#DC2626]">{{ library_money($fineStats['fines']['overdue']) }}</span>
                 </div>
                 <div class="flex items-center justify-between">
                     <span class="text-sm font-semibold text-muted-foreground">Outstanding</span>
-                    <span class="text-xl font-extrabold text-foreground">${{ number_format($fineStats['fines']['outstanding'], 2) }}</span>
+                    <span class="text-xl font-extrabold text-foreground">{{ library_money($fineStats['fines']['outstanding']) }}</span>
                 </div>
                 <div class="flex items-center justify-between">
                     <span class="text-sm font-semibold text-muted-foreground">Collected</span>
-                    <span class="text-xl font-extrabold text-emerald-600 dark:text-emerald-400">${{ number_format($fineStats['fines']['paid'], 2) }}</span>
+                    <span class="text-xl font-extrabold text-emerald-600 dark:text-emerald-400">{{ library_money($fineStats['fines']['paid']) }}</span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-sm font-semibold text-muted-foreground">Adjustments</span>
+                    <span class="text-xl font-extrabold {{ $fineStats['fines']['adjustments'] >= 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400' }}">
+                        {{ $fineStats['fines']['adjustments'] >= 0 ? '+' : '-' }}{{ library_money(abs($fineStats['fines']['adjustments'])) }}
+                    </span>
                 </div>
                 <div class="rounded-xl bg-muted p-3 text-center text-xs font-semibold text-muted-foreground">
-                    Assessed total: <span class="font-bold text-foreground">${{ number_format($fineStats['fines']['assessed'], 2) }}</span>
+                    Assessed total: <span class="font-bold text-foreground">{{ library_money($fineStats['fines']['assessed']) }}</span>
                 </div>
             </div>
         </div>
@@ -198,7 +204,7 @@
                                     <p class="font-semibold text-foreground">{{ $b->member->user->name ?? 'Member' }}</p>
                                 </td>
                                 <td class="px-3 py-2.5 font-mono text-xs text-[#DC2626]">{{ optional($b->due_date)->format('M j, Y') }}</td>
-                                <td class="px-3 py-2.5 text-right font-bold text-[#DC2626]">${{ number_format($b->live_fine_amount, 2) }}</td>
+                                <td class="px-3 py-2.5 text-right font-bold text-[#DC2626]">{{ library_money($b->live_fine_amount) }}</td>
                             </tr>
                         @empty
                             <tr>
@@ -239,7 +245,7 @@
                         <tr class="hover:bg-muted/45">
                             <td class="px-3 py-2.5 font-bold text-foreground">{{ $m->user->name ?? 'Member' }}</td>
                             <td class="px-3 py-2.5 font-mono text-muted-foreground">{{ $m->member_code }}</td>
-                            <td class="px-3 py-2.5 text-right font-bold text-[#DC2626]">${{ number_format($m->live_fine_total, 2) }}</td>
+                            <td class="px-3 py-2.5 text-right font-bold text-[#DC2626]">{{ library_money($m->live_fine_total) }}</td>
                             <td class="px-3 py-2.5 text-right">
                                 <a href="{{ route('members.show', $m) }}" class="text-xs font-bold text-primary hover:underline">View Profile</a>
                             </td>
@@ -440,9 +446,9 @@
                         </td>
                         <td class="px-4 py-3 whitespace-nowrap">
                             <span class="font-bold text-slate-900 dark:text-white text-[11px]">
-                                $0.00
+                                ₱0.00
                             </span>
-                            <p class="text-[9px] text-muted-foreground mt-0.5">Overdue: $0.50/day</p>
+                            <p class="text-[9px] text-muted-foreground mt-0.5">Overdue: ₱0.50/day</p>
                         </td>
                         <!-- Format Stock column to display only the formatted copy number -->
                         <td class="px-4 py-3 whitespace-nowrap text-[11px] font-bold text-slate-900 dark:text-white">

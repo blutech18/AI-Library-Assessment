@@ -51,6 +51,11 @@ class User extends Authenticatable
         return $this->hasOne(Member::class);
     }
 
+    public function reviewedBorrowAppeals(): HasMany
+    {
+        return $this->hasMany(BorrowAppeal::class, 'reviewed_by_user_id');
+    }
+
     public function subjectPreferences(): BelongsToMany
     {
         return $this->belongsToMany(Subject::class, 'member_subject_preferences')->withTimestamps();

@@ -118,9 +118,24 @@ Route::middleware('auth')->group(function () {
     Route::get('/my-borrows', [PageController::class, 'memberHistory'])
         ->middleware('role:member')
         ->name('member.history');
+    Route::get('/my-borrows/{borrow}/appeal', [PageController::class, 'createBorrowAppeal'])
+        ->middleware('role:member')
+        ->name('member.appeals.create');
+    Route::post('/my-borrows/{borrow}/appeal', [PageController::class, 'storeBorrowAppeal'])
+        ->middleware('role:member')
+        ->name('member.appeals.store');
+    Route::get('/my-borrows/{borrow}/issue-report', [PageController::class, 'createBorrowIssueReport'])
+        ->middleware('role:member')
+        ->name('member.issue-reports.create');
+    Route::post('/my-borrows/{borrow}/issue-report', [PageController::class, 'storeBorrowIssueReport'])
+        ->middleware('role:member')
+        ->name('member.issue-reports.store');
     Route::get('/my-payments', [PageController::class, 'memberPayments'])
         ->middleware('role:member')
         ->name('member.payments.history');
+    Route::get('/members/{member}/ledger', [PageController::class, 'memberLedger'])
+        ->middleware('role:admin,librarian')
+        ->name('members.ledger');
     Route::get('/borrow', [PageController::class, 'borrows'])
         ->defaults('queue', 'borrow')
         ->middleware('role:admin,librarian')
@@ -133,9 +148,25 @@ Route::middleware('auth')->group(function () {
         ->defaults('queue', 'return')
         ->middleware('role:admin,librarian')
         ->name('borrows.return');
+    Route::get('/lost-books', [PageController::class, 'borrows'])
+        ->defaults('queue', 'lost')
+        ->middleware('role:admin,librarian')
+        ->name('borrows.lost');
     Route::get('/borrow/setup', [PageController::class, 'borrowSetup'])
         ->middleware('role:admin,librarian')
         ->name('borrows.setup');
+    Route::get('/appeals', [PageController::class, 'appeals'])
+        ->middleware('role:admin,librarian')
+        ->name('appeals.index');
+    Route::post('/appeals/{appeal}/review', [PageController::class, 'reviewAppeal'])
+        ->middleware('role:admin,librarian')
+        ->name('appeals.review');
+    Route::get('/borrow-issues', [PageController::class, 'borrowIssueReports'])
+        ->middleware('role:admin,librarian')
+        ->name('borrow-issues.index');
+    Route::post('/borrow-issues/{report}/review', [PageController::class, 'reviewBorrowIssueReport'])
+        ->middleware('role:admin,librarian')
+        ->name('borrow-issues.review');
 
     Route::middleware('role:admin,librarian')->group(function () {
         Route::get('/operations/import', [OperationsController::class, 'import'])->name('operations.import');
@@ -156,6 +187,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/members', [PageController::class, 'storeMember'])->name('members.store');
         Route::post('/members/{member}/renew', [PageController::class, 'renewMember'])->name('members.renew');
         Route::post('/members/{member}/payments', [PageController::class, 'storeFinePayment'])->name('members.payments.store');
+        Route::post('/members/{member}/fine-adjustments', [PageController::class, 'storeFineAdjustment'])->name('members.fine-adjustments.store');
         Route::delete('/members/{member}', [PageController::class, 'destroyMember'])->name('members.destroy');
         Route::post('/members/{member}/restore', [PageController::class, 'restoreMember'])->name('members.restore');
         Route::post('/members/accounts/{user}/role', [PageController::class, 'updateMemberRole'])

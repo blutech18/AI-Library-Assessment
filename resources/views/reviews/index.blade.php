@@ -72,8 +72,9 @@
     ];
 @endphp
 
-<div class="space-y-8">
-    <div class="rounded-2xl border border-border bg-card px-8 py-7 text-card-foreground shadow-sm">
+<div class="space-y-6 mb-6">
+    <div class="rounded-3xl border border-border bg-card shadow-sm">
+        <div class="px-6 py-6 sm:px-8 sm:py-7">
         <div class="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
             <div class="flex items-start gap-4">
                 <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-600 shadow-inner dark:bg-amber-950/40 dark:text-amber-300">
@@ -89,15 +90,15 @@
             </div>
             <div class="shrink-0 self-start sm:self-auto sm:pl-8 sm:pt-1">
                 <a href="{{ route('reviews.index', request()->query()) }}"
-                   class="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-700/70 bg-slate-950/40 px-3.5 text-xs font-bold text-slate-100 shadow-sm transition hover:border-slate-500 hover:bg-slate-900">
-                    <svg class="h-4 w-4 text-slate-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                   class="inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-background px-3.5 text-xs font-bold text-foreground shadow-sm transition hover:border-primary/30 hover:bg-primary/5">
+                    <svg class="h-4 w-4 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 4.5v6h6M19.5 19.5v-6h-6" />
                         <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 10.5a7.5 7.5 0 0112.69-5.31L19.5 10.5M19.5 13.5a7.5 7.5 0 01-12.69 5.31L4.5 13.5" />
                     </svg>
                     <span>Refresh</span>
                 </a>
             </div>
-            </div>
+        </div>
         </div>
     </div>
 
@@ -116,7 +117,8 @@
         @endforeach
     </div>
 
-    <div class="rounded-2xl border border-border bg-card px-7 py-6 text-card-foreground shadow-sm">
+    <div class="rounded-3xl border border-border bg-card shadow-sm">
+        <div class="px-6 py-6 sm:px-7">
         <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
                 <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Filter reviews</p>
@@ -186,10 +188,11 @@
                 </a>
             </div>
         </form>
+        </div>
     </div>
 
     @if($reviews->isEmpty())
-        <div class="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card py-24 text-center shadow-sm">
+        <div class="flex min-h-[320px] flex-col items-center justify-center rounded-3xl border border-dashed border-border bg-card px-6 py-24 text-center shadow-sm">
             <div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-slate-100 text-slate-500 shadow-sm dark:bg-slate-800/80 dark:text-slate-400">
                 <x-icon name="star" class="h-8 w-8 opacity-75" />
             </div>

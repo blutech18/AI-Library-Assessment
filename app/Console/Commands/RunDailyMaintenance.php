@@ -35,15 +35,31 @@ class RunDailyMaintenance extends Command
     // AC-45 + recalculate fines (AC-86)
     protected function markOverdueBorrows(): void
     {
-        $overdue = Borrow::where('status', Borrow::STATUS_ACTIVE)
+        $outstanding = Borrow::whereIn('status', [
+                Borrow::STATUS_ACTIVE,
+                Borrow::STATUS_OVERDUE,
+                Borrow::STATUS_UNRETURNED,
+                Borrow::STATUS_LOST,
+            ])
             ->whereNotNull('due_date')
             ->where('due_date', '<', now())
             ->get();
 
-        foreach ($overdue as $borrow) {
+        foreach ($outstanding as $borrow) {
+            $daysLate = (int) \Illuminate\Support\Carbon::parse($borrow->due_date)
+                ->startOfDay()
+                ->diffInDays(now()->startOfDay());
             $fine = Borrow::calculateFine($borrow->due_date, now());
+            $hasAppeal = $borrow->appeal()->exists();
+            $hasIssueReport = $borrow->issueReport()->exists();
+            $newStatus = match (true) {
+                $daysLate >= 30 && ! $hasAppeal && ! $hasIssueReport => Borrow::STATUS_LOST,
+                $daysLate >= 15 => Borrow::STATUS_UNRETURNED,
+                default => Borrow::STATUS_OVERDUE,
+            };
+
             $borrow->update([
-                'status' => Borrow::STATUS_OVERDUE,
+                'status' => $newStatus,
                 'fine_amount' => $fine,
             ]);
             $borrow->member->recalculateFineTotal();
@@ -52,7 +68,7 @@ class RunDailyMaintenance extends Command
             $borrow->member->user->notify(new OverdueReminder($borrow->load('book')));
         }
 
-        $this->line("Marked {$overdue->count()} overdue borrow(s).");
+        $this->line("Updated {$outstanding->count()} outstanding borrow(s).");
     }
 
     // AC-31: pending stock past expected_date becomes overdue

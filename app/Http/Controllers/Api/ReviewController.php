@@ -20,7 +20,7 @@ class ReviewController extends Controller
         // AC-53: must have a returned borrow, and must not currently hold the book.
         $hasActiveBorrow = Borrow::where('member_id', $member->id)
             ->where('book_id', $request->book_id)
-            ->whereIn('status', [Borrow::STATUS_ACTIVE, Borrow::STATUS_OVERDUE])
+            ->whereIn('status', Borrow::outstandingStatuses())
             ->exists();
 
         if ($hasActiveBorrow) {
