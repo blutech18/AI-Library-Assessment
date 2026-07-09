@@ -83,6 +83,8 @@ With `php artisan queue:work` running:
 - **Auto-cataloger:** add a book with only a title and author — a queued job fills genre, description, year, and categories.
 - **PDF import:** go to **PDF Import** and upload the included sample at `docs/sample-catalog.pdf` (5 books). You'll get an extract → preview → import flow; re-importing skips duplicate ISBNs.
 - **Recommendations / risk scores:** visit `/recommendations` as a member; risk badges refresh via the daily command.
+- **Fine ledger:** member history separates payment entries and fine adjustments, and resolved appeals show `Already appealed` in borrow history.
+- **Currency display:** the app uses the peso symbol for visible fine totals and overdue amounts throughout the main UI.
 
 > AI requires a Groq key in `.env` (`GROQ_API_KEY`). On Windows, if HTTPS fails with cURL error 60, point `curl.cainfo` and `openssl.cafile` in `php.ini` to a `cacert.pem` from <https://curl.se/ca/cacert.pem>.
 
