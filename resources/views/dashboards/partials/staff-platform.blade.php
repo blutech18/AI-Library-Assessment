@@ -34,8 +34,8 @@
         ],
         [
             'label' => 'Fines Due',
-            'value' => '$' . number_format($stats['fines']['outstanding'], 2),
-            'hint' => $stats['fines']['members_with_balance'] . ' balances • ' . ($stats['fines']['adjustments'] >= 0 ? '+' : '-') . '$' . number_format(abs($stats['fines']['adjustments']), 2) . ' adj.',
+            'value' => library_money($stats['fines']['outstanding']),
+            'hint' => $stats['fines']['members_with_balance'] . ' balances • ' . ($stats['fines']['adjustments'] >= 0 ? '+' : '-') . library_money(abs($stats['fines']['adjustments'])) . ' adj.',
             'icon' => 'credit-card',
             'gradient' => 'background: linear-gradient(135deg, #dc2626 0%, #be123c 100%);'
         ],
@@ -153,7 +153,7 @@
                             </div>
                             <div class="text-right shrink-0">
                                 <span class="inline-flex items-center gap-1 rounded-lg bg-red-100 dark:bg-red-900/30 px-2 py-0.5 text-[10px] font-bold text-[#DC2626]">
-                                    ${{ number_format($b->live_fine_amount, 2) }}
+                                    {{ library_money($b->live_fine_amount) }}
                                 </span>
                                 <p class="text-[9px] text-[#DC2626] font-mono mt-1 font-bold">{{ optional($b->due_date)->format('M j') }}</p>
                             </div>

@@ -174,7 +174,10 @@ class PageController extends Controller
     public function memberDashboard(Request $request): View
     {
         $user = Auth::user();
-        $member = $user->member;
+        $member = $user->member ?? Member::firstOrCreate(
+            ['user_id' => $user->id],
+            ['membership_expires_at' => now()->addYear(), 'fine_total' => 0]
+        );
 
         $query = Book::with('categories')
             ->search($request->query('search'))
@@ -2330,4 +2333,3 @@ class PageController extends Controller
         ];
     }
 }
-

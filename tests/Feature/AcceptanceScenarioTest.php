@@ -590,7 +590,7 @@ class AcceptanceScenarioTest extends TestCase
             ->get(route('member.payments.history'))
             ->assertOk()
             ->assertSee('Fine Ledger')
-            ->assertSee('$1.25')
+            ->assertSee('₱1.25')
             ->assertSee('Partial settlement');
     }
 
