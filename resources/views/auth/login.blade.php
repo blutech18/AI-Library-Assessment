@@ -141,9 +141,8 @@
         .lw-guest-btn { padding: 10.5px 14px; }
     }
 
-    @media (prefers-reduced-motion) {
+    @media (prefers-reduced-motion: reduce) {
         .lw-left, .lw-card, .lw-mob-logo, .lw-feat { animation: none !important; opacity: 1 !important; transform: none !important; }
-        .lw-blob { animation: none !important; }
     }
 </style>
 
