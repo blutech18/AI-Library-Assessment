@@ -36,7 +36,7 @@
         ],
         [
             'label' => 'Outstanding Fine',
-            'value' => '$' . number_format($stats['outstanding_fine'], 2),
+            'value' => library_money($stats['outstanding_fine']),
             'hint' => $stats['outstanding_fine'] > 0 ? 'Payment needed' : 'Clear balance',
             'icon' => 'credit-card',
             'gradient' => 'background: linear-gradient(135deg, #f97316 0%, #f43f5e 100%);',

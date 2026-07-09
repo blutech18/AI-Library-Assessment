@@ -29,7 +29,7 @@
     
     <!-- Large Centered Header Block (Mockup style) -->
     <div class="text-center pt-8 pb-2 max-w-3xl mx-auto space-y-3.5">
-        <span class="text-[10px] font-black uppercase tracking-[0.2em] text-primary">Adaptive Library System</span>
+        <span class="text-[10px] font-black uppercase tracking-[0.2em] text-primary">Bleu Open Library System</span>
         <h1 class="text-3xl sm:text-4.5xl font-black tracking-tight text-foreground leading-tight">
             Browse every book in your learning library.
         </h1>

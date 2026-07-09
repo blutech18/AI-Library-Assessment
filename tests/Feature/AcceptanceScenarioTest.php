@@ -479,7 +479,7 @@ class AcceptanceScenarioTest extends TestCase
                 'book_id' => $book->id,
             ])
             ->assertStatus(422)
-            ->assertJsonPath('message', 'Member has an outstanding fine over $5.00. Please settle before borrowing.');
+            ->assertJsonPath('message', 'Member has an outstanding fine over ₱5.00. Please settle before borrowing.');
 
         $this->assertEquals(1, $book->fresh()->available_copies);
     }
@@ -493,7 +493,9 @@ class AcceptanceScenarioTest extends TestCase
         ]);
 
         $this->actingAs($librarian, 'sanctum')
-            ->deleteJson("/api/v1/members/{$member->id}")
+            ->deleteJson("/api/v1/members/{$member->id}", [
+                'password' => 'password',
+            ])
             ->assertNoContent();
 
         $this->assertDatabaseMissing('users', ['id' => $member->user_id]);

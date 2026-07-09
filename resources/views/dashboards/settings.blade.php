@@ -59,7 +59,7 @@
                         {{ \Illuminate\Support\Str::of($user->name)->explode(' ')->map(fn($p) => mb_substr($p, 0, 1))->take(2)->implode('') }}
                     </div>
                     <div>
-                        <p class="text-[9px] font-black uppercase tracking-[0.2em] text-white/70">Adaptive Library System Profile</p>
+                        <p class="text-[9px] font-black uppercase tracking-[0.2em] text-white/70">Bleu Open Library System Profile</p>
                         <h1 class="text-2xl font-black tracking-tight text-white mt-0.5">{{ $user->name }}</h1>
                         <div class="mt-2.5 flex flex-wrap gap-2">
                             <span class="rounded-full bg-white/10 px-3 py-1 text-[10px] font-bold text-white border border-white/10 backdrop-blur-md">Card #{{ $memberStats['member_code'] }}</span>
@@ -268,7 +268,7 @@
                         {{ \Illuminate\Support\Str::of($user->name)->explode(' ')->map(fn($p) => mb_substr($p,0,1))->take(2)->implode('') }}
                     </div>
                     <div>
-                        <p class="text-[9px] font-black uppercase tracking-[0.2em] text-white/70">Adaptive Library System Profile</p>
+                        <p class="text-[9px] font-black uppercase tracking-[0.2em] text-white/70">Bleu Open Library System Profile</p>
                         <h1 class="text-2xl font-black tracking-tight text-white mt-0.5">{{ $user->name }}</h1>
                         <div class="mt-2.5 flex flex-wrap gap-2">
                             <span class="rounded-full bg-white/10 px-3 py-1 text-[10px] font-bold text-white border border-white/10 backdrop-blur-md uppercase tracking-wide">
@@ -420,8 +420,8 @@
 
 @endif
 
-<!-- System Health Row (Bottom) - Admin/Librarian Only -->
-@if($user->isStaff())
+<!-- System Health Row (Bottom) - Admin Only -->
+@if($user->isAdmin())
 <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
     
     <!-- AI Provider Card -->

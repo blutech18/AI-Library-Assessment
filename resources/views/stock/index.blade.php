@@ -66,7 +66,7 @@
                                     <div class="inline-flex items-center gap-2">
                                         <button x-show="s.status==='pending'" @click="receive(s.id)"
                                                 class="inline-flex items-center rounded-xl bg-emerald-600 dark:bg-emerald-500 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 transition">Mark received</button>
-                                        <button @click="removeStock(s.id)"
+                                        <button @click="openDeleteStock(s.id)"
                                                 class="inline-flex items-center rounded-xl border border-red-200 dark:border-red-900/30 bg-red-50 dark:bg-red-900/20 px-3.5 py-1.5 text-xs font-semibold text-red-700 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/40 transition">Delete</button>
                                     </div>
                                 </td>
@@ -78,12 +78,44 @@
             </div>
         </div>
     </div>
+
+    <div x-show="deleteOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4" x-transition.opacity>
+        <div class="absolute inset-0 bg-slate-900/60" @click="closeDeleteStock"></div>
+        <div class="relative w-full max-w-md rounded-2xl bg-popover p-6 text-popover-foreground shadow-xl border border-border" x-transition @keydown.escape.window="closeDeleteStock">
+            <div class="flex items-start gap-4">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+                    <x-icon name="trash" class="h-5 w-5" />
+                </span>
+                <div>
+                    <h3 class="text-base font-bold text-foreground">Delete stock entry</h3>
+                    <p class="mt-1.5 text-sm text-muted-foreground leading-relaxed">
+                        This will delete the stock record. Received stock can only be deleted when its copies are still fully available.
+                    </p>
+                </div>
+            </div>
+
+            <label class="mt-5 block">
+                <span class="block text-xs font-bold uppercase tracking-wider text-muted-foreground">Confirm Your Password</span>
+                <input type="password" x-model="deletePassword" class="mt-2 block w-full rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm text-foreground shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" placeholder="Enter your staff password">
+            </label>
+
+            <div class="mt-6 flex justify-end gap-2.5">
+                <button type="button" @click="closeDeleteStock" class="rounded-xl border border-border px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-accent hover:text-accent-foreground transition">Cancel</button>
+                <button type="button" @click="removeStock" :disabled="deleting || !deletePassword"
+                        class="flex items-center gap-1.5 rounded-xl bg-destructive px-4 py-2.5 text-sm font-semibold text-destructive-foreground hover:bg-destructive/90 transition disabled:opacity-50 disabled:pointer-events-none">
+                    <span x-show="!deleting">Delete</span>
+                    <span x-show="deleting">Deleting...</span>
+                </button>
+            </div>
+        </div>
+    </div>
 </div>
 
 <script>
 function stockManager(bookId) {
     return {
         bookId, stocks: [], qty: 1, expected: '', notes: '', message: '', error: false,
+        deleteOpen: false, pendingDeleteId: null, deletePassword: '', deleting: false,
         init() { this.load(); },
         async load() {
             const { data } = await api('/books/' + this.bookId + '/stocks');
@@ -103,15 +135,33 @@ function stockManager(bookId) {
             this.message = ok ? 'Stock received; copies updated.' : (data?.message || 'Could not receive stock.');
             if (ok) { this.load(); }
         },
-        async removeStock(id) {
-            if (!confirm('Delete this stock entry? Received entries can only be removed when their copies are still fully available.')) {
-                return;
-            }
+        openDeleteStock(id) {
+            this.pendingDeleteId = id;
+            this.deletePassword = '';
+            this.deleteOpen = true;
+        },
+        closeDeleteStock() {
+            this.deleteOpen = false;
+            this.pendingDeleteId = null;
+            this.deletePassword = '';
+            this.deleting = false;
+        },
+        async removeStock() {
+            if (!this.pendingDeleteId || !this.deletePassword || this.deleting) return;
 
-            const { ok, data } = await api('/stocks/' + id, { method: 'DELETE' });
+            this.deleting = true;
+            const { ok, data } = await api('/stocks/' + this.pendingDeleteId, {
+                method: 'DELETE',
+                body: { password: this.deletePassword }
+            });
             this.error = !ok;
             this.message = ok ? 'Stock entry deleted.' : (data?.message || 'Could not delete stock entry.');
-            if (ok) { this.load(); }
+            if (ok) {
+                this.closeDeleteStock();
+                this.load();
+            } else {
+                this.deleting = false;
+            }
         }
     };
 }

@@ -9,7 +9,7 @@ class SaveAiModelRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('isStaff', User::class) ?? false;
+        return $this->user()?->can('isAdmin', User::class) ?? false;
     }
 
     public function rules(): array

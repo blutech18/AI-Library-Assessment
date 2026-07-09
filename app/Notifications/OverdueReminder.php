@@ -29,7 +29,7 @@ class OverdueReminder extends Notification
             ->greeting('Hello ' . $notifiable->name)
             ->line("\"{$title}\" is overdue.")
             ->line('Due date was ' . optional($this->borrow->due_date)->toFormattedDateString() . '.')
-            ->line('A fine of $0.50 per day applies until it is returned.');
+            ->line('A fine of ' . library_money(app(\App\Services\LibrarySettings::class)->finePerDay()) . ' per day applies until it is returned.');
     }
 
     public function toArray(object $notifiable): array

@@ -162,7 +162,7 @@
                     </svg>
                 </div>
                 <div>
-                    <p class="lw-logo-name">Adaptive Library</p>
+                    <p class="lw-logo-name">Bleu Open Library</p>
                     <p class="lw-logo-tag">Academic Library Platform</p>
                 </div>
             </div>
@@ -170,7 +170,7 @@
             <div class="lw-hero">
                 <div class="lw-ai-badge">
                     <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
-                    AI-Powered Library
+                    Bleu Open Library
                 </div>
                 <h1>Knowledge that<br>empowers<br><span>every reader.</span></h1>
                 <p>A smarter way for schools to manage resources, catalog materials, and deliver personalized book recommendations.</p>
@@ -207,7 +207,7 @@
             </div>
 
             <div class="lw-lp-footer">
-                &copy; 2026 Adaptive Library &middot; v1.0.0
+                &copy; 2026 Bleu Open Library &middot; v1.0.0
             </div>
         </div>
 
@@ -217,7 +217,7 @@
                 <div class="lw-mob-icon">
                     <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.25v13m0-13C10.83 5.48 9.25 5 7.5 5S4.17 5.48 3 6.25v13C4.17 18.48 5.75 18 7.5 18s3.33.48 4.5 1.25m0-13C13.17 5.48 14.75 5 16.5 5c1.75 0 3.33.48 4.5 1.25v13C19.83 18.48 18.25 18 16.5 18c-1.75 0-3.33.48-4.5 1.25" /></svg>
                 </div>
-                <h2>Adaptive Library</h2>
+                <h2>Bleu Open Library</h2>
             </div>
 
             <div class="lw-card">

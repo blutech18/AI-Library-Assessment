@@ -147,7 +147,7 @@
                     </svg>
                 </div>
                 <div>
-                    <p class="lw-logo-name">Adaptive Library</p>
+                    <p class="lw-logo-name">Bleu Open Library</p>
                     <p class="lw-logo-tag">Academic Library Platform</p>
                 </div>
             </div>
@@ -174,7 +174,7 @@
             </div>
 
             <div class="lw-lp-footer">
-                &copy; 2026 Adaptive Library &middot; v1.0.0
+                &copy; 2026 Bleu Open Library &middot; v1.0.0
             </div>
         </div>
 
@@ -184,13 +184,13 @@
                 <div class="lw-mob-icon">
                     <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.25v13m0-13C10.83 5.48 9.25 5 7.5 5S4.17 5.48 3 6.25v13C4.17 18.48 5.75 18 7.5 18s3.33.48 4.5 1.25m0-13C13.17 5.48 14.75 5 16.5 5c1.75 0 3.33.48 4.5 1.25v13C19.83 18.48 18.25 18 16.5 18c-1.75 0-3.33.48-4.5 1.25" /></svg>
                 </div>
-                <h2>Adaptive Library</h2>
+                <h2>Bleu Open Library</h2>
             </div>
 
             <div class="lw-card">
                 <div class="lw-card-head">
                     <h2>Create account</h2>
-                    <p>Join the Adaptive Library community.</p>
+                    <p>Join the Bleu Open Library community.</p>
                 </div>
 
                 <form class="lw-form" id="registerForm" method="POST" action="{{ route('register') }}">

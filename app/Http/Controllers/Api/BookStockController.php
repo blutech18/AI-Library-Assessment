@@ -11,9 +11,11 @@ use App\Models\Book;
 use App\Models\BookStock;
 use App\Exceptions\BusinessRuleException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 
 class BookStockController extends Controller
 {
@@ -84,9 +86,16 @@ class BookStockController extends Controller
         return new BookStockResource($stock);
     }
 
-    public function destroy(BookStock $stock): JsonResource
+    public function destroy(Request $request, BookStock $stock): JsonResource|JsonResponse
     {
         $this->authorize('manageStock', Book::class);
+        $request->validate(['password' => ['required', 'string']]);
+
+        if (! Hash::check($request->input('password'), $request->user()->getAuthPassword())) {
+            return (new ApiResponseResource([
+                'message' => 'The password you entered is incorrect. Stock deletion failed.',
+            ]))->response()->setStatusCode(422);
+        }
 
         DB::transaction(function () use ($stock) {
             $book = Book::whereKey($stock->book_id)->lockForUpdate()->firstOrFail();

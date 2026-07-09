@@ -591,7 +591,7 @@
                              <x-icon name="check-circle" x-show="fine === 0" class="h-4.5 w-4.5" />
                              <span class="text-sm font-bold tracking-tight">Calculated Fine</span>
                          </div>
-                         <span class="text-xl font-black" x-text="fine > 0 ? '$' + fine.toFixed(2) : 'None'"></span>
+                         <span class="text-xl font-black" x-text="fine > 0 ? '₱' + fine.toFixed(2) : 'None'"></span>
                     </div>
                 </div>
 
