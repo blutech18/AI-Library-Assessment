@@ -351,6 +351,12 @@
             ? $user->member->member_code
             : 'ST-' . str_pad($user->id, 5, '0', STR_PAD_LEFT);
         $userRoleName = strtoupper($user->role);
+        $chatUnreadCount = \App\Models\ChatThread::query()
+            ->whereHas('messages', fn ($query) => $query
+                ->whereNull('read_at')
+                ->where('sender_id', '!=', $user->id))
+            ->when(! $user->isStaff(), fn ($query) => $query->where('member_id', $user->member?->id))
+            ->count();
     }
 @endphp
 
@@ -442,6 +448,10 @@
                             <a href="{{ route('dashboard') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('dashboard') || request()->routeIs('*.dashboard') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
                                 <x-icon name="grid" class="h-4.5 w-4.5 shrink-0" />
                                 <span>Dashboard</span>
+                            </a>
+                            <a href="{{ route('chat.index') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('chat.index') || request()->routeIs('chat.show') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                <x-icon name="chat" class="h-4.5 w-4.5 shrink-0" />
+                                <span>Library Chat</span>
                             </a>
                             @endauth
                             @unless(auth()->check() && auth()->user()->isMember())
@@ -633,6 +643,14 @@
                                     <x-icon name="grid" class="h-4.5 w-4.5" />
                                 </div>
                                 <span x-show="!sidebarCollapsed" class="pr-3">Dashboard</span>
+                            </a>
+                            <a href="{{ route('chat.index') }}" :title="sidebarCollapsed ? 'Library Chat' : ''"
+                               class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-1 py-1 {{ request()->routeIs('chat.index') || request()->routeIs('chat.show') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}"
+                               :class="sidebarCollapsed ? 'justify-center' : 'gap-2'">
+                                <div class="w-10 h-10 shrink-0 flex items-center justify-center">
+                                    <x-icon name="chat" class="h-4.5 w-4.5" />
+                                </div>
+                                <span x-show="!sidebarCollapsed" class="pr-3">Library Chat</span>
                             </a>
                             @endauth
                             @unless(auth()->check() && auth()->user()->isMember())
@@ -935,6 +953,7 @@
                                                 'book_reported'         => route('reports.index'),
                                                 'ai_cataloger'          => route('manage.analytics'),
                                                 'stock_received'        => route('stock.global'),
+                                                'chat_message'          => $n->data['url'] ?? route('chat.index'),
                                                 'borrow_issued',
                                                 'borrow_returned'       => $currentUser && $currentUser->isMember() ? route('member.history') : route('books.index'),
                                                 default                 => route('dashboard'),
@@ -969,6 +988,11 @@
                                                     'name' => 'box',
                                                     'bg' => 'bg-teal-50 dark:bg-teal-950/40 border-teal-200 dark:border-teal-900/30',
                                                     'text' => 'text-teal-600 dark:text-teal-450'
+                                                ],
+                                                str_contains($nType, 'chat') => [
+                                                    'name' => 'chat',
+                                                    'bg' => 'bg-sky-50 dark:bg-sky-950/40 border-sky-200 dark:border-sky-900/30',
+                                                    'text' => 'text-sky-600 dark:text-sky-450'
                                                 ],
                                                 str_contains($nType, 'csv') => [
                                                     'name' => 'import',
@@ -1165,9 +1189,7 @@
 @endif
 
 @auth
-    @if(auth()->user()->isMember())
-        @include('partials.member-ai-helper')
-    @endif
+    @include('partials.member-ai-helper')
 
     @if(!request()->routeIs('dashboard') && !request()->routeIs('admin.dashboard') && !request()->routeIs('librarian.dashboard') && !request()->routeIs('member.dashboard') && !request()->routeIs('logout'))
         <script>

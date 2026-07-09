@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\OperationsController;
 use App\Http\Controllers\Web\AuthController;
+use App\Http\Controllers\Web\ChatController;
 use App\Http\Controllers\Web\PageController;
 use App\Http\Controllers\Web\StaffController;
 use App\Http\Controllers\Web\SubjectOnboardingController;
@@ -103,6 +104,14 @@ Route::middleware('auth')->group(function () {
     Route::get('/reservations', [PageController::class, 'reservations'])->name('reservations.index');
     Route::post('/reservations/{reservation}/cancel', [PageController::class, 'cancelReservation'])->name('reservations.cancel');
     Route::get('/reviews', [PageController::class, 'reviews'])->name('reviews.index');
+    Route::get('/chat', [ChatController::class, 'index'])->name('chat.index');
+    Route::post('/chat', [ChatController::class, 'store'])->name('chat.store');
+    Route::get('/chat/{thread}', [ChatController::class, 'show'])->name('chat.show');
+    Route::get('/chat/{thread}/status', [ChatController::class, 'status'])->name('chat.status');
+    Route::post('/chat/{thread}/messages', [ChatController::class, 'storeMessage'])->name('chat.messages.store');
+    Route::post('/chat/{thread}/close', [ChatController::class, 'close'])
+        ->middleware('role:admin,librarian')
+        ->name('chat.close');
     Route::get('/reports', [PageController::class, 'reports'])
         ->middleware('role:admin,librarian')
         ->name('reports.index');
