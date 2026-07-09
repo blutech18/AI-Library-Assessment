@@ -35,7 +35,7 @@
         [
             'label' => 'Fines Due',
             'value' => '$' . number_format($stats['fines']['outstanding'], 2),
-            'hint' => $stats['fines']['members_with_balance'] . ' balances',
+            'hint' => $stats['fines']['members_with_balance'] . ' balances • ' . ($stats['fines']['adjustments'] >= 0 ? '+' : '-') . '$' . number_format(abs($stats['fines']['adjustments']), 2) . ' adj.',
             'icon' => 'credit-card',
             'gradient' => 'background: linear-gradient(135deg, #dc2626 0%, #be123c 100%);'
         ],

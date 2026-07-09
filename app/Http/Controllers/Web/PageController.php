@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Book\ReportBookRequest;
 use App\Http\Requests\Member\RenewMembershipRequest;
+use App\Http\Requests\Member\StoreFineAdjustmentRequest;
 use App\Http\Requests\Member\StoreFinePaymentRequest;
 use App\Http\Requests\Member\StoreMemberRequest;
 use App\Http\Requests\Reservation\ApproveReservationRequest;
@@ -18,7 +19,10 @@ use App\Http\Resources\ApiResponseResource;
 use App\Models\Author;
 use App\Models\Book;
 use App\Models\Borrow;
+use App\Models\BorrowAppeal;
+use App\Models\BorrowIssueReport;
 use App\Models\Category;
+use App\Models\FineAdjustment;
 use App\Models\Member;
 use App\Models\Publisher;
 use App\Models\RiskSetting;
@@ -31,11 +35,12 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class PageController extends Controller
 {
-    // Shared staff stats (admin + librarian) — AC-71
+    // Shared staff stats (admin + librarian) â€” AC-71
     private function staffStats(): array
     {
         $returnedBorrows = Borrow::where('status', 'returned')->whereNotNull('returned_at')->get();
@@ -43,9 +48,10 @@ class PageController extends Controller
             return $b->returned_at->diffInDays($b->borrowed_at);
         });
         $avgReturnDays = $returnedBorrows->count() > 0 ? $totalReturnDays / $returnedBorrows->count() : 0;
-        $membersWithFineData = Member::with(['borrows', 'finePayments'])->get();
+        $membersWithFineData = Member::with(['borrows', 'finePayments', 'fineAdjustments'])->get();
         $assessedFineTotal = (float) Borrow::sum('fine_amount');
         $paidFineTotal = (float) \App\Models\FinePayment::sum('amount');
+        $adjustmentNetTotal = $membersWithFineData->sum(fn (Member $member) => $member->fine_adjustment_total);
         $outstandingFineTotal = $membersWithFineData->sum(fn (Member $member) => $member->live_fine_total);
         $overdueFineTotal = Borrow::liveOverdue()
             ->get()
@@ -80,7 +86,7 @@ class PageController extends Controller
         foreach ($reviews as $rv) {
             $activity->push([
                 'type' => 'review',
-                'title' => "Reviewed '" . ($rv->book->title ?? 'Untitled') . "' — " . $rv->rating . " stars",
+                'title' => "Reviewed '" . ($rv->book->title ?? 'Untitled') . "' â€” " . $rv->rating . " stars",
                 'user' => $rv->member->user->name ?? 'Member',
                 'time' => $rv->created_at,
                 'color' => 'bg-amber-500'
@@ -117,6 +123,7 @@ class PageController extends Controller
             'fines' => [
                 'assessed' => round($assessedFineTotal, 2),
                 'paid' => round($paidFineTotal, 2),
+                'adjustments' => round($adjustmentNetTotal, 2),
                 'outstanding' => round($outstandingFineTotal, 2),
                 'overdue' => round($overdueFineTotal, 2),
                 'members_with_balance' => $membersWithFineData
@@ -133,7 +140,7 @@ class PageController extends Controller
         ];
     }
 
-    // AC-07, AC-71 — Admin dashboard (adds admin-only staff overview)
+    // AC-07, AC-71 â€” Admin dashboard (adds admin-only staff overview)
     public function adminDashboard(): View
     {
         $stats = $this->staffStats();
@@ -143,7 +150,7 @@ class PageController extends Controller
         return view('dashboards.admin', compact('stats'));
     }
 
-    // AC-07, AC-71 — Librarian dashboard (operational focus, no staff mgmt)
+    // AC-07, AC-71 â€” Librarian dashboard (operational focus, no staff mgmt)
     public function librarianDashboard(): View
     {
         $stats = $this->staffStats();
@@ -163,7 +170,7 @@ class PageController extends Controller
         return view('dashboards.analytics', compact('stats', 'books'));
     }
 
-    // AC-07 — Member dashboard (personalised)
+    // AC-07 â€” Member dashboard (personalised)
     public function memberDashboard(Request $request): View
     {
         $user = Auth::user();
@@ -184,8 +191,81 @@ class PageController extends Controller
 
         $books = $query->paginate(9)->withQueryString();
         $categories = Category::orderBy('name')->get();
+        $outstandingFine = $member->live_fine_total;
+        $activeBorrows = $member->activeBorrows()
+            ->with('book')
+            ->latest('borrowed_at')
+            ->get();
+        $activeBorrowsCount = $activeBorrows->count();
 
-        return view('dashboards.member', compact('member', 'books', 'categories'));
+        $memberHeaderAlerts = [];
+
+        if ($activeBorrowsCount > 0) {
+            $currentBorrow = $activeBorrows->first();
+            $memberHeaderAlerts[] = [
+                'type' => 'borrowed',
+                'eyebrow' => 'Currently Borrowed Book',
+                'value' => $currentBorrow?->book?->title ?? 'Borrowed item',
+                'details' => [
+                    $activeBorrowsCount === 1 ? '1 currently borrowed book' : $activeBorrowsCount . ' currently borrowed books',
+                    'Tap to open history',
+                ],
+                'title' => $currentBorrow?->book?->title ?? ($activeBorrowsCount === 1 ? '1 currently borrowed book' : $activeBorrowsCount . ' currently borrowed books'),
+                'class' => 'border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200',
+                'icon' => 'book',
+            ];
+        }
+
+        if ($outstandingFine > 0) {
+            $memberHeaderAlerts[] = [
+                'type' => 'fine',
+                'eyebrow' => 'Total Fine',
+                'value' => '₱' . number_format($outstandingFine, 2),
+                'details' => [
+                    'Outstanding fines',
+                    'Unpaid balance',
+                ],
+                'title' => 'Unpaid fines',
+                'class' => 'border-amber-400 bg-amber-200/95 text-amber-950 shadow-sm shadow-amber-500/10',
+                'icon' => 'currency',
+            ];
+        }
+
+        if (in_array($member->risk_level, ['medium', 'high'], true)) {
+            $memberHeaderAlerts[] = [
+                'type' => 'risk',
+                'eyebrow' => 'Current Risk',
+                'value' => $member->risk_level === 'high' ? 'High Risk' : 'Medium Risk',
+                'details' => [
+                    'Risk status',
+                    'Borrowing limited',
+                ],
+                'title' => 'Limited borrowing privileges due to your risk status',
+                'class' => $member->risk_level === 'high'
+                    ? 'border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-900/40 dark:bg-rose-950/30 dark:text-rose-300'
+                    : 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-300',
+                'icon' => 'warning',
+            ];
+        }
+
+        return view('dashboards.member', compact('member', 'books', 'categories', 'memberHeaderAlerts'));
+    }
+
+    private function joinBannerParts(array $parts): string
+    {
+        $count = count($parts);
+
+        if ($count === 1) {
+            return $parts[0];
+        }
+
+        if ($count === 2) {
+            return $parts[0] . ' and ' . $parts[1] . '.';
+        }
+
+        $last = array_pop($parts);
+
+        return implode(', ', $parts) . ', and ' . $last . '.';
     }
 
     // AC-35: member-only borrow history page
@@ -196,7 +276,7 @@ class PageController extends Controller
 
         abort_unless($member, 404);
 
-        $member->load(['user', 'borrows.book'])->loadCount('activeBorrows');
+        $member->load(['user', 'borrows.book', 'borrows.appeal.reviewedBy', 'borrows.issueReport.reviewedBy', 'borrows.member.fineAdjustments.borrowIssueReport', 'visits'])->loadCount('activeBorrows');
 
         $borrowStatus = (string) $request->query('status', 'all');
         $borrowStatuses = [
@@ -226,7 +306,115 @@ class PageController extends Controller
         return view('members.history', compact('member', 'memberBorrows', 'borrowStatus', 'borrowStatuses', 'stats'));
     }
 
-    // AC-35 â€” member-only payment history page
+    public function createBorrowAppeal(Borrow $borrow): View|RedirectResponse
+    {
+        $user = Auth::user();
+        $member = $user?->member;
+
+        abort_unless($member && $borrow->member_id === $member->id, 404);
+
+        if ($borrow->issueReport) {
+            return redirect()->route('member.history')->withErrors(['appeal' => 'This borrow already has a report on file.']);
+        }
+
+        if (! $borrow->wasReturnedLate() && ! $borrow->isLiveOverdue()) {
+            return redirect()->route('member.history')->withErrors(['appeal' => 'This borrow does not need an overdue appeal.']);
+        }
+
+        $borrow->load(['book', 'appeal.reviewedBy']);
+
+        return view('members.appeals.create', compact('borrow', 'member'));
+    }
+
+    public function createBorrowIssueReport(Borrow $borrow): View|RedirectResponse
+    {
+        $user = Auth::user();
+        $member = $user?->member;
+
+        abort_unless($member && $borrow->member_id === $member->id, 404);
+
+        if ($borrow->status === Borrow::STATUS_RETURNED) {
+            return redirect()->route('member.history')->withErrors(['issue_report' => 'Returned borrows should use the book report form instead.']);
+        }
+
+        if ($borrow->issueReport) {
+            return redirect()->route('member.history')->with('status', 'An issue report has already been submitted for this borrow.');
+        }
+
+        $borrow->load(['book', 'issueReport.reviewedBy']);
+
+        return view('members.issue-reports.create', compact('borrow', 'member'));
+    }
+
+    public function storeBorrowIssueReport(Request $request, Borrow $borrow): RedirectResponse
+    {
+        $user = Auth::user();
+        $member = $user?->member;
+
+        abort_unless($member && $borrow->member_id === $member->id, 404);
+
+        if ($borrow->status === Borrow::STATUS_RETURNED) {
+            return redirect()->route('member.history')->withErrors(['issue_report' => 'Returned borrows should use the book report form instead.']);
+        }
+
+        if ($borrow->issueReport) {
+            return redirect()->route('member.history')->with('status', 'An issue report has already been submitted for this borrow.');
+        }
+
+        $validated = $request->validate([
+            'issue_type' => ['required', Rule::in([BorrowIssueReport::ISSUE_LOST, BorrowIssueReport::ISSUE_DAMAGED])],
+            'details' => ['required', 'string', 'min:20', 'max:2000'],
+        ]);
+
+        BorrowIssueReport::create([
+            'borrow_id' => $borrow->id,
+            'member_id' => $member->id,
+            'issue_type' => $validated['issue_type'],
+            'details' => $validated['details'],
+            'status' => BorrowIssueReport::STATUS_PENDING,
+        ]);
+
+        return redirect()
+            ->route('member.history')
+            ->with('status', 'Your borrow issue report was submitted for staff review.');
+    }
+
+    public function storeBorrowAppeal(Request $request, Borrow $borrow): RedirectResponse
+    {
+        $user = Auth::user();
+        $member = $user?->member;
+
+        abort_unless($member && $borrow->member_id === $member->id, 404);
+
+        if ($borrow->issueReport) {
+            return redirect()->route('member.history')->withErrors(['appeal' => 'This borrow already has a report on file.']);
+        }
+
+        if (! $borrow->wasReturnedLate() && ! $borrow->isLiveOverdue()) {
+            return redirect()->route('member.history')->withErrors(['appeal' => 'This borrow does not need an overdue appeal.']);
+        }
+
+        if ($borrow->appeal) {
+            return redirect()->route('member.history')->with('status', 'An appeal has already been submitted for this borrow.');
+        }
+
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'min:20', 'max:2000'],
+        ]);
+
+        BorrowAppeal::create([
+            'borrow_id' => $borrow->id,
+            'member_id' => $member->id,
+            'reason' => $validated['reason'],
+            'status' => BorrowAppeal::STATUS_PENDING,
+        ]);
+
+        return redirect()
+            ->route('member.history')
+            ->with('status', 'Your overdue appeal was submitted for staff review.');
+    }
+
+    // AC-35 Ã¢â‚¬â€ member-only payment history page
     public function memberPayments(): View
     {
         $user = Auth::user();
@@ -234,20 +422,198 @@ class PageController extends Controller
 
         abort_unless($member, 404);
 
-        $member->load(['user', 'finePayments.recordedBy'])->loadCount('activeBorrows');
+        return $this->renderFineLedger($member, false);
+    }
+
+    public function memberLedger(Member $member): View
+    {
+        $this->authorize('view', $member);
+        $this->authorize('update', $member);
+
+        return $this->renderFineLedger($member, true);
+    }
+
+    private function renderFineLedger(Member $member, bool $canManage): View
+    {
+        $member->load(['user', 'finePayments.recordedBy', 'fineAdjustments.recordedBy', 'fineAdjustments.borrow.book', 'fineAdjustments.borrowIssueReport.borrow.book'])->loadCount('activeBorrows');
 
         $payments = $member->finePayments
             ->sortByDesc('paid_at')
+            ->values();
+        $adjustments = $member->fineAdjustments
+            ->sortByDesc('adjusted_at')
             ->values();
 
         $stats = [
             'payment_count' => $payments->count(),
             'total_paid' => $member->fine_paid_total,
+            'adjustment_count' => $adjustments->count(),
+            'total_adjustments' => $member->fine_adjustment_total,
             'outstanding_fine' => $member->live_fine_total,
             'last_payment_at' => optional($payments->first())->paid_at,
+            'last_adjustment_at' => optional($adjustments->first())->adjusted_at,
         ];
 
-        return view('members.payments', compact('member', 'payments', 'stats'));
+        return view('members.payments', compact('member', 'payments', 'adjustments', 'stats', 'canManage'));
+    }
+
+    public function appeals(Request $request): View
+    {
+        $status = (string) $request->query('status', 'pending');
+        if (! in_array($status, ['pending', 'approved', 'rejected', 'all'], true)) {
+            $status = 'pending';
+        }
+
+        $query = BorrowAppeal::with(['borrow.book', 'member.user', 'reviewedBy'])->latest();
+
+        if ($status !== 'all') {
+            $query->where('status', $status);
+        }
+
+        $appeals = $query->paginate(12)->withQueryString();
+
+        $stats = [
+            'pending' => BorrowAppeal::pending()->count(),
+            'approved' => BorrowAppeal::approved()->count(),
+            'rejected' => BorrowAppeal::where('status', BorrowAppeal::STATUS_REJECTED)->count(),
+            'total' => BorrowAppeal::count(),
+        ];
+
+        return view('appeals.index', compact('appeals', 'status', 'stats'));
+    }
+
+    public function borrowIssueReports(Request $request): View
+    {
+        $status = (string) $request->query('status', 'pending');
+        if (! in_array($status, ['pending', 'approved', 'rejected', 'all'], true)) {
+            $status = 'pending';
+        }
+
+        $query = BorrowIssueReport::with(['borrow.book', 'member.user', 'reviewedBy'])->latest();
+
+        if ($status !== 'all') {
+            $query->where('status', $status);
+        }
+
+        $reports = $query->paginate(12)->withQueryString();
+
+        $stats = [
+            'pending' => BorrowIssueReport::pending()->count(),
+            'approved' => BorrowIssueReport::approved()->count(),
+            'rejected' => BorrowIssueReport::where('status', BorrowIssueReport::STATUS_REJECTED)->count(),
+            'total' => BorrowIssueReport::count(),
+        ];
+
+        return view('borrow-issues.index', compact('reports', 'status', 'stats'));
+    }
+
+    public function reviewBorrowIssueReport(Request $request, BorrowIssueReport $report): RedirectResponse
+    {
+        $validated = $request->validate([
+            'status' => ['required', Rule::in([BorrowIssueReport::STATUS_APPROVED, BorrowIssueReport::STATUS_REJECTED])],
+            'reviewed_notes' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        DB::transaction(function () use ($report, $validated) {
+            $report->update([
+                'status' => $validated['status'],
+                'reviewed_notes' => $validated['reviewed_notes'] ?? null,
+                'reviewed_by_user_id' => Auth::id(),
+                'reviewed_at' => now(),
+            ]);
+
+            if ($validated['status'] === BorrowIssueReport::STATUS_APPROVED) {
+                if ($report->issue_type === BorrowIssueReport::ISSUE_LOST && $report->borrow->status !== Borrow::STATUS_RETURNED) {
+                    $report->borrow->update([
+                        'status' => Borrow::STATUS_LOST,
+                    ]);
+                }
+
+                $settings = app(\App\Services\LibrarySettings::class);
+                $fee = $report->issue_type === BorrowIssueReport::ISSUE_LOST
+                    ? $settings->lostItemFee()
+                    : $settings->damagedItemFee();
+
+                if ($fee > 0) {
+                    $report->member->fineAdjustments()->create([
+                        'borrow_id' => $report->borrow_id,
+                        'borrow_issue_report_id' => $report->id,
+                        'recorded_by_user_id' => Auth::id(),
+                        'type' => FineAdjustment::TYPE_CHARGE,
+                        'amount' => $fee,
+                        'reason' => ucfirst($report->issue_type) . ' item fee',
+                        'notes' => $validated['reviewed_notes'] ?? null,
+                        'adjusted_at' => now(),
+                    ]);
+                }
+            }
+        });
+
+        app(\App\Jobs\PredictOverdueRisk::class, ['memberId' => $report->member_id])->handle();
+
+        return back()->with('status', 'Borrow issue report ' . $validated['status'] . '. Risk status will recalculate.');
+    }
+
+    public function storeFineAdjustment(StoreFineAdjustmentRequest $request, Member $member): RedirectResponse
+    {
+        $validated = $request->validated();
+        $amount = round((float) $validated['amount'], 2);
+
+        $updatedMember = DB::transaction(function () use ($member, $amount, $validated) {
+            $updatedMember = Member::with('user')
+                ->whereKey($member->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $outstanding = $updatedMember->live_fine_total;
+
+            if ($validated['type'] === FineAdjustment::TYPE_WAIVE && $amount > $outstanding) {
+                throw new \App\Exceptions\BusinessRuleException('Waiver cannot be greater than the outstanding fine balance.');
+            }
+
+            $adjustment = $updatedMember->fineAdjustments()->create([
+                'recorded_by_user_id' => auth()->id(),
+                'type' => $validated['type'],
+                'amount' => $amount,
+                'reason' => $validated['reason'],
+                'notes' => $validated['notes'] ?? null,
+                'adjusted_at' => now(),
+            ]);
+
+            $updatedMember->user->notify(new \App\Notifications\GenericNotification(
+                'A fine ' . $adjustment->type . ' of ' . library_money($adjustment->amount) . ' was recorded for your account. Remaining balance: ' . library_money($updatedMember->fresh()->live_fine_total) . '.',
+                null,
+                url('/my-payments'),
+                'fine_adjustment_recorded',
+            ));
+
+            return $updatedMember;
+        });
+
+        $label = $validated['type'] === FineAdjustment::TYPE_WAIVE ? 'waived' : 'adjusted';
+
+        return redirect()
+            ->route('members.show', $updatedMember)
+            ->with('status', 'Recorded fine ' . $label . ' of ' . library_money($amount) . '. Remaining balance: ' . library_money($updatedMember->fresh()->live_fine_total) . '.');
+    }
+
+    public function reviewAppeal(Request $request, BorrowAppeal $appeal): RedirectResponse
+    {
+        $validated = $request->validate([
+            'status' => ['required', Rule::in([BorrowAppeal::STATUS_APPROVED, BorrowAppeal::STATUS_REJECTED])],
+            'reviewed_notes' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $appeal->update([
+            'status' => $validated['status'],
+            'reviewed_notes' => $validated['reviewed_notes'] ?? null,
+            'reviewed_by_user_id' => Auth::id(),
+            'reviewed_at' => now(),
+        ]);
+
+        app(\App\Jobs\PredictOverdueRisk::class, ['memberId' => $appeal->member_id])->handle();
+
+        return back()->with('status', 'Already appealed.');
     }
 
     // AC-72
@@ -387,7 +753,7 @@ class PageController extends Controller
             $member = auth()->user()->member;
             $hasActiveBorrow = $member->borrows()
                 ->where('book_id', $book->id)
-                ->whereIn('status', [Borrow::STATUS_ACTIVE, Borrow::STATUS_OVERDUE])
+                ->whereIn('status', Borrow::outstandingStatuses())
                 ->exists();
 
             $hasReturnedBorrow = $member->borrows()
@@ -453,7 +819,7 @@ class PageController extends Controller
         ];
 
         if ($user && $user->can('isAdmin', User::class)) {
-            $membersList = Member::with(['user', 'borrows', 'finePayments'])->withCount('activeBorrows')->latest()->get();
+            $membersList = Member::with(['user', 'borrows', 'finePayments', 'fineAdjustments'])->withCount('activeBorrows')->latest()->get();
             
             $librarians = User::librarians()->get();
             foreach ($librarians as $lib) {
@@ -505,7 +871,7 @@ class PageController extends Controller
 
             return view('members.index', ['members' => $paginated, 'filters' => $filters]);
         } else {
-            $members = Member::with(['user', 'borrows', 'finePayments'])
+            $members = Member::with(['user', 'borrows', 'finePayments', 'fineAdjustments'])
                 ->withCount('activeBorrows')
                 ->when($filters['search'] !== '', function ($query) use ($filters) {
                     $query->where(function ($memberQuery) use ($filters) {
@@ -718,7 +1084,7 @@ class PageController extends Controller
     // AC-78
     public function memberShow(Request $request, Member $member): View
     {
-        $member->load(['user', 'borrows.book', 'finePayments.recordedBy', 'visits'])->loadCount('activeBorrows');
+        $member->load(['user', 'borrows.book', 'borrows.appeal.reviewedBy', 'borrows.issueReport.reviewedBy', 'visits'])->loadCount('activeBorrows');
 
         $borrowStatus = (string) $request->query('status', 'all');
         $borrowStatuses = [
@@ -788,13 +1154,13 @@ class PageController extends Controller
         $isStaff = $user && $user->isStaff();
         $queue = $isStaff ? (string) $request->route('queue', 'borrow') : 'history';
 
-        if (! in_array($queue, ['borrow', 'return', 'history'], true)) {
+        if (! in_array($queue, ['borrow', 'return', 'lost', 'history'], true)) {
             $queue = 'borrow';
         }
 
         if (!$isStaff) {
             $memberId = $user->member->id ?? 0;
-            $borrows = Borrow::with(['book'])->where('member_id', $memberId)->latest()->paginate(15);
+            $borrows = Borrow::with(['book', 'issueReport', 'member.fineAdjustments.borrowIssueReport'])->where('member_id', $memberId)->latest()->paginate(15);
             $books = collect();
             $members = collect();
 
@@ -808,12 +1174,15 @@ class PageController extends Controller
                     ->count(),
             ];
         } else {
-            $borrowQuery = Borrow::with(['book', 'member.user']);
+            $borrowQuery = Borrow::with(['book', 'member.user', 'issueReport', 'member.fineAdjustments.borrowIssueReport']);
 
             if ($queue === 'return') {
-                $borrowQuery->whereIn('status', [Borrow::STATUS_ACTIVE, Borrow::STATUS_OVERDUE])
+                $borrowQuery->whereIn('status', Borrow::outstandingStatuses())
                     ->orderByRaw('CASE WHEN due_date < ? THEN 0 ELSE 1 END', [now()->toDateTimeString()])
                     ->orderBy('due_date');
+            } elseif ($queue === 'lost') {
+                $borrowQuery->where('status', Borrow::STATUS_LOST)
+                    ->latest('updated_at');
             } else {
                 $borrowQuery->latest();
             }
@@ -840,6 +1209,8 @@ class PageController extends Controller
         $riskSetting = RiskSetting::current();
         return view('borrows.setup', [
             'finePerDay' => $settings->finePerDay(),
+            'lostItemFee' => $settings->lostItemFee(),
+            'damagedItemFee' => $settings->damagedItemFee(),
             'defaultBorrowDuration' => $settings->defaultBorrowDuration(),
             'maxBooksPerMember' => $settings->maxBooksPerMember(),
             'gracePeriodDays' => $settings->gracePeriodDays(),
@@ -1124,7 +1495,7 @@ class PageController extends Controller
         }
 
         (clone $borrowQuery)
-            ->whereIn('status', [Borrow::STATUS_ACTIVE, Borrow::STATUS_OVERDUE])
+            ->whereIn('status', Borrow::outstandingStatuses())
             ->whereNotNull('due_date')
             ->whereBetween('due_date', [$rangeStart, $rangeEnd])
             ->get()
@@ -1307,7 +1678,7 @@ class PageController extends Controller
             ));
         }
 
-        return redirect()->back()->with('success', 'Reservation approved — book issued to member successfully.');
+        return redirect()->back()->with('success', 'Reservation approved â€” book issued to member successfully.');
     }
 
     public function denyReservation(DenyReservationRequest $request, \App\Models\Reservation $reservation)
@@ -1608,7 +1979,7 @@ class PageController extends Controller
         foreach ($reviews as $rv) {
             $activities->push([
                 'type' => 'review',
-                'title' => "Reviewed '" . ($rv->book->title ?? 'Untitled') . "' — " . $rv->rating . " stars",
+                'title' => "Reviewed '" . ($rv->book->title ?? 'Untitled') . "' â€” " . $rv->rating . " stars",
                 'user' => $rv->member->user->name ?? 'Member',
                 'user_role' => $rv->member->user->role ?? 'member',
                 'time' => $rv->created_at,
@@ -1683,7 +2054,7 @@ class PageController extends Controller
         $groqApiKey = $user->groq_api_key;
         $apiKeyStatus = !empty($groqApiKey) ? 'Configured' : 'Not Configured';
         $apiKeyMasked = !empty($groqApiKey) 
-            ? '•••• •••• •••• ' . substr($groqApiKey, -4) 
+            ? 'â€¢â€¢â€¢â€¢ â€¢â€¢â€¢â€¢ â€¢â€¢â€¢â€¢ ' . substr($groqApiKey, -4) 
             : 'Not Configured';
         
         $failedJobsCount = \Illuminate\Support\Facades\DB::table('failed_jobs')->count();
@@ -1766,12 +2137,16 @@ class PageController extends Controller
         $this->authorize('manageSystemSettings', User::class);
         $validated = $request->validate([
             'fine_per_day' => ['required', 'numeric', 'min:0', 'max:100'],
+            'lost_item_fee' => ['required', 'numeric', 'min:0', 'max:1000'],
+            'damaged_item_fee' => ['required', 'numeric', 'min:0', 'max:1000'],
             'default_borrow_duration' => ['required', 'integer', 'min:1', 'max:365'],
             'grace_period_days' => ['required', 'integer', 'min:0', 'max:365'],
         ]);
 
         $settings = app(\App\Services\LibrarySettings::class);
         $settings->setFinePerDay((float) $validated['fine_per_day']);
+        $settings->setLostItemFee((float) $validated['lost_item_fee']);
+        $settings->setDamagedItemFee((float) $validated['damaged_item_fee']);
         $settings->setDefaultBorrowDuration((int) $validated['default_borrow_duration']);
         $settings->setGracePeriodDays((int) $validated['grace_period_days']);
 
@@ -1913,7 +2288,7 @@ class PageController extends Controller
 
         if (str_contains($message, 'balance') || str_contains($message, 'fine') || str_contains($message, 'owe')) {
             return [
-                'answer' => 'Your current outstanding fine balance is $' . number_format($member->live_fine_total, 2) . '.',
+                'answer' => 'Your current outstanding fine balance is ' . library_money($member->live_fine_total) . '.',
                 'actions' => [['label' => 'Open Transaction History', 'route' => 'transactions']],
             ];
         }
@@ -1955,3 +2330,4 @@ class PageController extends Controller
         ];
     }
 }
+

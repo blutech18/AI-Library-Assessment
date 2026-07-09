@@ -23,16 +23,17 @@ class DashboardController extends Controller
             ->orderByDesc('count')
             ->limit(5)
             ->pluck('count', 'genre');
-        $membersWithFineData = Member::with(['borrows', 'finePayments'])->get();
+        $membersWithFineData = Member::with(['borrows', 'finePayments', 'fineAdjustments'])->get();
 
         return new DashboardStatsResource([
             'total_books' => Book::count(),
-            'active_borrows' => Borrow::whereIn('status', [Borrow::STATUS_ACTIVE, Borrow::STATUS_OVERDUE])->count(),
+            'active_borrows' => Borrow::whereIn('status', Borrow::outstandingStatuses())->count(),
             'overdue_count' => Borrow::liveOverdue()->count(),
             'top_genres' => $topGenres,
             'fines' => [
                 'assessed' => round((float) Borrow::sum('fine_amount'), 2),
                 'paid' => round((float) FinePayment::sum('amount'), 2),
+                'adjustments' => round($membersWithFineData->sum(fn (Member $member) => $member->fine_adjustment_total), 2),
                 'outstanding' => round($membersWithFineData->sum(fn (Member $member) => $member->live_fine_total), 2),
                 'overdue' => round(Borrow::liveOverdue()->get()->sum(fn (Borrow $borrow) => $borrow->live_fine_amount), 2),
                 'members_with_balance' => $membersWithFineData

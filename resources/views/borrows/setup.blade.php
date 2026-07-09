@@ -18,7 +18,7 @@
 
 @php
     $initialTransactionTab = 'rules';
-    if ($errors->hasAny(['high_risk_rate_threshold', 'medium_risk_rate_threshold', 'overdue_count_high_trigger', 'max_overdue_fine_allowed', 'max_books_per_member', 'max_books_high_risk', 'max_books_medium_risk', 'max_books_low_risk'])) {
+    if ($errors->hasAny(['overdue_count_high_trigger', 'max_books_per_member', 'max_books_high_risk'])) {
         $initialTransactionTab = 'risk';
     }
 @endphp
@@ -101,6 +101,36 @@
                                 </div>
                                 <p class="text-[10px] text-muted-foreground mt-1.5">Amount charged for each day a book is overdue.</p>
                                 @error('fine_per_day')
+                                    <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
+                                @enderror
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-muted-foreground uppercase tracking-wide">Lost Item Fee</label>
+                                <div class="relative mt-1.5">
+                                    <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                                        <span class="text-muted-foreground sm:text-sm font-medium">$</span>
+                                    </div>
+                                    <input type="number" name="lost_item_fee" value="{{ old('lost_item_fee', $lostItemFee) }}" min="0" max="1000" step="0.01"
+                                           class="block w-full rounded-xl border border-input bg-background text-foreground pl-7 pr-3.5 py-2.5 text-sm placeholder:text-muted-foreground shadow-sm transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary @error('lost_item_fee') border-red-500 @enderror">
+                                </div>
+                                <p class="text-[10px] text-muted-foreground mt-1.5">Charge applied when a lost-book report is approved.</p>
+                                @error('lost_item_fee')
+                                    <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
+                                @enderror
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-muted-foreground uppercase tracking-wide">Damaged Item Fee</label>
+                                <div class="relative mt-1.5">
+                                    <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                                        <span class="text-muted-foreground sm:text-sm font-medium">$</span>
+                                    </div>
+                                    <input type="number" name="damaged_item_fee" value="{{ old('damaged_item_fee', $damagedItemFee) }}" min="0" max="1000" step="0.01"
+                                           class="block w-full rounded-xl border border-input bg-background text-foreground pl-7 pr-3.5 py-2.5 text-sm placeholder:text-muted-foreground shadow-sm transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary @error('damaged_item_fee') border-red-500 @enderror">
+                                </div>
+                                <p class="text-[10px] text-muted-foreground mt-1.5">Charge applied when a damaged-book report is approved.</p>
+                                @error('damaged_item_fee')
                                     <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
                                 @enderror
                             </div>
@@ -203,44 +233,6 @@
                                     <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
                                 @enderror
                             </div>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-[10px] font-bold text-muted-foreground uppercase tracking-wide">High risk rate</label>
-                                <input type="number" name="high_risk_rate_threshold" value="{{ old('high_risk_rate_threshold', $riskSetting->high_risk_rate_threshold) }}" min="0" max="1" step="0.01"
-                                       class="mt-1.5 block w-full rounded-xl border border-input bg-background text-foreground px-3.5 py-2.5 text-sm shadow-sm transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary @error('high_risk_rate_threshold') border-red-500 @enderror">
-                                @error('high_risk_rate_threshold')
-                                    <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
-                                @enderror
-                            </div>
-                            <div>
-                                <label class="block text-[10px] font-bold text-muted-foreground uppercase tracking-wide">Medium risk rate</label>
-                                <input type="number" name="medium_risk_rate_threshold" value="{{ old('medium_risk_rate_threshold', $riskSetting->medium_risk_rate_threshold) }}" min="0" max="1" step="0.01"
-                                       class="mt-1.5 block w-full rounded-xl border border-input bg-background text-foreground px-3.5 py-2.5 text-sm shadow-sm transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary @error('medium_risk_rate_threshold') border-red-500 @enderror">
-                                @error('medium_risk_rate_threshold')
-                                    <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
-                                @enderror
-                            </div>
-                            <div>
-                                <label class="block text-[10px] font-bold text-muted-foreground uppercase tracking-wide">High overdue trigger</label>
-                                <input type="number" name="overdue_count_high_trigger" value="{{ old('overdue_count_high_trigger', $riskSetting->overdue_count_high_trigger) }}" min="1" max="100" step="1"
-                                       class="mt-1.5 block w-full rounded-xl border border-input bg-background text-foreground px-3.5 py-2.5 text-sm shadow-sm transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary @error('overdue_count_high_trigger') border-red-500 @enderror">
-                                @error('overdue_count_high_trigger')
-                                    <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
-                                @enderror
-                            </div>
-                            <div>
-                                <label class="block text-[10px] font-bold text-muted-foreground uppercase tracking-wide">Max overdue fine</label>
-                                <input type="number" name="max_overdue_fine_allowed" value="{{ old('max_overdue_fine_allowed', $riskSetting->max_overdue_fine_allowed) }}" min="0" max="100" step="0.01"
-                                       class="mt-1.5 block w-full rounded-xl border border-input bg-background text-foreground px-3.5 py-2.5 text-sm shadow-sm transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary @error('max_overdue_fine_allowed') border-red-500 @enderror">
-                                @error('max_overdue_fine_allowed')
-                                    <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
-                                @enderror
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                             <div>
                                 <label class="block text-[10px] font-bold text-muted-foreground uppercase tracking-wide">High risk cap</label>
                                 <input type="number" name="max_books_high_risk" value="{{ old('max_books_high_risk', $riskSetting->max_books_high_risk) }}" min="0" max="100" step="1"
@@ -249,19 +241,14 @@
                                     <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
                                 @enderror
                             </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
-                                <label class="block text-[10px] font-bold text-muted-foreground uppercase tracking-wide">Medium risk cap</label>
-                                <input type="number" name="max_books_medium_risk" value="{{ old('max_books_medium_risk', $riskSetting->max_books_medium_risk) }}" min="0" max="100" step="1"
-                                       class="mt-1.5 block w-full rounded-xl border border-input bg-background text-foreground px-3.5 py-2.5 text-sm shadow-sm transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary @error('max_books_medium_risk') border-red-500 @enderror">
-                                @error('max_books_medium_risk')
-                                    <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
-                                @enderror
-                            </div>
-                            <div>
-                                <label class="block text-[10px] font-bold text-muted-foreground uppercase tracking-wide">Low risk cap</label>
-                                <input type="number" name="max_books_low_risk" value="{{ old('max_books_low_risk', $riskSetting->max_books_low_risk) }}" min="0" max="100" step="1"
-                                       class="mt-1.5 block w-full rounded-xl border border-input bg-background text-foreground px-3.5 py-2.5 text-sm shadow-sm transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary @error('max_books_low_risk') border-red-500 @enderror">
-                                @error('max_books_low_risk')
+                                <label class="block text-[10px] font-bold text-muted-foreground uppercase tracking-wide">High overdue trigger</label>
+                                <input type="number" name="overdue_count_high_trigger" value="{{ old('overdue_count_high_trigger', $riskSetting->overdue_count_high_trigger) }}" min="1" max="100" step="1"
+                                       class="mt-1.5 block w-full rounded-xl border border-input bg-background text-foreground px-3.5 py-2.5 text-sm shadow-sm transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary @error('overdue_count_high_trigger') border-red-500 @enderror">
+                                @error('overdue_count_high_trigger')
                                     <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
                                 @enderror
                             </div>
@@ -281,11 +268,15 @@
                         <ul class="mt-4 space-y-3.5 text-xs text-muted-foreground">
                             <li class="flex items-start gap-2.5">
                                 <span class="flex h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500 mt-1.5"></span>
-                                <span>Members with higher overdue ratios will be capped according to their risk tier.</span>
+                                <span>Members are flagged by current overdue count or repeated late returns.</span>
                             </li>
                             <li class="flex items-start gap-2.5">
                                 <span class="flex h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500 mt-1.5"></span>
-                                <span>The high risk tier is triggered once overdue items reach the configured threshold.</span>
+                                <span>Three on-time returns in a row can restore a member back to low risk.</span>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <span class="flex h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500 mt-1.5"></span>
+                                <span>The high risk tier is triggered once overdue behavior reaches the configured threshold.</span>
                             </li>
                         </ul>
                     </div>
@@ -300,14 +291,6 @@
                             <div class="flex items-center justify-between rounded-xl border border-border bg-muted/30 px-3 py-2">
                                 <span class="font-semibold text-muted-foreground">High Risk</span>
                                 <span class="font-extrabold text-foreground">{{ $riskSetting->max_books_high_risk ?? '' }}</span>
-                            </div>
-                            <div class="flex items-center justify-between rounded-xl border border-border bg-muted/30 px-3 py-2">
-                                <span class="font-semibold text-muted-foreground">Medium Risk</span>
-                                <span class="font-extrabold text-foreground">{{ $riskSetting->max_books_medium_risk ?? '' }}</span>
-                            </div>
-                            <div class="flex items-center justify-between rounded-xl border border-border bg-muted/30 px-3 py-2">
-                                <span class="font-semibold text-muted-foreground">Low Risk</span>
-                                <span class="font-extrabold text-foreground">{{ $riskSetting->max_books_low_risk ?? '' }}</span>
                             </div>
                         </div>
                     </div>

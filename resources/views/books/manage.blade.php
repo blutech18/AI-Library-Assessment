@@ -291,9 +291,9 @@
                             </td>
                             <td class="px-4 py-3 whitespace-nowrap">
                                 <span class="font-bold text-slate-900 dark:text-white text-[11px]">
-                                    $0.00
+                                ₱0.00
                                 </span>
-                                <p class="text-[9px] text-muted-foreground mt-0.5">Overdue: $0.50/day</p>
+                            <p class="text-[9px] text-muted-foreground mt-0.5">Overdue: ₱0.50/day</p>
                             </td>
                             <td class="px-4 py-3 whitespace-nowrap text-[11px] font-bold text-slate-900 dark:text-white">
                                 {{ number_format($book->available_copies) }} / {{ number_format($book->total_copies) }}

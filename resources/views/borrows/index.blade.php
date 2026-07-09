@@ -6,11 +6,12 @@
     $isStaff = auth()->user()->isStaff();
     $queue ??= $isStaff ? 'borrow' : 'history';
     $isReturnQueue = $isStaff && $queue === 'return';
-    $pageTitle = $isStaff ? ($isReturnQueue ? 'Return Queue' : 'Borrow Request') : 'Transaction History';
+    $isLostQueue = $isStaff && $queue === 'lost';
+    $pageTitle = $isStaff ? ($isReturnQueue ? 'Return Queue' : ($isLostQueue ? 'Lost Books' : 'Borrow Request')) : 'Transaction History';
     $pageSubtitle = $isStaff
-        ? ($isReturnQueue ? 'Process active and overdue book returns.' : 'Issue books and review borrowed, overdue, returned, and cancelled request activity.')
+        ? ($isReturnQueue ? 'Process active, overdue, unreturned, and lost book returns.' : ($isLostQueue ? 'Review borrow records that have been marked as lost.' : 'Issue books and review borrowed, overdue, unreturned, lost, returned, and cancelled request activity.'))
         : 'Review your active loans and completed reading history.';
-    $listTitle = $isStaff ? ($isReturnQueue ? 'Books Awaiting Return' : 'Borrow Requests') : 'Transaction History';
+    $listTitle = $isStaff ? ($isReturnQueue ? 'Books Awaiting Return' : ($isLostQueue ? 'Lost Books' : 'Borrow Requests')) : 'Transaction History';
 @endphp
 <div x-data="borrowManager(
     {{ json_encode($members->map(fn($m) => [
@@ -87,7 +88,6 @@
                     <p class="text-[10px] font-extrabold uppercase tracking-widest text-white/80">Total Records</p>
                     <p class="text-2xl font-black tracking-tight mt-1">{{ $counts['total'] }}</p>
                 </div>
-                <x-icon name="borrows" class="absolute right-4 bottom-4 h-12 w-12 text-white/10 group-hover:scale-110 transition duration-300 pointer-events-none" />
             </div>
             <!-- Card 2: Borrowed (Purple) -->
             <div class="relative overflow-hidden rounded-2xl border border-purple-500/20 bg-gradient-to-br from-purple-500 to-fuchsia-600 p-5 text-white shadow-lg shadow-purple-500/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-purple-500/30 flex flex-col justify-between min-h-[110px] group">
@@ -95,7 +95,6 @@
                     <p class="text-[10px] font-extrabold uppercase tracking-widest text-white/80">Borrowed</p>
                     <p class="text-2xl font-black tracking-tight mt-1">{{ $counts['active'] }}</p>
                 </div>
-                <x-icon name="borrows" class="absolute right-4 bottom-4 h-12 w-12 text-white/10 group-hover:scale-110 transition duration-300 pointer-events-none" />
             </div>
             <!-- Card 3: Overdue (Orange) -->
             <div class="relative overflow-hidden rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500 to-orange-600 p-5 text-white shadow-lg shadow-amber-500/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-amber-500/30 flex flex-col justify-between min-h-[110px] group">
@@ -103,7 +102,6 @@
                     <p class="text-[10px] font-extrabold uppercase tracking-widest text-white/80">Overdue</p>
                     <p class="text-2xl font-black tracking-tight mt-1">{{ $counts['overdue'] }}</p>
                 </div>
-                <x-icon name="alert-circle" class="absolute right-4 bottom-4 h-12 w-12 text-white/10 group-hover:scale-110 transition duration-300 pointer-events-none" />
             </div>
             <!-- Card 4: Returned (Pink/Red) -->
             <div class="relative overflow-hidden rounded-2xl border border-rose-500/20 bg-gradient-to-br from-rose-500 to-pink-600 p-5 text-white shadow-lg shadow-rose-500/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-rose-500/30 flex flex-col justify-between min-h-[110px] group">
@@ -111,7 +109,6 @@
                     <p class="text-[10px] font-extrabold uppercase tracking-widest text-white/80">Returned</p>
                     <p class="text-2xl font-black tracking-tight mt-1">{{ $counts['returned'] }}</p>
                 </div>
-                <x-icon name="check-circle" class="absolute right-4 bottom-4 h-12 w-12 text-white/10 group-hover:scale-110 transition duration-300 pointer-events-none" />
             </div>
             <!-- Card 5: Cancelled Holds (Slate) -->
             <div class="relative overflow-hidden rounded-2xl border border-slate-500/20 bg-gradient-to-br from-slate-500 to-slate-700 p-5 text-white shadow-lg shadow-slate-500/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-slate-500/30 flex flex-col justify-between min-h-[110px] group">
@@ -119,13 +116,12 @@
                     <p class="text-[10px] font-extrabold uppercase tracking-widest text-white/80">Cancelled Holds</p>
                     <p class="text-2xl font-black tracking-tight mt-1">{{ $counts['cancelled'] }}</p>
                 </div>
-                <x-icon name="close" class="absolute right-4 bottom-4 h-12 w-12 text-white/10 group-hover:scale-110 transition duration-300 pointer-events-none" />
             </div>
         </div>
     </div>
 
     <div class="flex flex-col gap-6 w-full">
-        @if($isStaff && ! $isReturnQueue)
+        @if($isStaff && $queue === 'borrow')
             {{-- Issue form --}}
             <div class="w-full min-w-0">
                 <div class="rounded-3xl border border-border bg-card/90 backdrop-blur-md text-card-foreground shadow-sm overflow-hidden flex flex-col h-full relative">
@@ -142,7 +138,10 @@
                         </div>
                         
                         <div x-show="message" x-cloak class="mb-5 rounded-2xl px-4 py-3 text-sm font-semibold border"
-                             :class="error ? 'border-destructive/20 bg-destructive/10 text-destructive' : 'border-success/20 bg-success/10 text-success'" x-text="message"></div>
+                             :class="error
+                                 ? 'border-destructive/20 bg-destructive/10 text-destructive'
+                                 : 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/40 dark:bg-emerald-950/30 dark:text-emerald-400'"
+                             x-text="message"></div>
 
                         <div class="grid grid-cols-1 lg:grid-cols-[1.2fr_0.8fr] gap-6 items-start">
                             <!-- Left Column: Inputs and Previews -->
@@ -426,13 +425,13 @@
 
         {{-- Borrow list --}}
         <div class="w-full min-w-0">
-            <div class="overflow-hidden rounded-3xl border {{ $isReturnQueue ? 'border-emerald-500/20' : 'border-border' }} bg-card/80 backdrop-blur-md text-card-foreground shadow-sm flex flex-col h-full">
-                <div class="flex items-center justify-between border-b border-border/50 px-6 py-5 {{ $isReturnQueue ? 'bg-emerald-500/5' : 'bg-muted/20' }}">
+            <div class="overflow-hidden rounded-3xl border {{ $isReturnQueue ? 'border-emerald-500/20' : ($isLostQueue ? 'border-rose-500/20' : 'border-border') }} bg-card/80 backdrop-blur-md text-card-foreground shadow-sm flex flex-col h-full">
+                <div class="flex items-center justify-between border-b border-border/50 px-6 py-5 {{ $isReturnQueue ? 'bg-emerald-500/5' : ($isLostQueue ? 'bg-rose-500/5' : 'bg-muted/20') }}">
                     <h2 class="text-lg font-extrabold tracking-tight text-foreground">{{ $listTitle }}</h2>
                 </div>
                 <div class="overflow-x-auto flex-1">
                     <table class="library-data-table w-full text-sm">
-                        <thead class="border-b border-border {{ $isReturnQueue ? 'bg-emerald-500/5' : 'bg-muted' }} text-left text-[11px] font-bold uppercase tracking-[0.06em] text-muted-foreground">
+                        <thead class="border-b border-border {{ $isReturnQueue ? 'bg-emerald-500/5' : ($isLostQueue ? 'bg-rose-500/5' : 'bg-muted') }} text-left text-[11px] font-bold uppercase tracking-[0.06em] text-muted-foreground">
                             <tr>
                                 <th class="px-5 py-3.5">Book Details</th>
                                 @if($isStaff)
@@ -447,12 +446,12 @@
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-border">
-                            @forelse($borrows as $b)
-                                @php
-                                    $displayStatus = $b->display_status;
-                                    $displayFine = $b->live_fine_amount;
-                                    $lateReferenceDate = $b->returned_at ?? now();
-                                @endphp
+                                @forelse($borrows as $b)
+                                    @php
+                                        $displayStatus = $b->display_status;
+                                        $displayFine = $b->display_fine_amount;
+                                        $lateReferenceDate = $b->returned_at ?? now();
+                                    @endphp
                                 <tr class="transition hover:bg-muted/45 align-middle group">
                                     <td class="px-5 py-4 max-w-[240px]">
                                         <div class="flex items-center gap-3">
@@ -492,22 +491,15 @@
                                         {{ optional($b->due_date)->format('M j, Y') }}
                                     </td>
                                     <td class="px-5 py-4">
-                                        @php
-                                            $cls = $displayStatus === 'returned' 
-                                                ? 'bg-muted text-muted-foreground'
-                                                : ($displayStatus === 'overdue' 
-                                                    ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400' 
-                                                    : 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400');
-                                        @endphp
-                                        <span class="library-chip {{ $cls }}">{{ ucfirst($displayStatus) }}</span>
-                                        @if($displayStatus === 'overdue' && $b->due_date)
+                                        <span class="library-chip {{ $b->display_status_badge_class }}">{{ $b->display_status_label }}</span>
+                                        @if(in_array($displayStatus, ['late_return', 'overdue', 'unreturned', 'lost'], true) && $b->due_date)
                                             <div class="mt-1 text-[11px] font-bold text-[#DC2626]">
                                                 {{ $b->due_date->copy()->startOfDay()->diffInDays($lateReferenceDate->copy()->startOfDay()) }}d late
                                             </div>
                                         @endif
                                     </td>
                                     <td class="table-actions px-5 py-4">
-                                        <span class="font-bold {{ $displayFine > 0 ? 'text-foreground' : 'text-muted-foreground' }}">${{ number_format($displayFine, 2) }}</span>
+                                        <span class="font-bold {{ $displayFine > 0 ? 'text-foreground' : 'text-muted-foreground' }}">{{ library_money($displayFine) }}</span>
                                     </td>
                                     @if($isStaff)
                                          <td class="px-5 py-4 text-right">
@@ -518,6 +510,11 @@
                                                          class="inline-flex min-h-10 items-center justify-center rounded-xl bg-success px-4 text-xs font-bold text-success-foreground shadow-sm shadow-success/20 transition hover:opacity-90 active:scale-95">
                                                          Process Return
                                                      </button>
+                                                 @elseif($isLostQueue)
+                                                     <a href="{{ route('members.show', $b->member) }}"
+                                                         class="inline-flex min-h-10 items-center justify-center rounded-xl bg-rose-600 px-4 text-xs font-bold text-white shadow-sm shadow-rose-500/20 transition hover:opacity-90 active:scale-95">
+                                                         View Member
+                                                     </a>
                                                  @else
                                                      <a href="{{ route('books.show', $b->book) }}"
                                                          class="inline-flex min-h-10 items-center justify-center rounded-xl bg-primary px-4 text-xs font-bold text-primary-foreground shadow-sm shadow-primary/20 transition hover:opacity-90 active:scale-95">
@@ -536,8 +533,8 @@
                                         <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-muted/50 text-muted-foreground mb-4 ring-1 ring-inset ring-border/50">
                                             <x-icon name="borrows" class="h-8 w-8 opacity-50" />
                                         </div>
-                                        <h3 class="text-lg font-extrabold text-foreground">{{ $isReturnQueue ? 'No returns waiting' : 'No borrow records yet' }}</h3>
-                                        <p class="mt-1.5 text-sm text-muted-foreground max-w-sm mx-auto leading-relaxed">{{ $isReturnQueue ? 'Active and overdue loans ready for return processing will appear here.' : 'Borrowed, overdue, and returned book transactions will appear here. Cancelled hold requests are counted in the history summary.' }}</p>
+                                        <h3 class="text-lg font-extrabold text-foreground">{{ $isReturnQueue ? 'No returns waiting' : ($isLostQueue ? 'No lost books yet' : 'No borrow records yet') }}</h3>
+                                        <p class="mt-1.5 text-sm text-muted-foreground max-w-sm mx-auto leading-relaxed">{{ $isReturnQueue ? 'Active and overdue loans ready for return processing will appear here.' : ($isLostQueue ? 'Borrow records marked as lost will appear here.' : 'Borrowed, overdue, and returned book transactions will appear here. Cancelled hold requests are counted in the history summary.') }}</p>
                                     </td>
                                 </tr>
                             @endforelse
@@ -704,7 +701,7 @@ function borrowManager(members, books, defaultBorrowDays) {
         },
 
         money(value) {
-            return '$' + Number(value || 0).toFixed(2);
+            return '₱' + Number(value || 0).toFixed(2);
         },
 
         formatDate(value) {

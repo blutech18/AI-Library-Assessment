@@ -65,7 +65,7 @@
         <div class="relative overflow-hidden rounded-2xl border border-rose-500/20 bg-gradient-to-br from-rose-500 to-pink-600 p-5 text-white shadow-lg shadow-rose-500/20 transition hover:-translate-y-1 hover:shadow-xl hover:shadow-rose-500/30 flex flex-col justify-between min-h-[110px] group">
             <div class="relative z-10">
                 <p class="text-[10px] font-extrabold uppercase tracking-widest text-white/80">Fines Outstanding</p>
-                <p class="text-2xl font-black tracking-tight mt-1">${{ number_format($outstandingFinesSum, 2) }}</p>
+                <p class="text-2xl font-black tracking-tight mt-1">{{ library_money($outstandingFinesSum) }}</p>
             </div>
             <x-icon name="borrows" class="absolute right-4 bottom-4 h-12 w-12 text-white/10 group-hover:scale-110 transition duration-300 pointer-events-none" />
         </div>
@@ -225,19 +225,25 @@
                                 $paidFine = $member->fine_paid_total;
                             @endphp
                             <td class="px-6 py-5 text-right">
-                                <div class="font-extrabold {{ $liveFine > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-foreground/95' }}">${{ number_format($liveFine, 2) }}</div>
+                                <div class="font-extrabold {{ $liveFine > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-foreground/95' }}">{{ library_money($liveFine) }}</div>
                                 @if($paidFine > 0)
-                                    <div class="mt-1 text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">${{ number_format($paidFine, 2) }} paid</div>
+                                    <div class="mt-1 text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">{{ library_money($paidFine) }} paid</div>
                                 @endif
                             </td>
 
                             {{-- Account Actions --}}
                             <td class="px-6 py-5 text-center">
-                                 <button type="button"
-                                         @click="archiveUrl = @js(route('members.destroy', $member)); memberName = @js($member->user->name); archiveOpen = true"
-                                         class="rounded-xl border border-red-200 dark:border-red-900/30 bg-red-50 dark:bg-red-900/20 px-3.5 py-2 text-xs font-bold text-red-700 dark:text-red-400 transition hover:bg-red-100 dark:hover:bg-red-900/40 active:scale-95">
-                                     Archive Account
-                                 </button>
+                                 <div class="flex flex-wrap items-center justify-center gap-2">
+                                     <a href="{{ route('members.ledger', $member) }}"
+                                        class="rounded-xl border border-amber-200 dark:border-amber-900/30 bg-amber-50 dark:bg-amber-900/20 px-3.5 py-2 text-xs font-bold text-amber-700 dark:text-amber-400 transition hover:bg-amber-100 dark:hover:bg-amber-900/40 active:scale-95">
+                                         Fine Ledger
+                                     </a>
+                                     <button type="button"
+                                             @click="archiveUrl = @js(route('members.destroy', $member)); memberName = @js($member->user->name); archiveOpen = true"
+                                             class="rounded-xl border border-red-200 dark:border-red-900/30 bg-red-50 dark:bg-red-900/20 px-3.5 py-2 text-xs font-bold text-red-700 dark:text-red-400 transition hover:bg-red-100 dark:hover:bg-red-900/40 active:scale-95">
+                                         Archive Account
+                                     </button>
+                                 </div>
                             </td>
                         </tr>
                     @empty
@@ -319,28 +325,34 @@
                                 $paidFine = $member->fine_paid_total;
                             @endphp
                             <td class="px-6 py-5 text-right">
-                                <div class="font-extrabold {{ $liveFine > 0 ? 'text-rose-650 dark:text-rose-400' : 'text-foreground/95' }}">${{ number_format($liveFine, 2) }}</div>
+                                <div class="font-extrabold {{ $liveFine > 0 ? 'text-rose-650 dark:text-rose-400' : 'text-foreground/95' }}">{{ library_money($liveFine) }}</div>
                                 @if($paidFine > 0)
-                                    <div class="mt-1 text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">${{ number_format($paidFine, 2) }} paid</div>
+                                    <div class="mt-1 text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">{{ library_money($paidFine) }} paid</div>
                                 @endif
                             </td>
 
                             {{-- Account Actions --}}
                             <td class="px-6 py-5 text-center">
-                                 @if($member->user->status === 'archived')
-                                     <form method="POST" action="{{ route('members.restore', $member) }}" onsubmit="return confirm('Reactivate this member account?');">
-                                         @csrf
-                                         <button class="rounded-xl border border-emerald-200 dark:border-emerald-900/30 bg-emerald-50 dark:bg-emerald-900/20 px-3.5 py-2 text-xs font-bold text-emerald-700 dark:text-emerald-400 transition hover:bg-emerald-100 dark:hover:bg-emerald-900/40 active:scale-95">
-                                             Restore Account
+                                 <div class="flex flex-wrap items-center justify-center gap-2">
+                                     <a href="{{ route('members.ledger', $member) }}"
+                                        class="rounded-xl border border-amber-200 dark:border-amber-900/30 bg-amber-50 dark:bg-amber-900/20 px-3.5 py-2 text-xs font-bold text-amber-700 dark:text-amber-400 transition hover:bg-amber-100 dark:hover:bg-amber-900/40 active:scale-95">
+                                         Fine Ledger
+                                     </a>
+                                     @if($member->user->status === 'archived')
+                                         <form method="POST" action="{{ route('members.restore', $member) }}" onsubmit="return confirm('Reactivate this member account?');">
+                                             @csrf
+                                             <button class="rounded-xl border border-emerald-200 dark:border-emerald-900/30 bg-emerald-50 dark:bg-emerald-900/20 px-3.5 py-2 text-xs font-bold text-emerald-700 dark:text-emerald-400 transition hover:bg-emerald-100 dark:hover:bg-emerald-900/40 active:scale-95">
+                                                 Restore Account
+                                             </button>
+                                         </form>
+                                     @else
+                                         <button type="button"
+                                                 @click="archiveUrl = @js(route('members.destroy', $member)); memberName = @js($member->user->name); archiveOpen = true"
+                                                 class="rounded-xl border border-red-200 dark:border-red-900/30 bg-red-50 dark:bg-red-900/20 px-3.5 py-2 text-xs font-bold text-red-700 dark:text-red-400 transition hover:bg-red-100 dark:hover:bg-red-900/40 active:scale-95">
+                                             Archive Account
                                          </button>
-                                     </form>
-                                 @else
-                                     <button type="button"
-                                             @click="archiveUrl = @js(route('members.destroy', $member)); memberName = @js($member->user->name); archiveOpen = true"
-                                             class="rounded-xl border border-red-200 dark:border-red-900/30 bg-red-50 dark:bg-red-900/20 px-3.5 py-2 text-xs font-bold text-red-700 dark:text-red-400 transition hover:bg-red-100 dark:hover:bg-red-900/40 active:scale-95">
-                                         Archive Account
-                                     </button>
-                                 @endif
+                                     @endif
+                                 </div>
                             </td>
                         </tr>
                     @empty
@@ -401,7 +413,7 @@
                             <td class="px-6 py-5 text-center font-extrabold text-foreground/80">{{ $member->active_borrows_count }}</td>
 
                             {{-- Fine Total --}}
-                            <td class="px-6 py-5 text-right font-extrabold {{ (float) $member->fine_total > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-foreground/95' }}">${{ number_format((float) $member->fine_total, 2) }}</td>
+                            <td class="px-6 py-5 text-right font-extrabold {{ (float) $member->fine_total > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-foreground/95' }}">{{ library_money((float) $member->fine_total) }}</td>
 
                             {{-- Risk Profile --}}
                             <td class="px-6 py-5">

@@ -71,6 +71,27 @@ class BorrowTest extends TestCase
             ->assertStatus(422);
     }
 
+    public function test_member_cannot_borrow_the_same_book_twice_while_it_is_active(): void
+    {
+        $librarian = User::factory()->librarian()->create();
+        $member = Member::factory()->create();
+        $book = Book::factory()->create(['total_copies' => 2, 'available_copies' => 2]);
+
+        Borrow::factory()->create([
+            'member_id' => $member->id,
+            'book_id' => $book->id,
+            'status' => Borrow::STATUS_ACTIVE,
+        ]);
+
+        $this->actingAs($librarian, 'sanctum')
+            ->postJson('/api/v1/borrows', [
+                'book_id' => $book->id,
+                'member_id' => $member->id,
+            ])
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'Member already has this book checked out.');
+    }
+
     public function test_high_risk_member_is_limited_by_risk_settings(): void
     {
         $librarian = User::factory()->librarian()->create();
@@ -79,8 +100,6 @@ class BorrowTest extends TestCase
 
         RiskSetting::current()->update([
             'max_books_high_risk' => 1,
-            'max_books_medium_risk' => 2,
-            'max_books_low_risk' => 3,
         ]);
 
         Borrow::factory()->create([
@@ -164,6 +183,6 @@ class BorrowTest extends TestCase
 
         $this->assertEquals(Borrow::STATUS_RETURNED, $returned->fresh()->status);
         $this->assertEquals(3.50, (float) $returned->fresh()->fine_amount);
-        $this->assertEquals(Borrow::STATUS_OVERDUE, $returned->fresh()->display_status);
+        $this->assertEquals(Borrow::STATUS_LATE_RETURN, $returned->fresh()->display_status);
     }
 }

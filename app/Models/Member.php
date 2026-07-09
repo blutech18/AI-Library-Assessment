@@ -60,6 +60,16 @@ class Member extends Model
         return $this->hasMany(Borrow::class);
     }
 
+    public function borrowAppeals(): HasMany
+    {
+        return $this->hasMany(BorrowAppeal::class);
+    }
+
+    public function borrowIssueReports(): HasMany
+    {
+        return $this->hasMany(BorrowIssueReport::class);
+    }
+
     public function reservations(): HasMany
     {
         return $this->hasMany(Reservation::class);
@@ -75,6 +85,11 @@ class Member extends Model
         return $this->hasMany(FinePayment::class);
     }
 
+    public function fineAdjustments(): HasMany
+    {
+        return $this->hasMany(FineAdjustment::class);
+    }
+
     public function visits(): HasMany
     {
         return $this->hasMany(Visit::class);
@@ -82,7 +97,7 @@ class Member extends Model
 
     public function activeBorrows(): HasMany
     {
-        return $this->borrows()->whereIn('status', [Borrow::STATUS_ACTIVE, Borrow::STATUS_OVERDUE]);
+        return $this->borrows()->whereIn('status', Borrow::outstandingStatuses());
     }
 
     public function hasExpiredMembership(): bool
@@ -125,13 +140,28 @@ class Member extends Model
         return round($total, 2);
     }
 
+    public function getFineAdjustmentTotalAttribute(): float
+    {
+        $adjustments = $this->relationLoaded('fineAdjustments')
+            ? $this->fineAdjustments
+            : $this->fineAdjustments()->get();
+
+        $total = $adjustments->sum(function (FineAdjustment $adjustment) {
+            return $adjustment->type === FineAdjustment::TYPE_WAIVE
+                ? -(float) $adjustment->amount
+                : (float) $adjustment->amount;
+        });
+
+        return round((float) $total, 2);
+    }
+
     public function getLiveFineTotalAttribute(): float
     {
         $borrowFineTotal = $this->relationLoaded('borrows')
             ? (float) $this->borrows->sum(fn (Borrow $borrow) => $borrow->live_fine_amount)
             : (float) $this->borrows()->get()->sum(fn (Borrow $borrow) => $borrow->live_fine_amount);
         $baseFineTotal = max((float) $this->fine_total, $borrowFineTotal);
-        $balance = $baseFineTotal - $this->fine_paid_total;
+        $balance = $baseFineTotal + $this->fine_adjustment_total - $this->fine_paid_total;
 
         return round(max($balance, 0), 2);
     }

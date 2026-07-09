@@ -515,14 +515,19 @@
                         </div>
                         <div class="space-y-1">
                             @if(auth()->user()->isStaff())
-                                <div x-data="{ open: {{ request()->routeIs('borrows.*') ? 'true' : 'false' }} }" class="space-y-1">
-                                    <button type="button" @click="open = !open" class="group flex w-full items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('borrows.*') ? 'bg-sidebar-primary text-sidebar-primary-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                <div x-data="{ open: {{ request()->routeIs('borrows.*') || request()->routeIs('appeals.*') || request()->routeIs('borrow-issues.*') ? 'true' : 'false' }} }" class="space-y-1">
+                                    <button type="button" @click="open = !open" class="group flex w-full items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('borrows.*') || request()->routeIs('appeals.*') || request()->routeIs('borrow-issues.*') ? 'bg-sidebar-primary text-sidebar-primary-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
                                         <x-icon name="borrows" class="h-4.5 w-4.5 shrink-0" />
                                         <span class="flex-1 text-left">Transaction Management</span>
                                         <x-icon name="chevron-down" class="h-3.5 w-3.5 shrink-0 transition-transform duration-200" x-bind:class="open ? 'rotate-180' : ''" />
                                     </button>
                                     <div x-show="open" x-collapse>
+                                        @php $pendingIssueReports = \App\Models\BorrowIssueReport::pending()->count(); @endphp
                                         <div class="ml-6 mt-1 space-y-1 border-l border-sidebar-border pl-3">
+                                            <a href="{{ route('appeals.index') }}" class="group flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition duration-200 {{ request()->routeIs('appeals.index') ? 'bg-sidebar-primary/10 text-sidebar-primary dark:bg-sidebar-primary dark:text-sidebar-primary-foreground' : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                                <span class="h-1.5 w-1.5 rounded-full bg-current opacity-60"></span>
+                                                <span>Overdue Appeals</span>
+                                            </a>
                                             <a href="{{ route('borrows.borrow') }}" class="group flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition duration-200 {{ request()->routeIs('borrows.index') || request()->routeIs('borrows.borrow') ? 'bg-sidebar-primary/10 text-sidebar-primary dark:bg-sidebar-primary dark:text-sidebar-primary-foreground' : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
                                                 <span class="h-1.5 w-1.5 rounded-full bg-current opacity-60"></span>
                                                 <span>Borrow Request</span>
@@ -531,9 +536,9 @@
                                                 <span class="h-1.5 w-1.5 rounded-full bg-current opacity-60"></span>
                                                 <span>Return Queue</span>
                                             </a>
-                                            <a href="{{ route('borrows.setup') }}" class="group flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition duration-200 {{ request()->routeIs('borrows.setup') ? 'bg-sidebar-primary/10 text-sidebar-primary dark:bg-sidebar-primary dark:text-sidebar-primary-foreground' : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                            <a href="{{ route('reservations.index') }}" class="group flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition duration-200 {{ request()->routeIs('reservations.index') ? 'bg-sidebar-primary/10 text-sidebar-primary dark:bg-sidebar-primary dark:text-sidebar-primary-foreground' : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
                                                 <span class="h-1.5 w-1.5 rounded-full bg-current opacity-60"></span>
-                                                <span>Transaction Setup</span>
+                                                <span>Reservation Request</span>
                                             </a>
                                         </div>
                                     </div>
@@ -541,7 +546,7 @@
                             @else
                                 <a href="{{ route('member.history') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('member.history') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
                                     <x-icon name="borrows" class="h-4.5 w-4.5 shrink-0" />
-                                    <span>Transaction History</span>
+                                    <span>Fine Ledger</span>
                                 </a>
                             @endif
                             <a href="{{ route('reservations.index') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('reservations.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
@@ -556,12 +561,40 @@
                                 <x-icon name="star" class="h-4.5 w-4.5 shrink-0" />
                                 <span>Reviews</span>
                             </a>
-                            <a href="{{ route('reports.index') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('reports.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
-                                <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86l-8.1 14A2 2 0 003.92 21h16.16a2 2 0 001.73-3.14l-8.1-14a2 2 0 00-3.46 0z" />
-                                </svg>
-                                <span>Reports</span>
-                            </a>
+                            @if(auth()->user()->isStaff())
+                                <div x-data="{ open: {{ request()->routeIs('borrows.lost') || request()->routeIs('reports.index') || request()->routeIs('borrow-issues.index') ? 'true' : 'false' }} }" class="space-y-1">
+                                    <button type="button" @click="open = !open" class="group flex w-full items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('borrows.lost') || request()->routeIs('reports.index') || request()->routeIs('borrow-issues.index') ? 'bg-sidebar-primary text-sidebar-primary-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                        <x-icon name="alert-triangle" class="h-4.5 w-4.5 shrink-0" />
+                                        <span class="flex-1 text-left">Borrow Review</span>
+                                        <span class="ml-auto flex h-5 w-5 shrink-0 items-center justify-center transition-transform duration-200" x-bind:class="open ? 'rotate-180' : ''">
+                                            <x-icon name="chevron-down" class="h-3.5 w-3.5" />
+                                        </span>
+                                    </button>
+                                    <div x-show="open" x-collapse class="ml-6 mt-1 space-y-1 border-l border-sidebar-border pl-3">
+                                        <a href="{{ route('borrows.lost') }}" class="group flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition duration-200 {{ request()->routeIs('borrows.lost') ? 'bg-sidebar-primary/10 text-sidebar-primary dark:bg-sidebar-primary dark:text-sidebar-primary-foreground' : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                            <span class="h-1.5 w-1.5 rounded-full bg-current opacity-60"></span>
+                                            <span>Lost Books</span>
+                                        </a>
+                                        <a href="{{ route('reports.index') }}" class="group flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition duration-200 {{ request()->routeIs('reports.index') ? 'bg-sidebar-primary/10 text-sidebar-primary dark:bg-sidebar-primary dark:text-sidebar-primary-foreground' : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                            <span class="h-1.5 w-1.5 rounded-full bg-current opacity-60"></span>
+                                            <span>Book Reports</span>
+                                        </a>
+                                        <a href="{{ route('borrow-issues.index') }}" class="group flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition duration-200 {{ request()->routeIs('borrow-issues.index') ? 'bg-sidebar-primary/10 text-sidebar-primary dark:bg-sidebar-primary dark:text-sidebar-primary-foreground' : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                            <span class="h-1.5 w-1.5 rounded-full bg-current opacity-60"></span>
+                                            <span class="flex-1">Borrow Issues</span>
+                                            @if($pendingIssueReports > 0)
+                                                <span class="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                                                    {{ $pendingIssueReports }}
+                                                </span>
+                                            @endif
+                                        </a>
+                                    </div>
+                                </div>
+                                <a href="{{ route('borrows.setup') }}" class="group flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium transition duration-200 {{ request()->routeIs('borrows.setup') ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                    <x-icon name="settings" class="h-4.5 w-4.5 shrink-0" />
+                                    <span>Transaction Setup</span>
+                                </a>
+                            @endif
                         </div>
                     </div>
 
@@ -727,10 +760,10 @@
                         <p x-show="!sidebarCollapsed" class="px-3 text-[9px] font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Operations</p>
                         <div class="space-y-1">
                             @if(auth()->user()->isStaff())
-                                <div x-data="{ open: {{ request()->routeIs('borrows.*') || request()->routeIs('reservations.index') ? 'true' : 'false' }} }" class="space-y-1">
+                                <div x-data="{ open: {{ request()->routeIs('borrows.*') || request()->routeIs('appeals.*') || request()->routeIs('borrow-issues.*') || request()->routeIs('reservations.index') ? 'true' : 'false' }} }" class="space-y-1">
                                     <button type="button" @click="open = !open" :title="sidebarCollapsed ? 'Transaction Management' : ''"
                                             class="group flex w-full items-center rounded-xl text-sm font-medium transition duration-200 px-1 py-1 text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                                            :class="sidebarCollapsed ? 'justify-center ' + ({{ request()->routeIs('borrows.*') || request()->routeIs('reservations.index') ? 'true' : 'false' }} ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : '') : 'gap-2'">
+                                            :class="sidebarCollapsed ? 'justify-center ' + ({{ request()->routeIs('borrows.*') || request()->routeIs('appeals.*') || request()->routeIs('borrow-issues.*') || request()->routeIs('reservations.index') ? 'true' : 'false' }} ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : '') : 'gap-2'">
                                         <div class="w-10 h-10 shrink-0 flex items-center justify-center">
                                             <x-icon name="borrows" class="h-4.5 w-4.5" />
                                         </div>
@@ -739,10 +772,11 @@
                                     </button>
                                     <div x-show="!sidebarCollapsed && open" x-collapse>
                                         <div class="ml-6 mt-1 space-y-1 border-l border-sidebar-border pl-3">
-                                            <a href="{{ route('borrows.setup') }}"
-                                               class="group flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition duration-200 {{ request()->routeIs('borrows.setup') ? 'bg-sidebar-primary/10 text-sidebar-primary dark:bg-sidebar-primary dark:text-sidebar-primary-foreground' : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                            @php $pendingIssueReports = \App\Models\BorrowIssueReport::pending()->count(); @endphp
+                                            <a href="{{ route('appeals.index') }}"
+                                               class="group flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition duration-200 {{ request()->routeIs('appeals.index') ? 'bg-sidebar-primary/10 text-sidebar-primary dark:bg-sidebar-primary dark:text-sidebar-primary-foreground' : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
                                                 <span class="h-1.5 w-1.5 rounded-full bg-current opacity-60"></span>
-                                                <span>Transaction Setup</span>
+                                                <span>Overdue Appeals</span>
                                             </a>
                                             <a href="{{ route('borrows.borrow') }}"
                                                class="group flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition duration-200 {{ request()->routeIs('borrows.index') || request()->routeIs('borrows.borrow') ? 'bg-sidebar-primary/10 text-sidebar-primary dark:bg-sidebar-primary dark:text-sidebar-primary-foreground' : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
@@ -763,13 +797,13 @@
                                     </div>
                                 </div>
                             @else
-                                <a href="{{ route('member.history') }}" :title="sidebarCollapsed ? 'Transaction History' : ''"
+                                <a href="{{ route('member.history') }}" :title="sidebarCollapsed ? 'Fine Ledger' : ''"
                                    class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-1 py-1 {{ request()->routeIs('member.history') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}"
                                    :class="sidebarCollapsed ? 'justify-center' : 'gap-2'">
                                     <div class="w-10 h-10 shrink-0 flex items-center justify-center">
                                         <x-icon name="borrows" class="h-4.5 w-4.5" />
                                     </div>
-                                    <span x-show="!sidebarCollapsed" class="pr-3">Transaction History</span>
+                                    <span x-show="!sidebarCollapsed" class="pr-3">Fine Ledger</span>
                                 </a>
                                 <a href="{{ route('reservations.index') }}" :title="sidebarCollapsed ? 'Reservation Request' : ''"
                                    class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-1 py-1 {{ request()->routeIs('reservations.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}"
@@ -788,16 +822,49 @@
                                 </div>
                                 <span x-show="!sidebarCollapsed" class="pr-3">Reviews</span>
                             </a>
-                            <a href="{{ route('reports.index') }}" :title="sidebarCollapsed ? 'Reports' : ''"
-                               class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-1 py-1 {{ request()->routeIs('reports.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}"
-                               :class="sidebarCollapsed ? 'justify-center' : 'gap-2'">
-                                <div class="w-10 h-10 shrink-0 flex items-center justify-center">
-                                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86l-8.1 14A2 2 0 003.92 21h16.16a2 2 0 001.73-3.14l-8.1-14a2 2 0 00-3.46 0z" />
-                                    </svg>
+                            @if(auth()->user()->isStaff())
+                                <div x-data="{ open: {{ request()->routeIs('borrows.lost') || request()->routeIs('reports.index') || request()->routeIs('borrow-issues.index') ? 'true' : 'false' }} }" class="space-y-1">
+                                    <button type="button" @click="open = !open" :title="sidebarCollapsed ? 'Borrow Review' : ''"
+                                       class="group flex w-full items-center rounded-xl text-sm font-medium transition duration-200 px-1 py-1 {{ request()->routeIs('borrows.lost') || request()->routeIs('reports.index') || request()->routeIs('borrow-issues.index') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}"
+                                       :class="sidebarCollapsed ? 'justify-center' : 'gap-2'">
+                                        <div class="w-10 h-10 shrink-0 flex items-center justify-center">
+                                            <x-icon name="alert-triangle" class="h-4.5 w-4.5" />
+                                        </div>
+                                        <span x-show="!sidebarCollapsed" class="flex-1 pr-1 text-left">Borrow Review</span>
+                                        <x-icon x-show="!sidebarCollapsed" name="chevron-down" class="mr-3 h-3.5 w-3.5 shrink-0 transition-transform duration-200" x-bind:class="open ? 'rotate-180' : ''" />
+                                    </button>
+                                    <div x-show="open" x-collapse class="ml-6 mt-1 space-y-1 border-l border-sidebar-border pl-3" x-cloak>
+                                        <a href="{{ route('borrows.lost') }}"
+                                           class="group flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition duration-200 {{ request()->routeIs('borrows.lost') ? 'bg-sidebar-primary/10 text-sidebar-primary dark:bg-sidebar-primary dark:text-sidebar-primary-foreground' : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                            <span class="h-1.5 w-1.5 rounded-full bg-current opacity-60"></span>
+                                            <span x-show="!sidebarCollapsed">Lost Books</span>
+                                        </a>
+                                        <a href="{{ route('reports.index') }}"
+                                           class="group flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition duration-200 {{ request()->routeIs('reports.index') ? 'bg-sidebar-primary/10 text-sidebar-primary dark:bg-sidebar-primary dark:text-sidebar-primary-foreground' : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                            <span class="h-1.5 w-1.5 rounded-full bg-current opacity-60"></span>
+                                            <span x-show="!sidebarCollapsed">Book Reports</span>
+                                        </a>
+                                        <a href="{{ route('borrow-issues.index') }}"
+                                           class="group flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition duration-200 {{ request()->routeIs('borrow-issues.index') ? 'bg-sidebar-primary/10 text-sidebar-primary dark:bg-sidebar-primary dark:text-sidebar-primary-foreground' : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                                            <span class="h-1.5 w-1.5 rounded-full bg-current opacity-60"></span>
+                                            <span class="flex-1" x-show="!sidebarCollapsed">Borrow Issues</span>
+                                            @if($pendingIssueReports > 0)
+                                                <span class="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300" x-show="!sidebarCollapsed">
+                                                    {{ $pendingIssueReports }}
+                                                </span>
+                                            @endif
+                                        </a>
+                                    </div>
                                 </div>
-                                <span x-show="!sidebarCollapsed" class="pr-3">Reports</span>
-                            </a>
+                                <a href="{{ route('borrows.setup') }}" :title="sidebarCollapsed ? 'Transaction Setup' : ''"
+                                   class="group flex items-center rounded-xl text-sm font-medium transition duration-200 px-1 py-1 {{ request()->routeIs('borrows.setup') ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}"
+                                   :class="sidebarCollapsed ? 'justify-center' : 'gap-2'">
+                                    <div class="w-10 h-10 shrink-0 flex items-center justify-center">
+                                        <x-icon name="settings" class="h-4.5 w-4.5" />
+                                    </div>
+                                    <span x-show="!sidebarCollapsed" class="pr-3">Transaction Setup</span>
+                                </a>
+                            @endif
                         </div>
                     </div>
 
@@ -880,9 +947,9 @@
                 </button>
             </div>
 
-            <!-- Long Search Bar close to collapsible icon -->
-            <div class="flex-1 max-w-[120px] sm:max-w-xs ml-2 sm:ml-6 mr-auto">
-                @unless(auth()->check() && auth()->user()->isMember())
+            @unless(auth()->check() && auth()->user()->isMember())
+                <!-- Long Search Bar close to collapsible icon -->
+                <div class="flex-1 max-w-[120px] sm:max-w-xs ml-2 sm:ml-6 mr-auto">
                     <form method="GET" action="{{ route('books.index') }}" class="relative w-full">
                         <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400 dark:text-slate-500">
                             <x-icon name="search" class="h-4 w-4" />
@@ -890,8 +957,96 @@
                         <input type="text" name="search" value="{{ request('search') }}" placeholder="Search books, members, ISBN..."
                                class="w-full rounded-xl border border-border bg-muted text-foreground py-2 pl-10 pr-4 text-xs placeholder:text-muted-foreground/60 transition-all duration-300 focus:bg-background focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary">
                     </form>
-                @endunless
-            </div>
+                </div>
+            @endunless
+
+            @if(!empty($memberHeaderAlerts))
+                <div class="hidden md:flex flex-1 min-w-0 items-center px-1 sm:px-2">
+                    <div class="flex w-full min-w-0 items-center gap-3 overflow-x-auto whitespace-nowrap">
+                        @foreach($memberHeaderAlerts as $index => $alert)
+                            <div
+                                x-data="{
+                                    open: false,
+                                    top: 0,
+                                    left: 0,
+                                    width: 0,
+                                    showTooltip() {
+                                        const rect = this.$refs.trigger.getBoundingClientRect();
+                                        this.top = rect.bottom + 10;
+                                        this.left = rect.left + (rect.width / 2);
+                                        this.width = Math.max(rect.width, 260);
+                                        this.open = true;
+                                    },
+                                    hideTooltip() {
+                                        this.open = false;
+                                    }
+                                }"
+                                class="relative shrink-0"
+                            >
+                                <a
+                                    href="{{ route('member.history') }}"
+                                    x-ref="trigger"
+                                    @mouseenter="showTooltip()"
+                                    @mouseleave="hideTooltip()"
+                                    @focus="showTooltip()"
+                                    @blur="hideTooltip()"
+                                    class="group inline-flex h-11 flex-1 basis-0 min-w-[190px] sm:min-w-[230px] items-center gap-3 rounded-2xl border px-3 py-2 text-left transition {{ $alert['class'] }}"
+                                    title="{{ $alert['title'] }}"
+                                >
+                                    @if($alert['icon'] === 'book')
+                                        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+                                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m0-12H7.5A2.25 2.25 0 0 0 5.25 8.25v7.5A2.25 2.25 0 0 0 7.5 18h4.5m0-12h4.5A2.25 2.25 0 0 1 18.75 8.25v7.5A2.25 2.25 0 0 1 16.5 18H12m0-12v12" />
+                                            </svg>
+                                        </span>
+                                    @elseif($alert['icon'] === 'currency')
+                                        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-amber-300 bg-amber-100 text-amber-700 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
+                                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m4-10.5c0-1.38-1.79-2.5-4-2.5s-4 1.12-4 2.5 1.79 2.5 4 2.5 4 1.12 4 2.5-1.79 2.5-4 2.5-4-1.12-4-2.5" />
+                                            </svg>
+                                        </span>
+                                    @else
+                                        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-600 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-300">
+                                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.3 3.6h3.4a1 1 0 01.9.55l7 13.75a1 1 0 01-.9 1.45H3.3a1 1 0 01-.9-1.45l7-13.75a1 1 0 01.9-.55z" />
+                                            </svg>
+                                        </span>
+                                    @endif
+                                    <span class="min-w-0 flex-1">
+                                        <span class="block text-[9px] font-bold uppercase tracking-[0.14em] opacity-70">{{ $alert['eyebrow'] }}</span>
+                                        <span class="mt-0.5 block truncate text-[12px] font-extrabold leading-tight sm:text-[13px]">{{ $alert['value'] }}</span>
+                                    </span>
+                                </a>
+
+                                <template x-teleport="body">
+                                    <div
+                                        x-show="open"
+                                        x-cloak
+                                        @mouseenter="open = true"
+                                        @mouseleave="hideTooltip()"
+                                        x-transition:enter="transition ease-out duration-100"
+                                        x-transition:enter-start="opacity-0 translate-y-1 scale-95"
+                                        x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+                                        x-transition:leave="transition ease-in duration-75"
+                                        x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+                                        x-transition:leave-end="opacity-0 translate-y-1 scale-95"
+                                        class="rounded-2xl border border-border bg-popover p-3 shadow-2xl text-popover-foreground"
+                                        :style="`position: fixed; top: ${top}px; left: ${left}px; transform: translateX(-50%); z-index: 9999; width: ${width}px;`"
+                                    >
+                                        <div class="space-y-1.5">
+                                            @foreach($alert['details'] as $detail)
+                                                <div class="text-xs font-semibold leading-snug text-foreground">
+                                                    {{ $detail }}
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
 
             <!-- Right Actions Bar -->
             <div class="flex items-center justify-end gap-3 sm:gap-5 shrink-0">

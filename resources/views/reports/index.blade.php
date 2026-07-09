@@ -38,8 +38,9 @@
     ];
 @endphp
 
-<div class="space-y-6">
-    <div class="rounded-2xl border border-border bg-card px-6 py-6 text-card-foreground shadow-sm">
+<div class="space-y-6 mb-6">
+    <div class="rounded-3xl border border-border bg-card shadow-sm">
+        <div class="px-6 py-6 sm:px-8 sm:py-7">
         <div class="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
             <div class="flex items-start gap-4">
                 <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-600 shadow-inner dark:bg-rose-950/40 dark:text-rose-300">
@@ -63,7 +64,7 @@
                     <span>Refresh</span>
                 </a>
             </div>
-            </div>
+        </div>
         </div>
     </div>
 
@@ -84,7 +85,8 @@
         @endforeach
     </div>
 
-    <div class="rounded-2xl border border-border bg-card p-5 text-card-foreground shadow-sm">
+    <div class="rounded-3xl border border-border bg-card shadow-sm">
+        <div class="p-5 text-card-foreground sm:p-6">
         <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
                 <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Filter reports</p>
@@ -138,10 +140,11 @@
                 <a href="{{ route('reports.index') }}" class="inline-flex min-h-11 items-center justify-center rounded-xl border border-border bg-background px-4 text-sm font-bold text-foreground transition hover:bg-muted {{ $hasFilters ? '' : 'pointer-events-none opacity-50' }}">Clear</a>
             </div>
         </form>
+        </div>
     </div>
 
     @if($reports->isEmpty())
-        <div class="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card py-24 text-center shadow-sm">
+        <div class="flex min-h-[320px] flex-col items-center justify-center rounded-3xl border border-dashed border-border bg-card px-6 py-24 text-center shadow-sm">
             <div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-rose-50 text-rose-500 shadow-sm dark:bg-rose-950/80 dark:text-rose-300">
                 <svg class="h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86l-8.1 14A2 2 0 003.92 21h16.16a2 2 0 001.73-3.14l-8.1-14a2 2 0 00-3.46 0z" />
@@ -184,7 +187,7 @@
                         <a href="{{ route('books.show', $report->book) }}" class="text-sm font-extrabold text-foreground transition hover:text-primary">
                             {{ $report->book->title ?? 'Untitled book' }}
                         </a>
-                        <p class="mt-1 text-xs text-muted-foreground">{{ $report->book->author ?? 'Unknown author' }} @if($report->book->isbn) · ISBN {{ $report->book->isbn }} @endif</p>
+                        <p class="mt-1 text-xs text-muted-foreground">{{ $report->book->author ?? 'Unknown author' }} @if($report->book->isbn) &middot; ISBN {{ $report->book->isbn }} @endif</p>
                     </div>
 
                     @if($report->details)

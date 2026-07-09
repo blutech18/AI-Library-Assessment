@@ -8,6 +8,7 @@ use App\Http\Requests\Reservation\StoreReservationRequest;
 use App\Http\Resources\ApiResponseResource;
 use App\Http\Resources\ReservationResource;
 use App\Models\Book;
+use App\Models\RiskSetting;
 use App\Models\Reservation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -28,10 +29,19 @@ class ReservationController extends Controller
             throw new BusinessRuleException('This book cannot be reserved until stock is added or scheduled.');
         }
 
-        // Only block if they already have an active/overdue borrow of this book
+        $maxBooks = $this->maxBooksAllowedFor($member);
+        if ($member->activeBorrows()->count() >= $maxBooks) {
+            throw new BusinessRuleException($this->borrowLimitMessage($maxBooks));
+        }
+
+        if ((float) $member->live_fine_total > \App\Services\BorrowService::FINE_BLOCK_THRESHOLD) {
+            throw new BusinessRuleException('Member has an outstanding fine over ' . library_money(\App\Services\BorrowService::FINE_BLOCK_THRESHOLD) . '. Please settle before borrowing.');
+        }
+
+        // Only block if they already have an outstanding borrow of this book
         $hasBorrowed = \App\Models\Borrow::where('member_id', $member->id)
             ->where('book_id', $book->id)
-            ->whereIn('status', [\App\Models\Borrow::STATUS_ACTIVE, \App\Models\Borrow::STATUS_OVERDUE])
+            ->whereIn('status', \App\Models\Borrow::outstandingStatuses())
             ->exists();
         if ($hasBorrowed) {
             throw new BusinessRuleException('You already have an active borrow of this book.');
@@ -76,6 +86,26 @@ class ReservationController extends Controller
         return (new ReservationResource($reservation->load('book')))
             ->response()
             ->setStatusCode(201);
+    }
+
+    private function maxBooksAllowedFor(\App\Models\Member $member): int
+    {
+        $defaultMaxBooks = app(\App\Services\LibrarySettings::class)->maxBooksPerMember();
+        $settings = RiskSetting::current();
+
+        return match ($member->risk_level) {
+            'high' => $settings->max_books_high_risk ?? $defaultMaxBooks,
+            default => $defaultMaxBooks,
+        };
+    }
+
+    private function borrowLimitMessage(int $maxBooks): string
+    {
+        if ($maxBooks === 1) {
+            return 'You can only have 1 active borrow right now. Return a book before requesting another.';
+        }
+
+        return 'You can only have ' . $maxBooks . ' active borrows right now. Return a book before requesting another.';
     }
 
     // AC-51: cancel own pending reservation
